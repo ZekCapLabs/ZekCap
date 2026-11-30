@@ -58,10 +58,13 @@ Runtime calls form a **strictly acyclic DAG** with Soroban `Persistent` TTL stat
 - `rustc 1.98.0` (`wasm32v1-none` target), `stellar` CLI `>= 28` (tested on `30.0.1`), `ctg` (`@caatinga/cli@3.14.0`), `circom 2.2.3`, `snarkjs 0.7.6`, `node v22.13.1`. See [docs/TOOLCHAIN.md](./docs/TOOLCHAIN.md).
 
 ```powershell
-# 1. Install dependencies & compile ZK circuit artifacts
+# 1. Install workspace dependencies
+#    Note: Canonical Testnet circuit artifacts (circuits/artifacts/* & apps/web/public/artifacts/*)
+#    are already committed to match the live Testnet zkVerifier. Only run build-circuit.mjs +
+#    gen-vk.mjs if performing a fresh clean deployment (build-circuit.mjs auto-downloads & verifies
+#    ppot_0080_14.ptau if missing).
 npm install
-node circuits/scripts/build-circuit.mjs
-node scripts/gen-vk.mjs
+node circuits/scripts/build-circuit.mjs --check-ptau
 
 # 2. Run Rust, Circuit, Golden-Vector, Auth-Tree & 10,000-Step Invariant Tests
 cargo fmt --check

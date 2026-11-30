@@ -26,7 +26,9 @@ Run steps in order from `E:\Zakcap` (or via `Makefile` targets):
 # 1. Install workspace dependencies
 npm install
 
-# 2. Build Circom circuit + trusted setup artifacts + embed VK into zk-verifier
+# 2. Optional when testing against the committed Testnet deployment; required for a brand-new ceremony.
+#    build-circuit.mjs automatically downloads and SHA-256 verifies PSE ppot_0080_14.ptau if missing,
+#    then compiles Circom + runs a fresh Phase 2 ceremony; gen-vk.mjs embeds the new VK into zk-verifier.
 node circuits/scripts/build-circuit.mjs
 node scripts/gen-vk.mjs
 

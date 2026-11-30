@@ -9,10 +9,12 @@ import {
   statSync,
   writeFileSync,
 } from "fs";
-import { resolve } from "path";
+import { dirname, resolve } from "path";
 import * as snarkjs from "snarkjs";
 
 const PTAU_PATH = resolve("circuits/ptau/ppot_0080_14.ptau");
+const PTAU_URL =
+  "https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_14.ptau";
 const EXPECTED_PTAU_SHA256 =
   "3ca1149e9349b22b0ee0649399cfb787677129b7b1189d1899fc0d615d9583db";
 const CIRCUIT_PATH = resolve("circuits/credit_authorization.circom");
@@ -33,17 +35,42 @@ function makeLogger(prefix) {
   };
 }
 
-async function main() {
+async function ensurePtau() {
   if (!existsSync(PTAU_PATH)) {
-    throw new Error(
-      `Missing Powers of Tau file at ${PTAU_PATH}. Download PSE ppot_0080_14.ptau first.`
-    );
+    mkdirSync(dirname(PTAU_PATH), { recursive: true });
+    console.log(`[ptau] Missing ${PTAU_PATH}; downloading PSE ppot_0080_14.ptau...`);
+    const res = await fetch(PTAU_URL);
+    if (!res.ok) {
+      throw new Error(
+        `Failed to download ppot_0080_14.ptau from ${PTAU_URL} (HTTP ${res.status})`
+      );
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    const downloadedHash = createHash("sha256").update(buf).digest("hex");
+    if (downloadedHash !== EXPECTED_PTAU_SHA256) {
+      throw new Error(
+        `Downloaded PTAU SHA-256 mismatch! expected=${EXPECTED_PTAU_SHA256}, actual=${downloadedHash}`
+      );
+    }
+    writeFileSync(PTAU_PATH, buf);
+    console.log(`[ptau] Verified & saved ${PTAU_PATH} (${buf.length} bytes).`);
+    return downloadedHash;
   }
+
   const actualPtauHash = sha256File(PTAU_PATH);
   if (actualPtauHash !== EXPECTED_PTAU_SHA256) {
     throw new Error(
       `PTAU SHA-256 mismatch! expected=${EXPECTED_PTAU_SHA256}, actual=${actualPtauHash}`
     );
+  }
+  console.log(`[ptau] Verified ppot_0080_14.ptau SHA-256: ${actualPtauHash}`);
+  return actualPtauHash;
+}
+
+async function main() {
+  const actualPtauHash = await ensurePtau();
+  if (process.argv.includes("--check-ptau")) {
+    return;
   }
 
   mkdirSync(BUILD_DIR, { recursive: true });

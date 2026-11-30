@@ -54,3 +54,9 @@ apps/web/public/artifacts/*.zkey
 .DS_Store
 Thumbs.db
 *.log
+
+# Keep the canonical runtime circuit artifacts matching the deployed Testnet zkVerifier
+!circuits/artifacts/*.wasm
+!circuits/artifacts/*.zkey
+!apps/web/public/artifacts/*.wasm
+!apps/web/public/artifacts/*.zkey
