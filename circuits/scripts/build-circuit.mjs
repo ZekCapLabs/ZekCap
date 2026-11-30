@@ -1,0 +1,188 @@
+import { createHash, randomBytes } from "crypto";
+import { execFileSync } from "child_process";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "fs";
+import { resolve } from "path";
+import * as snarkjs from "snarkjs";
+
+const PTAU_PATH = resolve("circuits/ptau/ppot_0080_14.ptau");
+const EXPECTED_PTAU_SHA256 =
+  "3ca1149e9349b22b0ee0649399cfb787677129b7b1189d1899fc0d615d9583db";
+const CIRCUIT_PATH = resolve("circuits/credit_authorization.circom");
+const BUILD_DIR = resolve("circuits/build");
+const ARTIFACTS_DIR = resolve("circuits/artifacts");
+const WEB_ARTIFACTS_DIR = resolve("apps/web/public/artifacts");
+
+function sha256File(filePath) {
+  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+}
+
+function makeLogger(prefix) {
+  return {
+    info: (msg) => console.log(`[${prefix}] ${msg}`),
+    warn: (msg) => console.warn(`[${prefix}] WARN: ${msg}`),
+    error: (msg) => console.error(`[${prefix}] ERROR: ${msg}`),
+    debug: () => {},
+  };
+}
+
+async function main() {
+  if (!existsSync(PTAU_PATH)) {
+    throw new Error(
+      `Missing Powers of Tau file at ${PTAU_PATH}. Download PSE ppot_0080_14.ptau first.`
+    );
+  }
+  const actualPtauHash = sha256File(PTAU_PATH);
+  if (actualPtauHash !== EXPECTED_PTAU_SHA256) {
+    throw new Error(
+      `PTAU SHA-256 mismatch! expected=${EXPECTED_PTAU_SHA256}, actual=${actualPtauHash}`
+    );
+  }
+
+  mkdirSync(BUILD_DIR, { recursive: true });
+  mkdirSync(ARTIFACTS_DIR, { recursive: true });
+  mkdirSync(WEB_ARTIFACTS_DIR, { recursive: true });
+
+  console.log("[circom] Compiling circuits/credit_authorization.circom (--O2 -p bn128)...");
+  const compileOut = execFileSync(
+    "circom",
+    [CIRCUIT_PATH, "--r1cs", "--wasm", "--sym", "-p", "bn128", "--O2", "-o", BUILD_DIR],
+    { encoding: "utf8" }
+  );
+  console.log(compileOut.trim());
+
+  const r1csPath = resolve(BUILD_DIR, "credit_authorization.r1cs");
+  const symPath = resolve(BUILD_DIR, "credit_authorization.sym");
+  const wasmPath = resolve(BUILD_DIR, "credit_authorization_js/credit_authorization.wasm");
+  const zkey0Path = resolve(BUILD_DIR, "credit_authorization_0000.zkey");
+  const zkeyFinalPath = resolve(ARTIFACTS_DIR, "credit_authorization_final.zkey");
+  const vkPath = resolve(ARTIFACTS_DIR, "verification_key.json");
+  const publicWasmPath = resolve(ARTIFACTS_DIR, "credit_authorization.wasm");
+
+  // Verify exact 11 public signal names in .sym lines 1..11
+  const symLines = readFileSync(symPath, "utf8").trim().split(/\r?\n/).slice(0, 11);
+  const actualSignals = symLines.map((line) => line.split(",")[3]?.trim());
+  const expectedSignals = [
+    "main.root",
+    "main.credit_id",
+    "main.allowance",
+    "main.policy_hash",
+    "main.amount",
+    "main.market_binding",
+    "main.borrower_binding",
+    "main.nonce",
+    "main.nullifier",
+    "main.epoch",
+    "main.domain",
+  ];
+  if (JSON.stringify(actualSignals) !== JSON.stringify(expectedSignals)) {
+    throw new Error(
+      `Public signal order mismatch!\nExpected: ${JSON.stringify(expectedSignals)}\nActual:   ${JSON.stringify(actualSignals)}`
+    );
+  }
+  console.log("[sym] Verified exact 11 public signal ordering in credit_authorization.sym.");
+
+  console.log("[snarkjs] Running Phase 2 Groth16 setup...");
+  const logger = makeLogger("snarkjs");
+  await snarkjs.zKey.newZKey(r1csPath, PTAU_PATH, zkey0Path, logger);
+
+  const ephemeralEntropy = randomBytes(64).toString("hex");
+  const contributorName = `zekcap-demo-ceremony-${new Date().toISOString().slice(0, 10)}`;
+  console.log(`[snarkjs] Contributing ephemeral Phase 2 entropy (${contributorName})...`);
+  await snarkjs.zKey.contribute(
+    zkey0Path,
+    zkeyFinalPath,
+    contributorName,
+    ephemeralEntropy,
+    logger
+  );
+  // Remove intermediate setup file immediately
+  rmSync(zkey0Path, { force: true });
+
+  console.log("[snarkjs] Verifying final .zkey against .r1cs and .ptau...");
+  const verified = await snarkjs.zKey.verifyFromR1cs(r1csPath, PTAU_PATH, zkeyFinalPath, logger);
+  if (!verified) {
+    throw new Error("CRITICAL: zKey.verifyFromR1cs returned false!");
+  }
+
+  console.log("[snarkjs] Exporting verification_key.json...");
+  const vKey = await snarkjs.zKey.exportVerificationKey(zkeyFinalPath, logger);
+  if (vKey.nPublic !== 11 || vKey.IC.length !== 12) {
+    throw new Error(`Unexpected VK dimensions: nPublic=${vKey.nPublic}, IC=${vKey.IC?.length}`);
+  }
+  writeFileSync(vkPath, JSON.stringify(vKey, null, 2));
+
+  copyFileSync(wasmPath, publicWasmPath);
+  // Mirror runtime browser artifacts into apps/web/public/artifacts
+  copyFileSync(publicWasmPath, resolve(WEB_ARTIFACTS_DIR, "credit_authorization.wasm"));
+  copyFileSync(zkeyFinalPath, resolve(WEB_ARTIFACTS_DIR, "credit_authorization_final.zkey"));
+  writeFileSync(
+    resolve(WEB_ARTIFACTS_DIR, "verification_key.json"),
+    JSON.stringify(vKey, null, 2)
+  );
+
+  // Extract constraint summary via snarkjs r1cs info equivalent from file output
+  const constraintsMatch = compileOut.match(/non-linear constraints:\s*(\d+)/i);
+  const nonLinearConstraints = constraintsMatch ? Number(constraintsMatch[1]) : null;
+
+  const manifest = {
+    circuitName: "CreditAuthorizationV1",
+    circuitVersion: 1,
+    curve: "bn128",
+    protocol: "groth16",
+    merkleDepth: 16,
+    nonLinearConstraints,
+    nPublic: 11,
+    publicSignalNames: expectedSignals.map((s) => s.replace(/^main\./, "")),
+    ceremony: {
+      ptauFile: "ppot_0080_14.ptau",
+      ptauSha256: actualPtauHash,
+      contributor: contributorName,
+      zkeyVerified: true,
+      note: "Single-party demo ceremony; NOT a production multi-party setup.",
+    },
+    artifacts: {
+      wasm: {
+        path: "credit_authorization.wasm",
+        bytes: statSync(publicWasmPath).size,
+        sha256: sha256File(publicWasmPath),
+      },
+      zkey: {
+        path: "credit_authorization_final.zkey",
+        bytes: statSync(zkeyFinalPath).size,
+        sha256: sha256File(zkeyFinalPath),
+      },
+      verificationKey: {
+        path: "verification_key.json",
+        bytes: statSync(vkPath).size,
+        sha256: sha256File(vkPath),
+      },
+      r1cs: {
+        bytes: statSync(r1csPath).size,
+        sha256: sha256File(r1csPath),
+      },
+    },
+    generatedAt: new Date().toISOString(),
+  };
+
+  writeFileSync(resolve(ARTIFACTS_DIR, "manifest.json"), JSON.stringify(manifest, null, 2));
+  writeFileSync(
+    resolve(WEB_ARTIFACTS_DIR, "manifest.json"),
+    JSON.stringify(manifest, null, 2)
+  );
+
+  console.log("[manifest] Build & ceremony complete:", JSON.stringify(manifest.artifacts, null, 2));
+  process.exit(0);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

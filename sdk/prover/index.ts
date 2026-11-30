@@ -1,0 +1,81 @@
+import { readFileSync } from "fs";
+import * as snarkjs from "snarkjs";
+import {
+  encodePublicSignalsArray,
+  encodeSnarkjsProofToHex,
+  type EncodedSorobanProofHex,
+  type SnarkjsProofJson,
+} from "../credentials/codec.js";
+import { buildCreditAuthV1Witness, type BuildWitnessParams } from "./witness.js";
+
+export * from "./witness.js";
+
+export interface ProveResult {
+  proof: SnarkjsProofJson;
+  publicSignals: string[];
+  sorobanProof: EncodedSorobanProofHex;
+  sorobanSignalsHex: string[];
+  verifiedLocally: boolean;
+  provingTimeMs: number;
+}
+
+export async function proveCreditAuthorizationV1(
+  params: BuildWitnessParams,
+  options: {
+    wasm: string | Uint8Array;
+    zkey: string | Uint8Array;
+    vkey: Record<string, unknown> | string;
+    singleThread?: boolean;
+  }
+): Promise<ProveResult> {
+  const start = performance.now();
+  const witnessInput = await buildCreditAuthV1Witness(params);
+
+  // snarkjs@0.7.6 supports optional { singleThread: true } for environments without COOP/COEP
+  const groth16Any = snarkjs.groth16 as unknown as {
+    fullProve: (
+      input: Record<string, unknown>,
+      wasmFile: string | Uint8Array,
+      zkeyFile: string | Uint8Array,
+      logger?: unknown,
+      wtnsCalcOptions?: { singleThread?: boolean }
+    ) => Promise<{ proof: SnarkjsProofJson; publicSignals: string[] }>;
+    verify: (
+      vkey: Record<string, unknown>,
+      publicSignals: string[],
+      proof: SnarkjsProofJson
+    ) => Promise<boolean>;
+  };
+
+  const { proof, publicSignals } = await groth16Any.fullProve(
+    witnessInput,
+    options.wasm,
+    options.zkey,
+    undefined,
+    options.singleThread ? { singleThread: true } : undefined
+  );
+
+  const vKeyObj =
+    typeof options.vkey === "string"
+      ? (JSON.parse(readFileSync(options.vkey, "utf8")) as Record<string, unknown>)
+      : options.vkey;
+
+  const verifiedLocally = await groth16Any.verify(vKeyObj, publicSignals, proof);
+  const provingTimeMs = performance.now() - start;
+
+  if (!verifiedLocally) {
+    throw new Error("Locally generated Groth16 proof failed verification against verification_key!");
+  }
+  if (publicSignals.length !== 11) {
+    throw new Error(`Expected 11 public signals, got ${publicSignals.length}`);
+  }
+
+  return {
+    proof,
+    publicSignals,
+    sorobanProof: encodeSnarkjsProofToHex(proof),
+    sorobanSignalsHex: encodePublicSignalsArray(publicSignals),
+    verifiedLocally,
+    provingTimeMs,
+  };
+}

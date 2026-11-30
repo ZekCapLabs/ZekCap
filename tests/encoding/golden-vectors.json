@@ -1,0 +1,213 @@
+{
+  "constants": {
+    "bn254RDec": "21888242871839275222246405745257275088548364400416034343698204186575808495617",
+    "bn254FpDec": "21888242871839275222246405745257275088696311157297823662689037894645226208583",
+    "emptyLeafHex": "152f5e0ccda560156c01586fc1f62b603663fa43b2dfaf1b96450052113846bb"
+  },
+  "addresses": [
+    {
+      "label": "deployer_g",
+      "address": "GD3UG2MEPEDGEVLA3RP55GLXCANHQE2BADZSTMH5MBSPGZGLAOQ77U7Q",
+      "bindingHex": "06e6bed7f85c8c81522acfa6e3d0b806c88a9b3b0fbe78987cea2e2b1f7045d0",
+      "bindingDec": "3121569070748571092258896649123151876770591441474486937200148372432870196688"
+    },
+    {
+      "label": "admin_g",
+      "address": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "bindingHex": "17b52afc9d67278d90f2d568bce8555682a1c2da02f383c7271b19854e062ef5",
+      "bindingDec": "10723291519969604915405031772190671309039649194770116522612361787583467237109"
+    },
+    {
+      "label": "issuer_g",
+      "address": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
+      "bindingHex": "1a8d399823d979a9fab08db922d23d89e2dd323bad9e448730c9484d5f228aee",
+      "bindingDec": "12009657000527733094325423902759266299091334749466490706025575563294578739950"
+    },
+    {
+      "label": "lp_g",
+      "address": "GDGMJXUPJJYNU6PS6NLHRTT3VKEZSPWBNKA7R7CPU247CXTP2WWGSRKW",
+      "bindingHex": "16a063cf95e15547f8fe19bfc19361d739908898e159a2ac6495e68a724aefab",
+      "bindingDec": "10234267068577922534421456852423737497776411660194069203849179970973372968875"
+    },
+    {
+      "label": "borrower_g",
+      "address": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
+      "bindingHex": "2af31fd5145fee3847806e9f4f905fd28969264610bf0dcb82ca863d362f96e2",
+      "bindingDec": "19426703175989435685465012248443250391349347647290729539755869701838199559906"
+    },
+    {
+      "label": "verifier_c",
+      "address": "CCRCXMH5RJ6UOIQ37H6JDGZVBKUPNTN7YUVI3EOIJ2MB6ICZJP73H52W",
+      "bindingHex": "0156f41a684464179684b3d5bc1dffc0b43785d1e6de324df117779b5bbc838c",
+      "bindingDec": "605946434202050437071129889763301020422836014915311471110421850886925747084"
+    },
+    {
+      "label": "controller_c",
+      "address": "CC5ZQIATRNUWXGTBOE64IMQRJYO5HENFKCSVADAVDUBVXISN2HWWH5ZJ",
+      "bindingHex": "140fa3e96603a0d172292fb12c839014d36b3a3799af5c83d18e1951aeec863e",
+      "bindingDec": "9073890954702450143818041501005044249364890861316933650902511351879508461118"
+    },
+    {
+      "label": "market_a_c",
+      "address": "CB3ZYAKHDIVPYJ2UPSFLGR7E7FPKLUCPCS4JLWFFRWT3G7SMSUSNCK3K",
+      "bindingHex": "032553fe85230abfc23c79887e2d3373ff6c84d2c83fe6dbd790fc5c6069cb94",
+      "bindingDec": "1422891593940786688235618338792433067343169743894171773255673164006578310036"
+    },
+    {
+      "label": "market_b_c",
+      "address": "CCPOKVPKAJVMS4XH7TMGFZ3USOC3U53SYDIAK2LFNCEQKPLAR6IPA2FK",
+      "bindingHex": "00a658de5d0f9276c72b43d060c1a5779ea8bbb55d40242bafdd32f7c03f0dc7",
+      "bindingDec": "293909961340338601568005289593443976178316143274322425642370332596478348743"
+    }
+  ],
+  "domains": [
+    {
+      "label": "testnet_v1",
+      "passphrase": "Test SDF Network ; September 2015",
+      "controller": "CC5ZQIATRNUWXGTBOE64IMQRJYO5HENFKCSVADAVDUBVXISN2HWWH5ZJ",
+      "circuitVersion": 1,
+      "creditDomainHex": "2181b4be0bd66b273ce5a8b9327aa9a0b87ed479d5d5af6ed554175169791edd",
+      "proofDomainHex": "25180df6caec559ebfd6aa0a4a3f0b405cde867db99ea849393817501e9e093d"
+    },
+    {
+      "label": "standalone_v1",
+      "passphrase": "Standalone Network ; February 2017",
+      "controller": "CASXDPXTYD3VZSOK7CLJRJF3PDOIHIQPADLVHX4T5EIBSRFACNWQGVYP",
+      "circuitVersion": 1,
+      "creditDomainHex": "0786aa51f1e817b88bad2663507179c294fc323415a275ddcd21a3fb59dc6885",
+      "proofDomainHex": "11441d2310dc1a480132fc823b7bf52baca0b3e003e6bef7f2603b7fd488b65d"
+    }
+  ],
+  "commitments": [
+    {
+      "label": "secret_small",
+      "secretHex": "000000000000000000000000000000000000000000000000891087b8b0347115",
+      "commitmentHex": "150424a0a086df0d8258bc30820132745ddb8a41d0c3c0638e388bae35f6787f"
+    },
+    {
+      "label": "secret_large",
+      "secretHex": "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593efffffd7",
+      "commitmentHex": "1181f137f9c8676e62c5f66fabd502914ff54af165c5ae89f29d8fd9adc76cce"
+    }
+  ],
+  "leaves": [
+    {
+      "label": "demo_borrower_v1",
+      "secretCommitmentHex": "150424a0a086df0d8258bc30820132745ddb8a41d0c3c0638e388bae35f6787f",
+      "saltHex": "00000000000000000000000000000000000000000000000607851afc94c9f559",
+      "income": "80000000000",
+      "monthlyDebt": "9600000000",
+      "assets": "500000000000",
+      "allowance": "100000000000",
+      "expiryEpoch": "21000",
+      "schemaVersion": "1",
+      "leafHex": "107b4ccac709216d4c32519fc11b3130494875ff92865af5fc1cd72bf7150a77",
+      "leafDec": "7454857765892488476113752455562066590222132569285868540724121573552767175287"
+    },
+    {
+      "label": "edge_u64_max",
+      "secretCommitmentHex": "1181f137f9c8676e62c5f66fabd502914ff54af165c5ae89f29d8fd9adc76cce",
+      "saltHex": "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593effffcf8",
+      "income": "18446744073709551615",
+      "monthlyDebt": "0",
+      "assets": "0",
+      "allowance": "18446744073709551615",
+      "expiryEpoch": "18446744073709551615",
+      "schemaVersion": "1",
+      "leafHex": "0717add232e245c02003e74b286c4a4c4ee2fdf6cad242fddafc6d6d4daa722e",
+      "leafDec": "3208027091638260102993374194576585533929529238682713698645760620353938944558"
+    }
+  ],
+  "merklePair": {
+    "leftHex": "107b4ccac709216d4c32519fc11b3130494875ff92865af5fc1cd72bf7150a77",
+    "rightHex": "152f5e0ccda560156c01586fc1f62b603663fa43b2dfaf1b96450052113846bb",
+    "parentHex": "1591d7d5854c3df69f53a8373a14ed35bfa76c9c443eddde000d65d073de53a7"
+  },
+  "creditIds": [
+    {
+      "label": "credit_id_1",
+      "secretHex": "000000000000000000000000000000000000000000000000891087b8b0347115",
+      "creditDomainHex": "2181b4be0bd66b273ce5a8b9327aa9a0b87ed479d5d5af6ed554175169791edd",
+      "creditIdHex": "0cbbb5329cb7949032c10f74f15701eaa6aff27553f8866bc441665e55061eb1"
+    },
+    {
+      "label": "credit_id_2",
+      "secretHex": "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593efffffd7",
+      "creditDomainHex": "2181b4be0bd66b273ce5a8b9327aa9a0b87ed479d5d5af6ed554175169791edd",
+      "creditIdHex": "1e2e5849178b74e43583f4369ddc15ff48b2f7438a57dd99f1a9bf71dca464af"
+    }
+  ],
+  "policies": [
+    {
+      "label": "market_a_conservative_v1",
+      "marketAddress": "CB3ZYAKHDIVPYJ2UPSFLGR7E7FPKLUCPCS4JLWFFRWT3G7SMSUSNCK3K",
+      "marketBindingHex": "032553fe85230abfc23c79887e2d3373ff6c84d2c83fe6dbd790fc5c6069cb94",
+      "version": 1,
+      "minIncome": "50000000000",
+      "maxDtiBps": 2000,
+      "minAssets": "200000000000",
+      "collateralBps": 13000,
+      "aprBps": 500,
+      "durationSeconds": "7776000",
+      "maxPrincipal": "100000000000",
+      "policyHashHex": "2f25e8aa8aac9523b95d4c8419948746475d44ead29c58176b64b4f5a263e68d",
+      "policyHashDec": "21325683027757801904386249504763553713654442031991313671666991717294257989261"
+    },
+    {
+      "label": "market_b_flexible_v1",
+      "marketAddress": "CCPOKVPKAJVMS4XH7TMGFZ3USOC3U53SYDIAK2LFNCEQKPLAR6IPA2FK",
+      "marketBindingHex": "00a658de5d0f9276c72b43d060c1a5779ea8bbb55d40242bafdd32f7c03f0dc7",
+      "version": 1,
+      "minIncome": "25000000000",
+      "maxDtiBps": 3500,
+      "minAssets": "100000000000",
+      "collateralBps": 15000,
+      "aprBps": 800,
+      "durationSeconds": "15552000",
+      "maxPrincipal": "100000000000",
+      "policyHashHex": "02d1b4aacc3f203be9541400c9561004ac12020b881f3a61840c47361a7f1b3e",
+      "policyHashDec": "1275143652748246813971151066501008848121179671421425906301132897415705074494"
+    },
+    {
+      "label": "market_b_strict_v2",
+      "marketAddress": "CCPOKVPKAJVMS4XH7TMGFZ3USOC3U53SYDIAK2LFNCEQKPLAR6IPA2FK",
+      "marketBindingHex": "00a658de5d0f9276c72b43d060c1a5779ea8bbb55d40242bafdd32f7c03f0dc7",
+      "version": 2,
+      "minIncome": "90000000000",
+      "maxDtiBps": 2500,
+      "minAssets": "250000000000",
+      "collateralBps": 14000,
+      "aprBps": 700,
+      "durationSeconds": "15552000",
+      "maxPrincipal": "100000000000",
+      "policyHashHex": "05c207d96e3c1cff4df1c23990ac17b32ba3475e95a964bc24a1c8d381ae44a2",
+      "policyHashDec": "2604386747625274056179608793442898968749137892893129860636777525365705688226"
+    }
+  ],
+  "nullifiers": [
+    {
+      "label": "borrow_3000_market_a",
+      "secretHex": "000000000000000000000000000000000000000000000000891087b8b0347115",
+      "domainHex": "25180df6caec559ebfd6aa0a4a3f0b405cde867db99ea849393817501e9e093d",
+      "marketBindingHex": "032553fe85230abfc23c79887e2d3373ff6c84d2c83fe6dbd790fc5c6069cb94",
+      "nonceHex": "00000000000000000000000000000000000000000000000000000000028757b2",
+      "borrowerBindingHex": "2af31fd5145fee3847806e9f4f905fd28969264610bf0dcb82ca863d362f96e2",
+      "amount": "30000000000",
+      "policyHashHex": "2f25e8aa8aac9523b95d4c8419948746475d44ead29c58176b64b4f5a263e68d",
+      "epoch": "20788",
+      "nullifierHex": "0ae4fc31a9640083f314044c4c8b6a469d8ac775d422508b2227f30c8eb3c298"
+    },
+    {
+      "label": "borrow_2500_market_b",
+      "secretHex": "000000000000000000000000000000000000000000000000891087b8b0347115",
+      "domainHex": "25180df6caec559ebfd6aa0a4a3f0b405cde867db99ea849393817501e9e093d",
+      "marketBindingHex": "00a658de5d0f9276c72b43d060c1a5779ea8bbb55d40242bafdd32f7c03f0dc7",
+      "nonceHex": "00000000000000000000000000000000000000000000000000000000028757b3",
+      "borrowerBindingHex": "2af31fd5145fee3847806e9f4f905fd28969264610bf0dcb82ca863d362f96e2",
+      "amount": "25000000000",
+      "policyHashHex": "02d1b4aacc3f203be9541400c9561004ac12020b881f3a61840c47361a7f1b3e",
+      "epoch": "20788",
+      "nullifierHex": "03716ce5c673de7c853821a737195038d93c1cbfc961f819efbe01e84e090058"
+    }
+  ]
+}

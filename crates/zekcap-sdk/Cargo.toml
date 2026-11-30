@@ -1,0 +1,17 @@
+[package]
+name = "zekcap-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["poseidon"]
+poseidon = ["dep:soroban-poseidon"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+soroban-poseidon = { workspace = true, optional = true }
+zekcap-protocol-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

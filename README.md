@@ -1,0 +1,111 @@
+# ZekCap — Privacy-Preserving ZK Credit Passport & Shared Global Exposure Controller
+
+> **Dual-Track Stellar Testnet Hackathon Submission:**  
+> - **Track A:** *Multi-Contract & Composable DeFi* (`6` Caatinga-orchestrated contracts across `5` Soroban crates)  
+> - **Track B:** *Zero-Knowledge & Privacy* (Original `CreditAuthorizationV1(16)` BN254 Groth16 circuit verified on-chain via Soroban Protocol 30 CAP-0074 pairing + `soroban-poseidon`)
+
+---
+
+## 1. Overview & Motivation
+
+ZekCap solves the core privacy-vs-solvency trilemma in decentralized lending:
+
+1. **Zero-Knowledge Financial Privacy:** Borrowers keep raw income, monthly debt, liquid assets, and client-owned `subject_secret` private inside their browser/local CLI. Inside an isolated single-thread Web Worker, the `CreditAuthorizationV1(16)` Groth16 circuit (`9,351` R1CS constraints) proves:
+   - Merkle membership under an Issuer-published root in `CredentialRegistry`
+   - Exact debt-to-income (`DTI`) ratio & asset/income thresholds against the market's active immutable `policy_hash` (with 80-bit range checks preventing 64-bit wraparound)
+   - Binding to the canonical `CreditController` `proof_domain`, target market XDR address, borrower address, non-zero nonce, and UTC day epoch
+2. **Unified Cross-Market Shared Credit Cap:** Independent `LendingMarket` pools (`Market A` Conservative and `Market B` Flexible) delegate underwriting atomically to a single shared **`CreditController`**, preventing Sybil split-borrows (`3,000` on Market A + `2,500` on Market B succeeds at `5,500`, whereas an additional valid `5,000` proof fails `AllowanceExceeded` under a `10,000` global limit).
+
+---
+
+## 2. Live Stellar Testnet Deployments (`Protocol 30`)
+
+Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg deploy`, `ctg wire`, `ctg generate`, `ctg status --strict`, `ctg smoke`):
+
+| Component | Testnet Contract ID | WASM SHA-256 (Prefix) | Role |
+|---|---|---|---|
+| `ZUSD` SAC (`7` decimals) | `CAJ4FL2URH2AUFGJZPBV375HPOHLN57NFEKOLRMFQCWCAOWGXTCLA5CR` | Stellar Asset Contract | Settlement & escrow asset |
+| `credentialRegistry` | `CABPBU4VNKFAS5W5Y6G2LVC42YOYU7FJWUBBEJQKOYB7N6LLAPROL7UC` | `ce41acbd` | Issuer allowlist, monotonic Merkle roots (`Retired`/`Revoked` locks) |
+| `policyRegistry` | `CA4VDAMFCOG7HDQXRB7M7ZFKZ7SGMIVFWUFWSVEPXJPVC24RDK76WW6V` | `0c299286` | Versioned immutable per-market terms & 2-layer Poseidon policy hashes |
+| `zkVerifier` | `CBHMMPSJELLZ3CNDPB5DJGO6BL6NII6AE2R4WFUISGFBU6Q4SEKDMJPC` | `f6147716` | BN254 Groth16 pairing verifier (`nPublic = 11`, `< BN254_R` canonical check) |
+| `creditController` | `CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG` | `b1a6fd91` | Global shared `credit_id` exposure ledger & nullifier registry |
+| `marketA` (`lending-market`) | `CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5` | `d7377b6a` | Conservative Pool (`5.00% APR`, `130% Collat`, `<= 20% DTI`, `90d`) |
+| `marketB` (`lending-market`) | `CCF2ZFWFFVSQEIAS2KXERUPGD2GK5V6IYCEX22US4X2B3ZCBUZAQ36DD` | `d7377b6a` | Flexible Pool (`8.00% APR`, `150% Collat`, `<= 35% DTI`, `180d`) |
+
+---
+
+## 3. Architecture & Cross-Contract Call Flow
+
+```text
+Borrower Signature (root SorobanAuthEntry)
+  └── LendingMarket.borrow(borrower, amount, max_collateral, max_interest, proof, signals)
+        ├── PolicyRegistry.get_active_policy(market)
+        ├── CreditController.authorize_and_reserve(market, loan_id, borrower, amount, proof, signals)
+        │     ├── [market.require_auth() + borrower.require_auth_for_args(...)]
+        │     ├── CredentialRegistry.is_active(root, epoch)
+        │     ├── PolicyRegistry.get_active_policy(market)
+        │     └── ZkVerifier.verify(proof, pub_signals) [CAP-0074 BN254 Pairing]
+        └── SAC.transfer(borrower -> market, collateral)
+```
+
+Runtime calls form a **strictly acyclic DAG** with Soroban `Persistent` TTL state management, Checks-Effects-Interactions, and atomic cross-contract rollback on transfer or authorization failures. See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and [docs/COMPOSABILITY.md](./docs/COMPOSABILITY.md).
+
+---
+
+## 4. Quickstart & Clean Reproduction
+
+### Prerequisites
+- `rustc 1.98.0` (`wasm32v1-none` target), `stellar` CLI `>= 28` (tested on `30.0.1`), `ctg` (`@caatinga/cli@3.14.0`), `circom 2.2.3`, `snarkjs 0.7.6`, `node v22.13.1`. See [docs/TOOLCHAIN.md](./docs/TOOLCHAIN.md).
+
+```powershell
+# 1. Install dependencies & compile ZK circuit artifacts
+npm install
+node circuits/scripts/build-circuit.mjs
+node scripts/gen-vk.mjs
+
+# 2. Run Rust, Circuit, Golden-Vector, Auth-Tree & 10,000-Step Invariant Tests
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+npx vitest run
+npx tsc --noEmit
+
+# 3. Bootstrap Testnet identities & deploy/wire/verify all 6 Soroban contracts
+npx tsx scripts/bootstrap.ts
+npx tsx scripts/deploy.ts --clean
+npx tsx scripts/seed.ts
+npx tsx scripts/demo.ts
+npx tsx scripts/verify-artifacts.ts
+
+# 4. Run benchmarks & launch Next.js Frontend
+npx tsx scripts/benchmark.ts
+npm --prefix apps/web install
+npm --prefix apps/web run build
+npm --prefix apps/web run start
+```
+
+---
+
+## 5. Track A & Track B Deliverables Matrix
+
+| Deliverable | Track | Path / Evidence |
+|---|---|---|
+| Composable multi-contract system (`>= 3` contracts) | Track A | `contracts/{credential-registry,policy-registry,zk-verifier,credit-controller,lending-market}` |
+| `caatinga.config.ts` & generated artifacts | Track A | [caatinga.config.ts](./caatinga.config.ts), [caatinga.artifacts.json](./caatinga.artifacts.json), `sdk/bindings/*` |
+| Cross-contract authorization tests | Track A | [tests/protocol-suite/tests/authorization.rs](./tests/protocol-suite/tests/authorization.rs) |
+| Composability, reentrancy & upgrade risk analysis | Track A | [docs/COMPOSABILITY.md](./docs/COMPOSABILITY.md) |
+| Original ZK circuit (`CreditAuthorizationV1`) & prover scripts | Track B | [circuits/credit_authorization.circom](./circuits/credit_authorization.circom), `sdk/prover/*`, `apps/issuer/*` |
+| Automated + On-Chain Invalid Proof Rejection | Track B | `contracts/zk-verifier/src/tests.rs`, `circuits/tests/credit_authorization.test.ts`, [demo-evidence.json](./deployments/testnet/demo-evidence.json) (`tx: 12386065... -> false`), `/security-lab` |
+| ZK Threat Model (guarantees & residual risks) | Track B | [docs/THREAT_MODEL.md](./docs/THREAT_MODEL.md) |
+| Measured Performance Benchmarks | Both | [docs/BENCHMARKS.md](./docs/BENCHMARKS.md), [benchmarks/latest.json](./benchmarks/latest.json) |
+| Security Audit & TTL Persistence Tests | Both | [security/reports/SECURITY_AUDIT.md](./security/reports/SECURITY_AUDIT.md), [tests/protocol-suite/tests/ttl_persistence.rs](./tests/protocol-suite/tests/ttl_persistence.rs) |
+| Caatinga Friction Log | Both | [docs/CAATINGA_FRICTION_LOG.md](./docs/CAATINGA_FRICTION_LOG.md) |
+| `<= 3 min` Demo Script & Video Walkthrough | Both | [docs/DEMO.md](./docs/DEMO.md) |
+
+---
+
+## 6. Documented Limitations
+
+- **Synthetic Testnet Issuer:** Credentials in Testnet demo runs are issued via a synthetic local issuer (`apps/issuer`) rather than live institutional OpenBanking / KYC feeds.
+- **Approved Market Trust Boundary:** `CreditController` relies on admin-registered `LendingMarket` contracts to release reservations cleanly on repayment or default settlement.
+- **Single Settlement Asset & Demo Trusted Setup:** Market A & B use 7-decimal `ZUSD` SAC for both principal and over-collateralization (`>= 100% + max interest`), and Phase 2 `.zkey` was produced via a reproducible single-party setup rather than a multi-party ceremony.

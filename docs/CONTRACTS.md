@@ -1,0 +1,41 @@
+# ZekCap — Soroban Smart Contracts Reference
+
+---
+
+## 1. Contract Inventory & Dependency Graph
+
+| Contract | Crate | Dependencies | Responsibility |
+|---|---|---|---|
+| `CredentialRegistry` | `contracts/credential-registry` | None | Authorized issuer allowlist, monotonic active Merkle root publication/rotation/revocation, epoch window validation, emergency pause |
+| `PolicyRegistry` | `contracts/policy-registry` | None | Per-market immutable versioned underwriting & pool terms, on-chain 2-layer Poseidon `policy_hash`, solvency rule (`max_collateral >= max_principal + max_interest`), market owner roles |
+| `ZkVerifier` | `contracts/zk-verifier` | None | Pure BN254 Groth16 pairing verifier (`CAP-0074` host curves), embedded V1 verification key (`nPublic = 11`), canonical `< BN254_FR_MODULUS_BE` guard, upgradeable via admin |
+| `CreditController` | `contracts/credit-controller` | `CredentialRegistry`, `PolicyRegistry`, `ZkVerifier` | Single global shared exposure ledger (`Exposure(credit_id)`), market enable/disable registry, one-shot domain binding, single-use `ConsumedNullifier`, freeze enforcement |
+| `LendingMarket` | `contracts/lending-market` | `CreditController`, `PolicyRegistry`, `SAC` | Independent liquidity pools (`marketA`, `marketB`) with NAV-isolated LP shares, direct SAC custody & collateral escrow, fixed-term loans, liquidation via `settle_default` |
+
+---
+
+## 2. Exported Interfaces & Storage Boundaries
+
+### `CredentialRegistry`
+- **Methods:** `__constructor(admin)`, `admin()`, `is_issuer(issuer)`, `set_issuer(issuer, enabled)`, `set_paused(paused)`, `is_paused()`, `publish_root(issuer, root, version, valid_from, valid_until)`, `rotate_root(...)`, `revoke_root(caller, root)`, `is_active(root, epoch) -> bool`, `get_root(root) -> RootRecord`, `active_root() -> RootRecord`, `extend_ttl()`, `extend_root_ttl(issuer, root)`.
+- **Security Guarantees:** Prior active roots automatically transition to `RootStatus::Retired`; retired or revoked roots can never be re-published or re-activated; `is_active` fails closed when paused, retired, revoked, disabled issuer, missing/archived key, or out-of-window epoch.
+- **Events:** `IssuerUpdated`, `RootPublished`, `RootRevoked`, `RegistryPausedUpdated`.
+
+### `PolicyRegistry`
+- **Methods:** `__constructor(admin)`, `admin()`, `get_market_owner(market)`, `register_market_owner(market, owner)`, `publish_policy(market, terms) -> Policy`, `activate_policy(market, version) -> Policy`, `get_active_policy(market) -> Policy`, `get_policy(market, version) -> Policy`, `extend_ttl()`, `extend_market_policy_ttl(market, version)`.
+- **Security Guarantees:** Historical `(market, version)` policies are append-only immutable; `validate_and_hash_terms` enforces `u64` / `MAX_BPS` / `MAX_COLLATERAL_BPS` bounds and computes exact 2-layer Poseidon `policy_hash`.
+- **Events:** `MarketOwnerUpdated`, `PolicyPublished`, `PolicyActivated`.
+
+### `ZkVerifier`
+- **Methods:** `__constructor(admin)`, `verify(proof: Groth16Proof, pub_signals: Vec<BytesN<32>>) -> bool`, `vk_metadata() -> (BytesN<32>, BytesN<32>, u32)`, `upgrade(new_wasm_hash)`.
+- **Security Guarantees:** Enforces exact `nPublic = 11` length, validates every public signal big-endian `< BN254_FR_MODULUS_BE` (`n` vs `n + r` anti-malleability), and runs `env.crypto().bn254().pairing_check(...)` on `pi_a`, `pi_b`, `pi_c` with negated proof point (`-A`).
+
+### `CreditController`
+- **Methods:** `__constructor(admin, credential_registry, policy_registry, verifier)`, `configure_domains(credit_domain, proof_domain)`, `admin()`, `register_market(market)`, `disable_market(market)`, `set_paused(paused)`, `set_frozen(credit_id, frozen)`, `is_market_enabled(market) -> bool`, `authorize_and_reserve(market, loan_id, borrower, amount, proof, signals)`, `release(market, loan_id, defaulted)`, `get_exposure(credit_id) -> i128`, `get_market_exposure(market, credit_id) -> i128`, `get_reservation(market, loan_id) -> Reservation`, `is_nullifier_used(nullifier) -> bool`, `get_proof_domain() -> BytesN<32>`, `get_credit_domain() -> BytesN<32>`, `extend_ttl()`, `extend_credit_ttl(market, loan_id, credit_id, nullifier)`.
+- **Security Guarantees:** Dual authorization (`market.require_auth()` + `borrower.require_auth_for_args((market, borrower, amount, signals))`), one-shot immutable domain binding, persistent nullifier & exposure keys, canonical allowance consistency check against `CanonicalAllowance(credit_id)`.
+- **Events:** `MarketStatusChanged`, `CreditReserved`, `CreditReleased`, `CreditFreezeChanged`.
+
+### `LendingMarket`
+- **Methods:** `__constructor(admin, controller, asset, policy_registry)`, `admin()`, `set_paused(paused)`, `set_controller(controller)`, `deposit(lp, amount, min_shares) -> i128`, `withdraw(lp, shares, min_amount) -> i128`, `borrow(borrower, amount, max_collateral, max_interest, proof, signals) -> Loan`, `repay(borrower, loan_id) -> Loan`, `settle_default(loan_id) -> Loan`, `get_loan(loan_id) -> Loan`, `get_pool() -> PoolState`, `get_shares(lp) -> i128`, `next_loan_id() -> u64`, `extend_ttl()`, `extend_loan_ttl(loan_id)`, `extend_lp_ttl(lp)`.
+- **Security Guarantees:** `set_controller` rejects updates while `outstanding_principal > 0`; `pause` blocks new borrows/deposits while leaving `repay` and `settle_default` active; atomic rollback on failed `SAC.transfer` or `CreditController` error; direct SAC transfers eliminate `approve` overhang.
+- **Events:** `LiquidityDeposited`, `LiquidityWithdrawn`, `LoanOpened`, `LoanRepaid`, `LoanDefaulted`.

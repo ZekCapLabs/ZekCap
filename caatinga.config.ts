@@ -1,0 +1,186 @@
+import { execFileSync } from "child_process";
+import { defineConfig } from "@caatinga/core";
+
+function resolveIdentityAddress(alias: string, envOverride?: string): string {
+  if (envOverride && envOverride.trim().length > 0) {
+    return envOverride.trim();
+  }
+  return execFileSync("stellar", ["keys", "address", alias], {
+    encoding: "utf8",
+  }).trim();
+}
+
+function resolveZusdAssetContract(adminAddr: string, network: string, envOverride?: string): string {
+  if (envOverride && envOverride.trim().length > 0) {
+    return envOverride.trim();
+  }
+  return execFileSync(
+    "stellar",
+    ["contract", "id", "asset", "--asset", `ZUSD:${adminAddr}`, "--network", network],
+    { encoding: "utf8" }
+  ).trim();
+}
+
+const ADMIN_ADDRESS = resolveIdentityAddress("zekcap-admin", process.env.ZEKCAP_ADMIN_ADDRESS);
+const ISSUER_ADDRESS = resolveIdentityAddress("zekcap-issuer", process.env.ZEKCAP_ISSUER_ADDRESS);
+const ZUSD_SAC_TESTNET = resolveZusdAssetContract(
+  ADMIN_ADDRESS,
+  "testnet",
+  process.env.ZEKCAP_ASSET_ID
+);
+
+export default defineConfig({
+  project: "zekcap",
+  defaultNetwork: "testnet",
+  buildRoot: ".",
+  contracts: {
+    credentialRegistry: {
+      path: "./contracts/credential-registry",
+      wasm: "./target/wasm32v1-none/release/credential_registry.wasm",
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+      },
+    },
+    policyRegistry: {
+      path: "./contracts/policy-registry",
+      wasm: "./target/wasm32v1-none/release/policy_registry.wasm",
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+      },
+    },
+    zkVerifier: {
+      path: "./contracts/zk-verifier",
+      wasm: "./target/wasm32v1-none/release/zk_verifier.wasm",
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+      },
+    },
+    creditController: {
+      path: "./contracts/credit-controller",
+      wasm: "./target/wasm32v1-none/release/credit_controller.wasm",
+      dependsOn: ["credentialRegistry", "policyRegistry", "zkVerifier"],
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+        credentialRegistry: "${contracts.credentialRegistry.contractId}",
+        policyRegistry: "${contracts.policyRegistry.contractId}",
+        verifier: "${contracts.zkVerifier.contractId}",
+      },
+    },
+    marketA: {
+      path: "./contracts/lending-market",
+      wasm: "./target/wasm32v1-none/release/lending_market.wasm",
+      dependsOn: ["creditController", "policyRegistry"],
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+        controller: "${contracts.creditController.contractId}",
+        asset: ZUSD_SAC_TESTNET,
+        policyRegistry: "${contracts.policyRegistry.contractId}",
+      },
+    },
+    marketB: {
+      path: "./contracts/lending-market",
+      wasm: "./target/wasm32v1-none/release/lending_market.wasm",
+      dependsOn: ["creditController", "policyRegistry"],
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+        controller: "${contracts.creditController.contractId}",
+        asset: ZUSD_SAC_TESTNET,
+        policyRegistry: "${contracts.policyRegistry.contractId}",
+      },
+    },
+  },
+  networks: {
+    testnet: {
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      networkPassphrase: "Test SDF Network ; September 2015",
+    },
+  },
+  frontend: {
+    bindingsOutput: "./sdk/bindings",
+  },
+  postDeploy: [
+    {
+      contract: "credentialRegistry",
+      method: "set_issuer",
+      args: {
+        issuer: ISSUER_ADDRESS,
+        enabled: true,
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "creditController",
+      method: "register_market",
+      args: {
+        market: "\\${contracts.marketA.contractId}",
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "creditController",
+      method: "register_market",
+      args: {
+        market: "\\${contracts.marketB.contractId}",
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "policyRegistry",
+      method: "register_market_owner",
+      args: {
+        market: "\\${contracts.marketA.contractId}",
+        owner: ADMIN_ADDRESS,
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "policyRegistry",
+      method: "register_market_owner",
+      args: {
+        market: "\\${contracts.marketB.contractId}",
+        owner: ADMIN_ADDRESS,
+      },
+      source: "zekcap-admin",
+    },
+  ],
+  smoke: {
+    reads: [
+      {
+        contract: "credentialRegistry",
+        method: "is_issuer",
+        args: { issuer: ISSUER_ADDRESS },
+        source: "zekcap-deployer",
+        expect: "true",
+      },
+      {
+        contract: "zkVerifier",
+        method: "vk_metadata",
+        source: "zekcap-deployer",
+      },
+      {
+        contract: "creditController",
+        method: "is_market_enabled",
+        args: { market: "\\\\${contracts.marketA.contractId}" },
+        source: "zekcap-deployer",
+        expect: "true",
+      },
+      {
+        contract: "creditController",
+        method: "is_market_enabled",
+        args: { market: "\\\\${contracts.marketB.contractId}" },
+        source: "zekcap-deployer",
+        expect: "true",
+      },
+      {
+        contract: "marketA",
+        method: "get_pool",
+        source: "zekcap-deployer",
+      },
+      {
+        contract: "marketB",
+        method: "get_pool",
+        source: "zekcap-deployer",
+      },
+    ],
+  },
+});

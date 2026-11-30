@@ -1,0 +1,56 @@
+# Secrets & identities
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+*.pem
+*private-credential*.json
+roster.local.json
+witness.wtns
+.local/
+**/.local/
+.playwright-mcp/
+
+# Build outputs
+/target/
+**/target/
+/node_modules/
+**/node_modules/
+/.next/
+**/.next/
+**/*.tsbuildinfo
+/apps/web/out/
+/dist/
+**/.artifacts/zk/*/*.ptau
+**/.artifacts/zk/*/*.zkey
+**/.artifacts/zk/*/*.r1cs
+**/.artifacts/zk/*/*.sym
+**/.artifacts/zk/*/witness.wtns
+circuits/build/*.ptau
+circuits/build/*.zkey
+circuits/build/*.r1cs
+circuits/build/*.sym
+circuits/build/*.wasm
+circuits/build/*_js/
+circuits/spike/*.zkey
+circuits/spike/*.r1cs
+circuits/spike/*.sym
+circuits/spike/*_js/
+circuits/ptau/*.ptau
+circuits/artifacts/*.zkey
+circuits/artifacts/*.wasm
+apps/web/public/artifacts/*.wasm
+apps/web/public/artifacts/*.zkey
+
+# Keep manifests, checksums, verification keys & Caatinga artifacts
+!caatinga.artifacts.json
+!deployments/
+!deployments/**
+!circuits/artifacts/manifest.json
+!circuits/artifacts/verification_key.json
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

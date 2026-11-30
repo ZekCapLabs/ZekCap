@@ -1,0 +1,437 @@
+import { createHash, randomBytes } from "crypto";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  closeSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "fs";
+import { dirname, resolve } from "path";
+import {
+  BN254_R,
+  MERKLE_DEPTH,
+  SCHEMA_VERSION_V1,
+  assertCanonicalScalar,
+  computeLeaf,
+  computeSecretCommitment,
+  hex32FromScalar,
+} from "../../../sdk/credentials/codec.js";
+import { SparsePoseidonMerkleTree } from "./tree.js";
+
+export interface RosterMember {
+  subjectRef: string;
+  leafIndex: number;
+  secretCommitmentHex: string;
+  saltHex: string;
+  income: string;
+  monthlyDebt: string;
+  assets: string;
+  allowance: string;
+  expiryEpoch: string;
+  schemaVersion: string;
+  leafHex: string;
+  revoked: boolean;
+  updatedAt: string;
+}
+
+export interface IssuerRosterState {
+  version: 1;
+  rootVersion: number;
+  currentRootHex: string;
+  merkleDepth: number;
+  nextLeafIndex: number;
+  issuerAddress: string;
+  members: RosterMember[];
+}
+
+/** Envelope returned by the synthetic issuer (contains NO borrower secret). */
+export interface IssuerCredentialEnvelope {
+  schema: "zekcap.credential-envelope.v1";
+  schemaVersion: string;
+  subjectRef: string;
+  issuerAddress: string;
+  rootVersion: number;
+  rootHex: string;
+  merkleDepth: number;
+  leafIndex: number;
+  secretCommitmentHex: string;
+  saltHex: string;
+  attributes: {
+    income: string;
+    monthlyDebt: string;
+    assets: string;
+    allowance: string;
+    expiryEpoch: string;
+  };
+  merkle: {
+    siblingsHex: string[];
+    pathIndices: (0 | 1)[];
+  };
+  leafHex: string;
+  issuedAt: string;
+  note: string;
+}
+
+/** Combined borrower-local sensitive credential (ONLY stored by borrower locally). */
+export interface LocalBorrowerCredential {
+  schema: "zekcap.local-credential.v1";
+  sensitiveWarning: "DO NOT UPLOAD OR COMMIT THIS FILE. Contains borrower subject_secret.";
+  subjectSecretHex: string;
+  envelope: IssuerCredentialEnvelope;
+}
+
+const U64_MAX = (1n << 64n) - 1n;
+
+export function generateCanonicalNonZeroSecret(): bigint {
+  // 248 random bits is strictly non-zero and well below BN254_R (~254 bits)
+  for (;;) {
+    const buf = randomBytes(31);
+    const val = BigInt("0x" + buf.toString("hex"));
+    if (val > 0n && val < BN254_R) {
+      return val;
+    }
+  }
+}
+
+export async function createBorrowerCommitmentPayload(subjectRef: string) {
+  const secret = generateCanonicalNonZeroSecret();
+  const commitment = await computeSecretCommitment(secret);
+  return {
+    localSecret: {
+      schema: "zekcap.borrower-secret.v1" as const,
+      sensitiveWarning: "KEEP PRIVATE. NEVER SEND subjectSecretHex TO ISSUER OR RPC.",
+      subjectRef,
+      subjectSecretHex: hex32FromScalar(secret),
+      secretCommitmentHex: hex32FromScalar(commitment),
+      createdAt: new Date().toISOString(),
+    },
+    issuerRequest: {
+      subjectRef,
+      secretCommitmentHex: hex32FromScalar(commitment),
+    },
+  };
+}
+
+function assertU64(valStr: string, field: string, minValue = 0n): bigint {
+  if (!/^\d+$/.test(valStr)) {
+    throw new Error(`${field} must be a canonical unsigned integer string, got "${valStr}"`);
+  }
+  const v = BigInt(valStr);
+  if (v < minValue || v > U64_MAX) {
+    throw new Error(`${field} out of range [${minValue}, 2^64-1]: ${valStr}`);
+  }
+  return v;
+}
+
+function acquireRosterLock(lockPath: string): () => void {
+  mkdirSync(dirname(lockPath), { recursive: true });
+  let fd: number;
+  try {
+    fd = openSync(lockPath, "wx", 0o600);
+  } catch (err: unknown) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "EEXIST") {
+      throw new Error(
+        `Refusing concurrent roster update: lockfile ${lockPath} already exists.`
+      );
+    }
+    throw err;
+  }
+  return () => {
+    try {
+      closeSync(fd);
+    } finally {
+      try {
+        unlinkSync(lockPath);
+      } catch {
+        // Ignore already unlinked
+      }
+    }
+  };
+}
+
+function atomicWriteRestricted(filePath: string, data: string): void {
+  const abs = resolve(filePath);
+  mkdirSync(dirname(abs), { recursive: true });
+  const tmpPath = `${abs}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  writeFileSync(tmpPath, data, { encoding: "utf8", mode: 0o600 });
+  renameSync(tmpPath, abs);
+  try {
+    chmodSync(abs, 0o600);
+  } catch {
+    // Windows NTFS ignores POSIX mode bits cleanly
+  }
+}
+
+export function loadOrInitRoster(rosterPath: string, issuerAddress: string): IssuerRosterState {
+  const abs = resolve(rosterPath);
+  if (!existsSync(abs)) {
+    return {
+      version: 1,
+      rootVersion: 0,
+      currentRootHex: "",
+      merkleDepth: MERKLE_DEPTH,
+      nextLeafIndex: 0,
+      issuerAddress,
+      members: [],
+    };
+  }
+  const parsed = JSON.parse(readFileSync(abs, "utf8")) as IssuerRosterState;
+  if (parsed.version !== 1 || parsed.merkleDepth !== MERKLE_DEPTH) {
+    throw new Error(`Unsupported roster schema in ${abs}`);
+  }
+  return parsed;
+}
+
+export interface IssueCredentialInput {
+  subjectRef: string;
+  secretCommitmentHex: string;
+  income: string;
+  monthlyDebt: string;
+  assets: string;
+  allowance: string;
+  expiryEpoch: string;
+}
+
+export async function issueOrRenewCredential(
+  rosterPath: string,
+  issuerAddress: string,
+  input: IssueCredentialInput
+): Promise<{
+  state: IssuerRosterState;
+  envelope: IssuerCredentialEnvelope;
+}> {
+  if (!input.subjectRef || input.subjectRef.trim().length < 2) {
+    throw new Error("subjectRef must be a non-empty synthetic identifier");
+  }
+
+  const commitment = assertCanonicalScalar(
+    BigInt("0x" + input.secretCommitmentHex.replace(/^0x/, "")),
+    "secretCommitment"
+  );
+  if (commitment === 0n) {
+    throw new Error("secretCommitment cannot be zero");
+  }
+  const normCommitmentHex = hex32FromScalar(commitment);
+
+  const income = assertU64(input.income, "income", 1n);
+  const monthlyDebt = assertU64(input.monthlyDebt, "monthlyDebt", 0n);
+  const assets = assertU64(input.assets, "assets", 0n);
+  const allowance = assertU64(input.allowance, "allowance", 1n);
+  const expiryEpoch = assertU64(input.expiryEpoch, "expiryEpoch", 1n);
+
+  const lockPath = `${resolve(rosterPath)}.lock`;
+  const unlock = acquireRosterLock(lockPath);
+  try {
+    const state = loadOrInitRoster(rosterPath, issuerAddress);
+    if (state.issuerAddress !== issuerAddress) {
+      throw new Error(
+        `Issuer mismatch on roster: expected ${state.issuerAddress}, got ${issuerAddress}`
+      );
+    }
+
+    // Sybil prevention: enforce 1-to-1 binding between synthetic subjectRef and secretCommitment
+    const bySubject = state.members.find((m) => m.subjectRef === input.subjectRef);
+    const byCommitment = state.members.find((m) => m.secretCommitmentHex === normCommitmentHex);
+
+    if (bySubject && bySubject.secretCommitmentHex !== normCommitmentHex) {
+      throw new Error(
+        `Subject "${input.subjectRef}" already bound to a different commitment; Sybil replacement rejected.`
+      );
+    }
+    if (byCommitment && byCommitment.subjectRef !== input.subjectRef) {
+      throw new Error(
+        `Commitment already registered under a different synthetic subject "${byCommitment.subjectRef}".`
+      );
+    }
+
+    const salt = generateCanonicalNonZeroSecret();
+    const leaf = await computeLeaf({
+      secretCommitment: commitment,
+      salt,
+      income,
+      monthlyDebt,
+      assets,
+      allowance,
+      expiryEpoch,
+      schemaVersion: SCHEMA_VERSION_V1,
+    });
+    const saltHex = hex32FromScalar(salt);
+    const leafHex = hex32FromScalar(leaf);
+    const now = new Date().toISOString();
+
+    let leafIndex: number;
+    if (bySubject) {
+      // Renewal retains existing commitment and leaf slot index
+      leafIndex = bySubject.leafIndex;
+      bySubject.saltHex = saltHex;
+      bySubject.income = income.toString();
+      bySubject.monthlyDebt = monthlyDebt.toString();
+      bySubject.assets = assets.toString();
+      bySubject.allowance = allowance.toString();
+      bySubject.expiryEpoch = expiryEpoch.toString();
+      bySubject.leafHex = leafHex;
+      bySubject.revoked = false;
+      bySubject.updatedAt = now;
+    } else {
+      leafIndex = state.nextLeafIndex;
+      if (leafIndex >= 1 << MERKLE_DEPTH) {
+        throw new Error(`Merkle tree full (capacity=${1 << MERKLE_DEPTH})`);
+      }
+      state.nextLeafIndex += 1;
+      state.members.push({
+        subjectRef: input.subjectRef,
+        leafIndex,
+        secretCommitmentHex: normCommitmentHex,
+        saltHex,
+        income: income.toString(),
+        monthlyDebt: monthlyDebt.toString(),
+        assets: assets.toString(),
+        allowance: allowance.toString(),
+        expiryEpoch: expiryEpoch.toString(),
+        schemaVersion: SCHEMA_VERSION_V1.toString(),
+        leafHex,
+        revoked: false,
+        updatedAt: now,
+      });
+    }
+
+    const activeLeaves = state.members
+      .filter((m) => !m.revoked)
+      .map((m) => ({ index: m.leafIndex, leaf: BigInt("0x" + m.leafHex) }));
+    const tree = await SparsePoseidonMerkleTree.buildFromLeaves(activeLeaves, MERKLE_DEPTH);
+    const proof = tree.getProof(leafIndex);
+
+    state.rootVersion += 1;
+    state.currentRootHex = hex32FromScalar(proof.root);
+
+    atomicWriteRestricted(rosterPath, JSON.stringify(state, null, 2));
+
+    const envelope: IssuerCredentialEnvelope = {
+      schema: "zekcap.credential-envelope.v1",
+      schemaVersion: SCHEMA_VERSION_V1.toString(),
+      subjectRef: input.subjectRef,
+      issuerAddress,
+      rootVersion: state.rootVersion,
+      rootHex: state.currentRootHex,
+      merkleDepth: MERKLE_DEPTH,
+      leafIndex,
+      secretCommitmentHex: normCommitmentHex,
+      saltHex,
+      attributes: {
+        income: income.toString(),
+        monthlyDebt: monthlyDebt.toString(),
+        assets: assets.toString(),
+        allowance: allowance.toString(),
+        expiryEpoch: expiryEpoch.toString(),
+      },
+      merkle: {
+        siblingsHex: proof.siblings.map((s) => hex32FromScalar(s)),
+        pathIndices: proof.pathIndices,
+      },
+      leafHex,
+      issuedAt: now,
+      note: "Combine locally with your borrower secret; issuer never saw subject_secret.",
+    };
+
+    return { state, envelope };
+  } finally {
+    unlock();
+  }
+}
+
+export async function revokeMemberAndRebuildRoot(
+  rosterPath: string,
+  issuerAddress: string,
+  subjectRef: string
+): Promise<{
+  state: IssuerRosterState;
+  revokedRootHex: string;
+  newRootHex: string;
+}> {
+  const lockPath = `${resolve(rosterPath)}.lock`;
+  const unlock = acquireRosterLock(lockPath);
+  try {
+    const state = loadOrInitRoster(rosterPath, issuerAddress);
+    const target = state.members.find((m) => m.subjectRef === subjectRef);
+    if (!target) {
+      throw new Error(`Unknown subjectRef "${subjectRef}"`);
+    }
+    const revokedRootHex = state.currentRootHex;
+    target.revoked = true;
+    target.updatedAt = new Date().toISOString();
+
+    const activeLeaves = state.members
+      .filter((m) => !m.revoked)
+      .map((m) => ({ index: m.leafIndex, leaf: BigInt("0x" + m.leafHex) }));
+    const tree = await SparsePoseidonMerkleTree.buildFromLeaves(activeLeaves, MERKLE_DEPTH);
+
+    state.rootVersion += 1;
+    state.currentRootHex = hex32FromScalar(tree.getRoot());
+    atomicWriteRestricted(rosterPath, JSON.stringify(state, null, 2));
+
+    return {
+      state,
+      revokedRootHex,
+      newRootHex: state.currentRootHex,
+    };
+  } finally {
+    unlock();
+  }
+}
+
+export async function recombineEnvelopeWithSecret(
+  envelope: IssuerCredentialEnvelope,
+  subjectSecretHex: string
+): Promise<LocalBorrowerCredential> {
+  const secret = assertCanonicalScalar(
+    BigInt("0x" + subjectSecretHex.replace(/^0x/, "")),
+    "subjectSecret"
+  );
+  if (secret === 0n) {
+    throw new Error("subjectSecret cannot be zero");
+  }
+
+  const expectedCommitment = await computeSecretCommitment(secret);
+  if (hex32FromScalar(expectedCommitment) !== envelope.secretCommitmentHex) {
+    throw new Error("Local subjectSecret does not match envelope secretCommitmentHex!");
+  }
+
+  const recomputedLeaf = await computeLeaf({
+    secretCommitment: expectedCommitment,
+    salt: BigInt("0x" + envelope.saltHex),
+    income: BigInt(envelope.attributes.income),
+    monthlyDebt: BigInt(envelope.attributes.monthlyDebt),
+    assets: BigInt(envelope.attributes.assets),
+    allowance: BigInt(envelope.attributes.allowance),
+    expiryEpoch: BigInt(envelope.attributes.expiryEpoch),
+    schemaVersion: BigInt(envelope.schemaVersion),
+  });
+
+  if (hex32FromScalar(recomputedLeaf) !== envelope.leafHex) {
+    throw new Error("Envelope leafHex checksum mismatch against attributes!");
+  }
+
+  const validMerkle = await SparsePoseidonMerkleTree.verifyProof(recomputedLeaf, {
+    root: BigInt("0x" + envelope.rootHex),
+    siblings: envelope.merkle.siblingsHex.map((s) => BigInt("0x" + s)),
+    pathIndices: envelope.merkle.pathIndices,
+  });
+  if (!validMerkle) {
+    throw new Error("Envelope Merkle inclusion proof failed against rootHex!");
+  }
+
+  // Deterministic check that digest formatting is non-empty
+  createHash("sha256").update(envelope.leafHex).digest();
+
+  return {
+    schema: "zekcap.local-credential.v1",
+    sensitiveWarning: "DO NOT UPLOAD OR COMMIT THIS FILE. Contains borrower subject_secret.",
+    subjectSecretHex: hex32FromScalar(secret),
+    envelope,
+  };
+}

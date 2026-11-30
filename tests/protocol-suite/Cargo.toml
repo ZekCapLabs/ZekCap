@@ -1,0 +1,17 @@
+[package]
+name = "zekcap-protocol-suite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+zekcap-protocol-types = { workspace = true }
+zekcap-fixed-point = { workspace = true }
+zekcap-sdk = { workspace = true }
+zekcap-test-utils = { workspace = true }
+credential-registry = { path = "../../contracts/credential-registry" }
+policy-registry = { path = "../../contracts/policy-registry" }
+zk-verifier = { path = "../../contracts/zk-verifier" }
+credit-controller = { path = "../../contracts/credit-controller" }
+lending-market = { path = "../../contracts/lending-market" }

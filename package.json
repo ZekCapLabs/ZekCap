@@ -1,0 +1,32 @@
+{
+  "name": "zekcap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:contracts": "ctg build",
+    "deploy:testnet": "ctg deploy --network testnet --source zekcap-deployer",
+    "wire:testnet": "ctg wire --network testnet --source zekcap-admin",
+    "status:testnet": "ctg status --network testnet",
+    "doctor": "ctg doctor --network testnet --source zekcap-deployer",
+    "test:js": "vitest run",
+    "test:rust": "cargo test"
+  },
+  "devDependencies": {
+    "@caatinga/cli": "3.14.0",
+    "@caatinga/client": "3.14.0",
+    "@caatinga/core": "3.14.0",
+    "@caatinga/zk": "3.14.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@types/node": "^22.10.0",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.7.6",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "buffer": "^6.0.3"
+  }
+}

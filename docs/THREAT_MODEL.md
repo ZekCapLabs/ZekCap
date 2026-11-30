@@ -1,0 +1,64 @@
+# ZekCap Threat Model
+
+> **Mandatory Track B Deliverable:** Documents protected assets, threat actors, trust boundaries, concrete mitigations enforced by circuits/contracts/client tooling, and honest residual risks and limitations.
+
+---
+
+## 1. Protected Assets
+
+1. **Private Borrower Financial Witness:** `income`, `monthly_debt`, `assets`, `subject_secret`, `salt`, and Merkle membership path.
+2. **Global Exposure Integrity:** No borrower may borrow across participating markets (`Market A`, `Market B`) in excess of their cryptographically authenticated `allowance`.
+3. **Nullifier Uniqueness & Replay Protection:** Valid proofs cannot be replayed on the same market, across markets, or via alternative BN254 modulus `n + r` representations.
+4. **Issuer Merkle Root Authority:** Only authorized issuers (`is_issuer == true`) can publish monotonically versioned roots; prior roots cannot be silently reactivated after retirement or revocation.
+5. **Policy Immutability & Custody:** Historical policy versions are immutable; active loans snapshot policy terms (`interest`, `collateral`, `due_at`) at origination; market SAC custody satisfies `sac_balance >= available_liquidity + locked_collateral_total`.
+6. **Proving Key & Verifier Correspondence:** Browser proving artifacts (`.wasm`, `.zkey`, `verification_key.json`) match on-chain `zk-verifier.vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC = 11`).
+
+---
+
+## 2. Trust Boundaries & Assumptions
+
+| Boundary | Trusted For | Untrusted / Constrained By |
+|---|---|---|
+| **Synthetic Local Issuer (`apps/issuer`)** | Accuracy of synthetic attributes (`income`, `debt`, `assets`, `allowance`), synthetic `subjectRef` Sybil screening, custody of local `roster.local.json`. | **Does NOT learn borrower `subject_secret`.** Cannot forge proofs spending borrower funds or create valid proofs without knowing `subject_secret`. |
+| **Borrower Client (`sdk/prover`, Web Worker)** | Safekeeping local `subject_secret` and local credential JSON; verifying SHA-256 artifact manifests before proving. | Zero trust on-chain: all financial constraints, domain separators, policy hashes, Merkle proofs, nullifiers, and allowances are cryptographically checked by `zk-verifier` and `credit-controller`. |
+| **Approved Lending Markets (`Market A`, `Market B`)** | Honest custody of pooled funds and honest invocation of `credit-controller.release(...)` upon loan repayment or default settlement. | Registered strictly by protocol `admin`; unregistered or forged market addresses fail `market.require_auth()` and `MarketEnabled` checks. |
+| **Protocol `admin`** | Key management for registering markets, pausing contracts in emergencies, rotating issuers, configuring initial domains (one-shot), and upgrading `zk-verifier`. | Cannot silently alter active loan terms, cannot reactivate retired/revoked Merkle roots, cannot overwrite historical policy versions, and cannot reconfigure controller domains once set. |
+| **Groth16 BN254 Phase 2 Setup** | Demo ceremony contributed ephemeral randomness (`snarkjs zkey contribute`) and discarded toxic waste without persistence. | Single-party demo setup; **not** a production multi-party ceremony. |
+
+---
+
+## 3. Threat Actors & Concrete Mitigations
+
+### A. Dishonest Borrower (Over-Borrowing, Stale Roots, Policy Downgrades, DTI Overflow)
+- **Split-market over-borrowing:** Mitigated atomically by `credit-controller`. `authorize_and_reserve` sums `exposure[credit_id] + amount <= allowance` across all markets sharing the same stable `credit_id` (verified by real `3,000 (A) + 2,500 (B) = 5,500` pass, `5,000 (B)` reject under `10,000` allowance).
+- **Fake `credit_domain` Sybil inside ZK:** In `CreditAuthorizationV1`, `domain === Poseidon3(TAG_PROOF_DOMAIN, 1, credit_domain)`. Because `domain` (`public[10]`) is pinned on-chain by `CreditController`, a prover cannot substitute an arbitrary `credit_domain` to derive a second `credit_id`.
+- **DTI integer wraparound:** Because `income` (`<= 2^64`) times `max_dti_bps` (`<= 10,000`) reaches `~78` bits, `EligibilityCheckV1` applies `Num2Bits(80)` + `LessEqThan(81)` on `monthly_debt * 10000 <= income * max_dti_bps` (preventing 64-bit modular wraparound).
+- **Underflow / negative balances:** Smart contracts check `amount > 0` and explicit balance bounds (`checked_sub_nonneg`) before subtracting (`SRB-TOK-01`), and `Num2Bits` constrains every numerical circuit signal before comparisons.
+- **Allowance downgrade while loans are active:** Controller stores canonical allowance from active credentials; if renewed allowance decreases below current `exposure`, new borrows fail with `AllowanceExceeded` without disrupting repayment of existing active loans.
+
+### B. Replay, Malleability & Double-Encoding Attacks
+- **`n` vs `n + r` Soroban Host Reduction (`soroban-examples` PR #396):** Soroban `Bn254Fr::from_bytes` silently reduces scalars mod `r`. Both `zk-verifier` (`verify_embedded_proof`) and `credit-controller` (`PublicSignals::validate_canonical`) enforce big-endian `< BN254_FR_MODULUS_BE` on all scalars BEFORE host conversion, Poseidon hashing, or nullifier storage.
+- **Same-market / cross-market replay:** Nullifier binds `TAG_NULL_*`, `subject_secret`, `proof_domain`, `market_binding` (`SHA-256(ScVal::Address(market).to_xdr()) mod r`), `nonce != 0`, `borrower_binding`, `amount`, `policy_hash`, and `epoch`. Consumed nullifiers live in `Persistent` storage and fail closed on replay (`Replay`).
+- **Front-running / proof copying:** `borrower_binding` is baked into the ZK `nullifier` AND verified against caller `borrower` via both `lending-market` top-level `borrower.require_auth()` and `credit-controller` `borrower.require_auth_for_args((market, borrower, amount, signals))`.
+
+### C. Malicious / Compromised Market or Policy Manipulation
+- **Market spoofing:** `CreditController` enforces `market.require_auth()` and `MarketEnabled(market) == Some(true)`. Market B cannot reserve or release loans belonging to Market A.
+- **Disabled market lock-in:** `disable_market` blocks new reservations (`UnknownMarket`) while explicitly permitting `release` for existing active loans.
+- **Retroactive policy rugged terms:** Policy versions are append-only immutable records indexed by `(market, version)`; active loans snapshot `interest`, `collateral`, `due_at`, and `policy_version` in `Loan`. `lending-market.set_controller` rejects changes whenever `outstanding_principal > 0`.
+
+### D. Archival / Storage TTL & Infrastructure Risks
+- **Silent nullifier/exposure loss:** All critical state (`ConsumedNullifier`, `Exposure`, `MarketExposure`, `Reservation`, `Loan`, `LpShares`, `Root`, `Policy`) lives exclusively in Soroban **`Persistent`** storage (never `Temporary`), extended explicitly on every mutation plus dedicated `extend_*_ttl` maintenance helpers. Missing or expired roots/policies **fail closed**.
+- **Proving artifact tampering:** `apps/web/workers/prover.worker.ts` fetches `.wasm`/`.zkey` verified against `0x0061736d` WASM magic header and pinned SHA-256 hashes from `manifest.json`, matching on-chain `zk-verifier.vk_metadata()`.
+- **Signer account mismatch:** Frontend wallet adapter checks `result.signerAddress === expectedAddress` after signing and refuses non-Testnet networks.
+
+---
+
+## 4. Documented Residual Risks & Limitations
+
+1. **Trusted Synthetic Issuer:** On-chain contracts verify issuer signatures on Merkle roots, not off-chain tax/bank truth or real-world KYC deduplication across distinct synthetic commitments.
+2. **Credential Collusion / Secret Sharing:** If a borrower voluntarily exports and sells/lends their raw `subject_secret` and credential JSON to a colluding third party, the protocol treats both as the same `credit_id` subject to shared global exposure limits.
+3. **Privacy Scope (Pseudonymous Public Signals):** While exact `income`, `monthly_debt`, and `assets` remain hidden in zero knowledge, `credit_id`, `allowance`, borrowed `amount`, borrower Stellar address, loan timings, and participating market are visible on the public Stellar ledger.
+4. **Approved Market Trust Boundary (P0):** `CreditController` trusts registered `LendingMarket` WASM deployments to report `release` honestly once principal is repaid or defaulted collateral settled.
+5. **Same-Asset Collateral Simplification:** Demo pools use a single 7-decimal `ZUSD` SAC for both loan principal and collateral (`collateral_bps >= 10000 + max_interest`) to avoid external price oracle dependencies in P0; under-collateralized or multi-asset lending is outside P0 scope.
+6. **Single-Party Demo Ceremony & Browser Side-Channels:** Phase 2 `.zkey` used single-party ephemeral entropy rather than a distributed MPC ceremony, and JS/WASM browser environments cannot guarantee cryptographic zeroization of freed linear heap memory.
+7. **Off-Protocol Debt Invisibility:** Global exposure reflects loans originated within ZekCap's connected markets only.

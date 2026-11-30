@@ -1,0 +1,521 @@
+#![allow(clippy::too_many_arguments)]
+extern crate std;
+
+use credential_registry::{CredentialRegistry, CredentialRegistryClient};
+use policy_registry::{PolicyRegistry, PolicyRegistryClient};
+use soroban_sdk::{
+    testutils::{Address as _, AuthorizedFunction, Ledger, MockAuth, MockAuthInvoke},
+    Address, BytesN, Env, IntoVal, Symbol,
+};
+use zekcap_protocol_types::{LoanStatus, ZekCapError};
+use zekcap_sdk::{credit_domain, proof_domain, CIRCUIT_VERSION_V1_NUM};
+use zekcap_test_utils::{
+    borrower_contract_address, canonical_addresses, policy_a_v1_terms, policy_b_v1_terms,
+    vector_borrow_2500_b, vector_borrow_3000_a, vector_borrow_5000_b, vector_borrow_5000_b_fresh,
+    vector_borrow_c_3000_a, DEMO_EXPIRY_EPOCH, DEMO_LEDGER_TS, DEMO_PASSPHRASE, R_PLUS_NONCE_HEX,
+};
+use zk_verifier::ZkVerifier;
+
+use crate::{CreditController, CreditControllerClient};
+
+struct StackFixture {
+    env: Env,
+    _admin: Address,
+    issuer: Address,
+    borrower: Address,
+    controller_id: Address,
+    market_a: Address,
+    market_b: Address,
+    cred_id: Address,
+    pol_id: Address,
+}
+
+#[soroban_sdk::contract]
+pub struct TestMarketCaller;
+
+#[soroban_sdk::contractimpl]
+impl TestMarketCaller {
+    pub fn forward_reserve(
+        env: Env,
+        controller: Address,
+        claimed_market: Address,
+        loan_id: u64,
+        borrower: Address,
+        amount: i128,
+        proof: zekcap_protocol_types::Groth16Proof,
+        signals: zekcap_protocol_types::PublicSignals,
+    ) {
+        borrower.require_auth();
+        CreditControllerClient::new(&env, &controller).authorize_and_reserve(
+            &claimed_market,
+            &loan_id,
+            &borrower,
+            &amount,
+            &proof,
+            &signals,
+        );
+    }
+}
+
+fn setup_stack() -> StackFixture {
+    let env = Env::default();
+    env.ledger().set_timestamp(DEMO_LEDGER_TS);
+    env.cost_estimate().budget().reset_unlimited();
+
+    let admin = Address::generate(&env);
+    let (issuer, borrower, controller_id, market_a, market_b) = canonical_addresses(&env);
+
+    env.register_at(&market_a, TestMarketCaller, ());
+    env.register_at(&market_b, TestMarketCaller, ());
+    let cred_id = env.register(CredentialRegistry, (admin.clone(),));
+    let pol_id = env.register(PolicyRegistry, (admin.clone(),));
+    let ver_id = env.register(ZkVerifier, (admin.clone(),));
+
+    let c_dom = credit_domain(&env, DEMO_PASSPHRASE, &controller_id);
+    let p_dom = proof_domain(
+        &env,
+        CIRCUIT_VERSION_V1_NUM,
+        DEMO_PASSPHRASE,
+        &controller_id,
+    );
+    env.register_at(
+        &controller_id,
+        CreditController,
+        (admin.clone(), cred_id.clone(), pol_id.clone(), ver_id),
+    );
+
+    let cred_client = CredentialRegistryClient::new(&env, &cred_id);
+    let pol_client = PolicyRegistryClient::new(&env, &pol_id);
+    let ctrl_client = CreditControllerClient::new(&env, &controller_id);
+
+    env.mock_all_auths();
+    ctrl_client.configure_domains(&c_dom, &p_dom);
+    // Reject second domain reconfiguration (immutable once bound)
+    assert_eq!(
+        ctrl_client.try_configure_domains(&c_dom, &p_dom),
+        Err(Ok(ZekCapError::AlreadyInitialized))
+    );
+    let (_, sig_a, _) = vector_borrow_3000_a(&env);
+    cred_client.set_issuer(&issuer, &true);
+    cred_client.publish_root(&issuer, &sig_a.root, &1, &1000, &DEMO_EXPIRY_EPOCH);
+
+    pol_client.publish_policy(&market_a, &policy_a_v1_terms());
+    pol_client.activate_policy(&market_a, &1);
+    pol_client.publish_policy(&market_b, &policy_b_v1_terms());
+    pol_client.activate_policy(&market_b, &1);
+
+    ctrl_client.register_market(&market_a);
+    ctrl_client.register_market(&market_b);
+
+    // Clear auths so each test controls authorization explicitly
+    env.set_auths(&[]);
+
+    StackFixture {
+        env,
+        _admin: admin,
+        issuer,
+        borrower,
+        controller_id,
+        market_a,
+        market_b,
+        cred_id,
+        pol_id,
+    }
+}
+
+#[test]
+fn enforces_strict_dual_auth_and_rejects_forged_market_or_missing_borrower_auth() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    let market_a_client = TestMarketCallerClient::new(&f.env, &f.market_a);
+    let market_b_client = TestMarketCallerClient::new(&f.env, &f.market_b);
+    let borrower_c = borrower_contract_address(&f.env);
+    let (proof_c, sig_c, _) = vector_borrow_c_3000_a(&f.env);
+
+    // 1. Forged market: market_b tries claiming market == market_a even if borrower signed -> FAILS auth!
+    assert!(market_b_client
+        .mock_auths(&[MockAuth {
+            address: &borrower_c,
+            invoke: &MockAuthInvoke {
+                contract: &f.controller_id,
+                fn_name: "authorize_and_reserve",
+                args: (&f.market_a, &borrower_c, sig_c.amount, sig_c.clone()).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .try_forward_reserve(
+            &f.controller_id,
+            &f.market_a,
+            &1,
+            &borrower_c,
+            &sig_c.amount,
+            &proof_c,
+            &sig_c,
+        )
+        .is_err());
+
+    // 2. Genuine market_a invokes controller, borrower_c did NOT sign -> FAILS auth!
+    assert!(market_a_client
+        .try_forward_reserve(
+            &f.controller_id,
+            &f.market_a,
+            &1,
+            &borrower_c,
+            &sig_c.amount,
+            &proof_c,
+            &sig_c,
+        )
+        .is_err());
+
+    // 3. Genuine market_a cross-contract call WITH explicit root+sub_invoke borrower_c auth -> SUCCEEDS!
+    let ctrl_sub_invoke = MockAuthInvoke {
+        contract: &f.controller_id,
+        fn_name: "authorize_and_reserve",
+        args: (&f.market_a, &borrower_c, sig_c.amount, sig_c.clone()).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    market_a_client
+        .mock_auths(&[MockAuth {
+            address: &borrower_c,
+            invoke: &MockAuthInvoke {
+                contract: &f.market_a,
+                fn_name: "forward_reserve",
+                args: (
+                    &f.controller_id,
+                    &f.market_a,
+                    1u64,
+                    &borrower_c,
+                    sig_c.amount,
+                    &proof_c,
+                    &sig_c,
+                )
+                    .into_val(&f.env),
+                sub_invokes: &[ctrl_sub_invoke],
+            },
+        }])
+        .forward_reserve(
+            &f.controller_id,
+            &f.market_a,
+            &1,
+            &borrower_c,
+            &sig_c.amount,
+            &proof_c,
+            &sig_c,
+        );
+
+    assert_eq!(ctrl.get_exposure(&sig_c.credit_id), 30_000_000_000);
+
+    // 4. Verify exact nested env.auths() tree recorded for G... Ed25519 borrower
+    let (proof_a, sig_a, _) = vector_borrow_3000_a(&f.env);
+    f.env.mock_all_auths();
+    market_a_client.forward_reserve(
+        &f.controller_id,
+        &f.market_a,
+        &2,
+        &f.borrower,
+        &sig_a.amount,
+        &proof_a,
+        &sig_a,
+    );
+    let auths = f.env.auths();
+    assert!(auths.iter().any(|(addr, inv)| {
+        *addr == f.borrower
+            && matches!(
+                &inv.function,
+                AuthorizedFunction::Contract((m_id, fn_sym, _))
+                if *m_id == f.market_a && *fn_sym == Symbol::new(&f.env, "forward_reserve")
+            )
+            && inv.sub_invocations.iter().any(|sub| {
+                matches!(
+                    &sub.function,
+                    AuthorizedFunction::Contract((c_id, c_sym, _))
+                    if *c_id == f.controller_id
+                        && *c_sym == Symbol::new(&f.env, "authorize_and_reserve")
+                )
+            })
+    }));
+}
+
+#[test]
+fn enforces_shared_allowance_replay_non_canonical_and_release_lifecycle() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    f.env.mock_all_auths();
+
+    let (proof_a, sig_a, _) = vector_borrow_3000_a(&f.env);
+    let (proof_b, sig_b, _) = vector_borrow_2500_b(&f.env);
+    let (proof_5k, sig_5k, _) = vector_borrow_5000_b(&f.env);
+    let (proof_5k_fresh, sig_5k_fresh, _) = vector_borrow_5000_b_fresh(&f.env);
+
+    // 1. Reserve 3000 on Market A -> exposure = 3000
+    ctrl.authorize_and_reserve(
+        &f.market_a,
+        &1,
+        &f.borrower,
+        &30_000_000_000,
+        &proof_a,
+        &sig_a,
+    );
+    assert_eq!(ctrl.get_exposure(&sig_a.credit_id), 30_000_000_000);
+    assert_eq!(
+        ctrl.get_market_exposure(&f.market_a, &sig_a.credit_id),
+        30_000_000_000
+    );
+    assert!(ctrl.is_nullifier_used(&sig_a.nullifier));
+
+    // 2. Same proof replay rejected (same loan_id -> DuplicateLoan, new loan_id -> Replay)
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_a,
+            &1,
+            &f.borrower,
+            &30_000_000_000,
+            &proof_a,
+            &sig_a
+        ),
+        Err(Ok(ZekCapError::DuplicateLoan))
+    );
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_a,
+            &2,
+            &f.borrower,
+            &30_000_000_000,
+            &proof_a,
+            &sig_a
+        ),
+        Err(Ok(ZekCapError::Replay))
+    );
+
+    // 3. Reserve 2500 on Market B -> shared exposure = 5500
+    ctrl.authorize_and_reserve(
+        &f.market_b,
+        &1,
+        &f.borrower,
+        &25_000_000_000,
+        &proof_b,
+        &sig_b,
+    );
+    assert_eq!(ctrl.get_exposure(&sig_b.credit_id), 55_000_000_000);
+
+    // 4. Valid 5000 proof on Market B rejected because 5500 + 5000 = 10500 > 10000 allowance
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_b,
+            &2,
+            &f.borrower,
+            &50_000_000_000,
+            &proof_5k,
+            &sig_5k
+        ),
+        Err(Ok(ZekCapError::AllowanceExceeded))
+    );
+    // Consuming check failure must NOT consume nullifier or alter exposure
+    assert!(!ctrl.is_nullifier_used(&sig_5k.nullifier));
+    assert_eq!(ctrl.get_exposure(&sig_b.credit_id), 55_000_000_000);
+
+    // 5. Missing reservation / wrong loan_id rejected cleanly
+    assert_eq!(
+        ctrl.try_release(&f.market_b, &999, &false),
+        Err(Ok(ZekCapError::InvalidState))
+    );
+
+    // 6. Unregistered market rejected
+    let rogue_market = Address::generate(&f.env);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &rogue_market,
+            &1,
+            &f.borrower,
+            &50_000_000_000,
+            &proof_5k,
+            &sig_5k
+        ),
+        Err(Ok(ZekCapError::UnknownMarket))
+    );
+
+    // 7. Repay Market A loan 1 -> global exposure drops to 2500
+    ctrl.release(&f.market_a, &1, &false);
+    assert_eq!(ctrl.get_exposure(&sig_a.credit_id), 25_000_000_000);
+    assert_eq!(
+        ctrl.get_reservation(&f.market_a, &1).status,
+        LoanStatus::Repaid
+    );
+    // Double release blocked
+    assert_eq!(
+        ctrl.try_release(&f.market_a, &1, &false),
+        Err(Ok(ZekCapError::InvalidState))
+    );
+
+    // 8. Non-canonical scalar >= r rejected BEFORE verification/storage
+    let mut bad_sig = sig_5k.clone();
+    bad_sig.nonce = BytesN::from_array(&f.env, &R_PLUS_NONCE_HEX);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_b,
+            &2,
+            &f.borrower,
+            &50_000_000_000,
+            &proof_5k,
+            &bad_sig
+        ),
+        Err(Ok(ZekCapError::InvalidEncoding))
+    );
+
+    // 9. Now 5000 on Market B succeeds (2500 + 5000 = 7500 <= 10000)
+    ctrl.authorize_and_reserve(
+        &f.market_b,
+        &2,
+        &f.borrower,
+        &50_000_000_000,
+        &proof_5k_fresh,
+        &sig_5k_fresh,
+    );
+    assert_eq!(ctrl.get_exposure(&sig_b.credit_id), 75_000_000_000);
+}
+
+#[test]
+fn disabled_market_blocks_new_borrows_allows_release_and_default_freezes_credit() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    f.env.mock_all_auths();
+
+    let (proof_a, sig_a, _) = vector_borrow_3000_a(&f.env);
+    let (proof_b, sig_b, _) = vector_borrow_2500_b(&f.env);
+    let (proof_5k, sig_5k, _) = vector_borrow_5000_b(&f.env);
+
+    ctrl.authorize_and_reserve(
+        &f.market_a,
+        &1,
+        &f.borrower,
+        &30_000_000_000,
+        &proof_a,
+        &sig_a,
+    );
+
+    // Disable Market B -> new borrows fail closed while Market A release remains permitted
+    ctrl.disable_market(&f.market_b);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_b,
+            &1,
+            &f.borrower,
+            &25_000_000_000,
+            &proof_b,
+            &sig_b
+        ),
+        Err(Ok(ZekCapError::UnknownMarket))
+    );
+    ctrl.disable_market(&f.market_a);
+
+    // Disabled Market A CAN still settle/default active loan
+    ctrl.release(&f.market_a, &1, &true);
+    assert_eq!(ctrl.get_exposure(&sig_a.credit_id), 0);
+    assert_eq!(
+        ctrl.get_reservation(&f.market_a, &1).status,
+        LoanStatus::Defaulted
+    );
+
+    // Re-enable Market B -> defaulted credit_id remains frozen until admin unfreezes
+    ctrl.register_market(&f.market_b);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_b,
+            &2,
+            &f.borrower,
+            &50_000_000_000,
+            &proof_5k,
+            &sig_5k
+        ),
+        Err(Ok(ZekCapError::CreditFrozen))
+    );
+
+    ctrl.set_frozen(&sig_a.credit_id, &false);
+    ctrl.authorize_and_reserve(
+        &f.market_b,
+        &2,
+        &f.borrower,
+        &50_000_000_000,
+        &proof_5k,
+        &sig_5k,
+    );
+    assert_eq!(ctrl.get_exposure(&sig_a.credit_id), 50_000_000_000);
+}
+
+#[test]
+fn rejects_stale_epoch_revoked_root_and_upgraded_policy_hash() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    let cred = CredentialRegistryClient::new(&f.env, &f.cred_id);
+    let _pol = PolicyRegistryClient::new(&f.env, &f.pol_id);
+    f.env.mock_all_auths();
+
+    let (proof_a, sig_a, _) = vector_borrow_3000_a(&f.env);
+
+    // Wrong ledger epoch -> StaleEpoch
+    f.env.ledger().set_timestamp(DEMO_LEDGER_TS + 86_400);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_a,
+            &1,
+            &f.borrower,
+            &30_000_000_000,
+            &proof_a,
+            &sig_a
+        ),
+        Err(Ok(ZekCapError::StaleEpoch))
+    );
+    f.env.ledger().set_timestamp(DEMO_LEDGER_TS);
+
+    // Revoke root -> InactiveRoot
+    cred.revoke_root(&f.issuer, &sig_a.root);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_a,
+            &1,
+            &f.borrower,
+            &30_000_000_000,
+            &proof_a,
+            &sig_a
+        ),
+        Err(Ok(ZekCapError::InactiveRoot))
+    );
+    // Publish a new root under v2 still differs from sig_a.root -> InactiveRoot
+    let mut r2 = sig_a.root.to_array();
+    r2[31] ^= 0x05;
+    let r2_bn = BytesN::from_array(&f.env, &r2);
+    cred.publish_root(&f.issuer, &r2_bn, &2, &1000, &DEMO_EXPIRY_EPOCH);
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &f.market_a,
+            &1,
+            &f.borrower,
+            &30_000_000_000,
+            &proof_a,
+            &sig_a
+        ),
+        Err(Ok(ZekCapError::InactiveRoot))
+    );
+
+    // Policy V2 upgrade rejects old V1 proof hash cleanly (fresh stack where root isn't revoked)
+    let f2 = setup_stack();
+    f2.env.mock_all_auths();
+    let ctrl2 = CreditControllerClient::new(&f2.env, &f2.controller_id);
+    let pol2 = PolicyRegistryClient::new(&f2.env, &f2.pol_id);
+    let (proof_b, sig_b, _) = vector_borrow_2500_b(&f2.env);
+    let mut stricter = policy_b_v1_terms();
+    stricter.min_income = 90_000_000_000;
+    pol2.publish_policy(&f2.market_b, &stricter);
+    pol2.activate_policy(&f2.market_b, &2);
+    assert_eq!(
+        ctrl2.try_authorize_and_reserve(
+            &f2.market_b,
+            &1,
+            &f2.borrower,
+            &25_000_000_000,
+            &proof_b,
+            &sig_b
+        ),
+        Err(Ok(ZekCapError::InactivePolicy))
+    );
+}

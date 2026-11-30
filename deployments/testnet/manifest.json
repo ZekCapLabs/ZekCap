@@ -1,0 +1,82 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "protocolVersion": 30,
+  "deployedAt": "2026-11-30T19:53:49.777Z",
+  "deployDurationMs": 91852,
+  "asset": {
+    "code": "ZUSD",
+    "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+    "sacContractId": "CAJ4FL2URH2AUFGJZPBV375HPOHLN57NFEKOLRMFQCWCAOWGXTCLA5CR",
+    "decimals": 7
+  },
+  "domains": {
+    "creditDomainHex": "0508a765b9854c6f3bbc138bd65f258dd7985c827a29e00739712279954006f7",
+    "proofDomainHex": "1505f29fc1fa198ee302859ceef304d2914cc9d5006162cf9ba9ae8f5e86a323",
+    "circuitVersion": 1
+  },
+  "circuit": {
+    "name": "CreditAuthorizationV1",
+    "r1csSha256": "7daa630fe6d40e2a346e0706ea9be77052f18ace6157cdbe9bf75dac8f693aa4",
+    "vkSha256": "e1c3c52b5e33ec8b94891bca133031049a977cc4520731248e36a5514d66e943",
+    "wasmSha256": "cb6167b8ed657f0d1e216d1455e934669b6bed48b6c746543a229794167e8db9",
+    "zkeySha256": "796cbe2d6c4b492f9883572da170920cf4537728b10e45d80f34d615066529ab"
+  },
+  "contracts": {
+    "credentialRegistry": {
+      "contractId": "CABPBU4VNKFAS5W5Y6G2LVC42YOYU7FJWUBBEJQKOYB7N6LLAPROL7UC",
+      "wasmHash": "ce41acbd5e90ce5b59a91a15d791c1c5abf807768e998b11884843ad974ded6c",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "policyRegistry": {
+      "contractId": "CA4VDAMFCOG7HDQXRB7M7ZFKZ7SGMIVFWUFWSVEPXJPVC24RDK76WW6V",
+      "wasmHash": "0c299286ed55e883b576df082e1551e02d0f7e62f792f281a4abc5208e52c9df",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "zkVerifier": {
+      "contractId": "CBHMMPSJELLZ3CNDPB5DJGO6BL6NII6AE2R4WFUISGFBU6Q4SEKDMJPC",
+      "wasmHash": "f6147716d368fa3b53521f48ff5a7c7fdd8105651359658dd3c880879cb4b77d",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "creditController": {
+      "contractId": "CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG",
+      "wasmHash": "b1a6fd91ba7b536515c02c35f0c827e58cce52af972aabc7ba32405c4baa85a9",
+      "deployTxHash": null,
+      "dependsOn": [
+        "credentialRegistry",
+        "policyRegistry",
+        "zkVerifier"
+      ]
+    },
+    "marketA": {
+      "contractId": "CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5",
+      "wasmHash": "d7377b6a4468c94fe6b6e2c4a8d3e8cb4a10bcb4ad7a90559d51e5313ee78e46",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditController",
+        "policyRegistry"
+      ]
+    },
+    "marketB": {
+      "contractId": "CCF2ZFWFFVSQEIAS2KXERUPGD2GK5V6IYCEX22US4X2B3ZCBUZAQ36DD",
+      "wasmHash": "d7377b6a4468c94fe6b6e2c4a8d3e8cb4a10bcb4ad7a90559d51e5313ee78e46",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditController",
+        "policyRegistry"
+      ]
+    }
+  },
+  "localWasmChecksums": {
+    "credentialRegistry": "ce41acbd5e90ce5b59a91a15d791c1c5abf807768e998b11884843ad974ded6c",
+    "policyRegistry": "0c299286ed55e883b576df082e1551e02d0f7e62f792f281a4abc5208e52c9df",
+    "zkVerifier": "f6147716d368fa3b53521f48ff5a7c7fdd8105651359658dd3c880879cb4b77d",
+    "creditController": "b1a6fd91ba7b536515c02c35f0c827e58cce52af972aabc7ba32405c4baa85a9",
+    "lendingMarket": "d7377b6a4468c94fe6b6e2c4a8d3e8cb4a10bcb4ad7a90559d51e5313ee78e46"
+  },
+  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ──────────────────────────────────────────────\nℹ credentialRegistry  CABPB…L7UC   ce41acbd   ✓         fresh     —\nℹ policyRegistry      CA4VD…WW6V   0c299286   ✓         fresh     —\nℹ zkVerifier          CBHMM…MJPC   f6147716   ✓         fresh     —\nℹ creditController    CBSKS…FGQG   b1a6fd91   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CAFLK…YUK5   d7377b6a   ✓         fresh     creditController, policyRegistry\nℹ marketB             CCF2Z…36DD   d7377b6a   ✓         fresh     creditController, policyRegistry"
+}

@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/protocol-types",
+    "crates/interfaces",
+    "crates/fixed-point",
+    "crates/zekcap-sdk",
+    "crates/test-utils",
+    "contracts/credential-registry",
+    "contracts/policy-registry",
+    "contracts/zk-verifier",
+    "contracts/credit-controller",
+    "contracts/lending-market",
+    "tests/protocol-suite",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+soroban-sdk = "28.0.0"
+soroban-poseidon = "28.0.0"
+zekcap-protocol-types = { path = "crates/protocol-types" }
+zekcap-interfaces = { path = "crates/interfaces" }
+zekcap-fixed-point = { path = "crates/fixed-point" }
+zekcap-sdk = { path = "crates/zekcap-sdk" }
+zekcap-test-utils = { path = "crates/test-utils" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
