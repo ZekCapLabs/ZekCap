@@ -46,15 +46,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useAppContext();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100">
-      <header className="sticky top-0 z-40 border-b border-zinc-800/90 bg-[#09090b]/95 backdrop-blur-md">
+    <div className="min-h-screen flex flex-col bg-[#090a0c] text-zinc-100">
+      <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#090a0c]/80 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="h-8 w-8 rounded-lg bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-violet-400 group-hover:border-violet-400 transition-colors">
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <div className="h-8 w-8 rounded-lg bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-violet-400 group-hover:border-violet-400 transition-colors shrink-0">
                 <ShieldCheck className="h-4 w-4" />
               </div>
-              <div className="flex flex-col leading-tight">
+              <div className="flex flex-col leading-tight whitespace-nowrap">
                 <span className="font-semibold tracking-tight text-sm text-zinc-100">
                   ZekCap
                 </span>
@@ -123,9 +123,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 onClick={connectWallet}
                 disabled={walletBusy || !manifest}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-xs font-medium text-white transition-colors"
+                className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-[11px] sm:text-xs font-medium text-white transition-colors whitespace-nowrap shrink-0"
               >
-                <Wallet className="h-3.5 w-3.5" />
+                <Wallet className="h-3.5 w-3.5 shrink-0" />
                 <span>{walletBusy ? "Connecting..." : "Connect Freighter"}</span>
               </button>
             )}
@@ -186,7 +186,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+      <main
+        className={
+          pathname === "/"
+            ? "flex-1 w-full"
+            : "flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8"
+        }
+      >
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>
 
