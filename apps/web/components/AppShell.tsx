@@ -50,11 +50,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#090a0c]/80 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+            <Link href="/" aria-label="ZekCap home" className="flex items-center gap-2.5 group shrink-0">
               <div className="h-8 w-8 rounded-lg bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-violet-400 group-hover:border-violet-400 transition-colors shrink-0">
                 <ShieldCheck className="h-4 w-4" />
               </div>
-              <div className="flex flex-col leading-tight whitespace-nowrap">
+              <div className={`${wallet ? "hidden sm:flex" : "flex"} flex-col leading-tight whitespace-nowrap`}>
                 <span className="font-semibold tracking-tight text-sm text-zinc-100">
                   ZekCap
                 </span>
@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono text-zinc-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               <span>Testnet P{manifest?.protocolVersion ?? 30}</span>

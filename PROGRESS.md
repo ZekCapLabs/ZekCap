@@ -117,3 +117,10 @@
 - Added `postDeployRead` to `caatinga.config.ts`. `ctg wire` now reads five links back from Testnet. Verified both ways: exit 0 on the real deployment, exit 1 (`CAATINGA_POST_DEPLOY_VERIFY_FAILED`) with a wrong expected owner.
 - Added explicit proof guarantees and non-guarantees to the threat model, open risks to `COMPOSABILITY.md`, a rendered diagram to the README and [docs/evidence/caatinga-status.md](./docs/evidence/caatinga-status.md).
 - Fixed `ARCHITECTURE.md`: `settle_default` moves `min(collateral, debt)` and returns the surplus, it does not claim the whole collateral.
+
+### Visitor Access (2026-12-01, `DONE`)
+- `scripts/demo-access.ts` issues ten public synthetic passports into root v11 and keeps a ZUSD sell offer open (ADR 0002). `/passport` has a four step "Try it on Testnet" block.
+- `scripts/smoke-newcomer-e2e.ts` walks the site with a random new wallet on live Testnet: Friendbot, ZUSD purchase, passport, proof, borrow, repay. Passes on desktop and at 375 px, about 45 seconds, 3 signatures, every transaction checked on Horizon.
+- Fixed at 375 px with a connected wallet: the menu button was off screen and "Repay Full Debt" was hidden behind horizontal table scrolling. The E2E now requires controls to be reachable and fails on the old layout.
+- **Correction:** `smoke-wallet-e2e.ts --dry-run` was not dry. It blocked `sendTransaction` by request body, which CDP does not always expose, so five runs opened real 100 ZUSD loans on Testnet (#9 to #13). Earlier notes that nothing was sent are wrong. The dry run now withholds the signature, verified by an unchanged account sequence over 4 runs. The five loans are repaid.
+- Two 3,000 ZUSD loans (#18, #19) from aborted test wallets remain open on Market A until they are due, their keys are lost. The newcomer E2E now repays its loan when it fails.

@@ -10,6 +10,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { TestnetQuickstart } from "../../components/TestnetQuickstart";
 import { useAppContext } from "../../components/WalletContext";
 import {
   computeDtiBps,
@@ -194,6 +195,8 @@ export default function PassportPage() {
         )}
       </div>
 
+      <TestnetQuickstart />
+
       <label className="flex items-start gap-3 rounded-xl border border-zinc-800/90 bg-zinc-900/40 px-4 py-3 text-xs text-zinc-300 cursor-pointer">
         <input
           type="checkbox"
@@ -321,7 +324,7 @@ export default function PassportPage() {
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/30 p-6 text-sm text-zinc-400">
-          No local ZK credential loaded in this browser yet. Import an Issuer CLI credential JSON
+          No local ZK credential loaded in this browser yet. Use a demo passport above, import an Issuer CLI credential JSON
           below for live Testnet borrowing, or generate an Ephemeral Proof Lab passport to test ZK
           circuit generation locally.
         </div>

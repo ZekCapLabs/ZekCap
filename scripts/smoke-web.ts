@@ -60,6 +60,7 @@ async function main() {
       "/deployments/manifest.json",
       "/deployments/demo-evidence.json",
       "/deployments/rejection-evidence.json",
+      "/deployments/demo-passports.json",
       "/artifacts/manifest.json",
       "/artifacts/verification_key.json",
       "/models/manifest.json",

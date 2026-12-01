@@ -47,7 +47,10 @@ npx tsx scripts/seed.ts
 # 6. Execute live 10-step Testnet verification & capture tx metrics
 npx tsx scripts/demo.ts
 
-# 7. Verify SHA-256 circuit artifacts, zero hardcoded IDs, and on-chain vk_metadata
+# 7. Issue public demo passports and open the ZUSD offer for visitors
+npx tsx scripts/demo-access.ts
+
+# 8. Verify SHA-256 circuit artifacts, zero hardcoded IDs, and on-chain vk_metadata
 npx tsx scripts/verify-artifacts.ts
 ```
 

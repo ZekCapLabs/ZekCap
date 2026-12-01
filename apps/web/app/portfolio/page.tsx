@@ -243,8 +243,8 @@ export default function PortfolioPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-zinc-950/70 text-zinc-400 border-b border-zinc-800">
+            <table className="block md:table w-full text-left text-xs font-mono">
+              <thead className="hidden md:table-header-group bg-zinc-950/70 text-zinc-400 border-b border-zinc-800">
                 <tr>
                   <th className="px-4 py-3">Market / Loan</th>
                   <th className="px-4 py-3">Principal</th>
@@ -255,7 +255,7 @@ export default function PortfolioPage() {
                   <th className="px-4 py-3">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/70">
+              <tbody className="block md:table-row-group divide-y divide-zinc-800/70">
                 {loans.map((entry) => {
                   const st = Number(entry.loan.status);
                   const stLabel =
@@ -269,19 +269,19 @@ export default function PortfolioPage() {
                   const pastDue = st === LoanStatus.Active && isLoanPastDue(entry.loan.due_at, ledgerTimestampSec);
                   const dueText = formatDueCountdown(entry.loan.due_at, ledgerTimestampSec);
                   return (
-                    <tr key={tag} className="hover:bg-zinc-900/50">
-                      <td className="px-4 py-3 text-zinc-100">
+                    <tr key={tag} className="grid grid-cols-2 py-2 md:table-row md:py-0 hover:bg-zinc-900/50">
+                      <td data-label="Market / Loan" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-zinc-100">
                         Market {entry.marketKey} #{entry.loan.id.toString()}
                       </td>
-                      <td className="px-4 py-3 tabular-nums">{formatZusd(entry.loan.principal)}</td>
-                      <td className="px-4 py-3 tabular-nums text-zinc-300">
+                      <td data-label="Principal" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums">{formatZusd(entry.loan.principal)}</td>
+                      <td data-label="Fixed interest" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-zinc-300">
                         {formatZusd(entry.loan.interest)}
                       </td>
-                      <td className="px-4 py-3 tabular-nums text-zinc-300">
+                      <td data-label="Locked collateral" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-zinc-300">
                         {formatZusd(entry.loan.collateral)}
                       </td>
-                      <td className="px-4 py-3">v{entry.loan.policy_version}</td>
-                      <td className="px-4 py-3">
+                      <td data-label="Policy version" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">v{entry.loan.policy_version}</td>
+                      <td data-label="Status" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] ${
@@ -307,7 +307,7 @@ export default function PortfolioPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Action" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] max-md:col-span-2 px-4 py-2 md:py-3">
                         {st === LoanStatus.Active ? (
                           <div className="flex flex-wrap items-center gap-2">
                             {wallet && wallet.address === entry.loan.borrower && (

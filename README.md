@@ -8,6 +8,14 @@
 
 Live demo: https://zekcap.79-137-204-191.nip.io. Requirement-by-requirement evidence: [docs/ACCEPTANCE_CRITERIA.md](./docs/ACCEPTANCE_CRITERIA.md).
 
+### Try it in a minute
+
+1. Install [Freighter](https://www.freighter.app/) and switch it to Testnet.
+2. Open https://zekcap.79-137-204-191.nip.io/passport and follow the four steps under "Try it on Testnet": connect, get test XLM, get test ZUSD, use a demo passport.
+3. Continue to borrow, generate the proof in the browser, sign, then repay in the portfolio.
+
+Demo passports are public synthetic data, see [ADR 0002](./docs/adr/0002-public-demo-passports.md).
+
 ## 1. Overview & Motivation
 
 ZekCap solves the core privacy-vs-solvency trilemma in decentralized lending:
@@ -117,6 +125,7 @@ npx tsx scripts/deploy.ts --clean
 npx tsx scripts/seed.ts
 npx tsx scripts/demo.ts
 npx tsx scripts/demo-rejections.ts
+npx tsx scripts/demo-access.ts
 npx tsx scripts/verify-artifacts.ts
 
 # 4. Run benchmarks, verify browser smoke suite & launch Next.js Frontend

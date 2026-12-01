@@ -13,7 +13,9 @@
     "test:rust": "cargo test",
     "verify:artifacts": "tsx scripts/verify-artifacts.ts",
     "smoke:web": "tsx scripts/smoke-web.ts",
-    "smoke:e2e": "tsx scripts/smoke-wallet-e2e.ts"
+    "smoke:e2e": "tsx scripts/smoke-wallet-e2e.ts",
+    "smoke:newcomer": "tsx scripts/smoke-newcomer-e2e.ts",
+    "demo:access": "tsx scripts/demo-access.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.0",

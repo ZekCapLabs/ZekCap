@@ -12,6 +12,15 @@ import {
   spawnNextStart,
   waitForHttpReady,
 } from "./lib/cdp-browser.js";
+import {
+  buildFreighterInjectScript,
+  clickButtonByText,
+  clickNavLink,
+  setReactField,
+  waitForExpr,
+} from "./lib/wallet-bridge.js";
+
+const DRY_RUN_MESSAGE = "Dry run: signature withheld";
 
 function getFlagValue(flag: string): string | null {
   const idx = process.argv.indexOf(flag);
@@ -42,116 +51,6 @@ function loadBorrowerSigner(): { kp: Keypair; credJson: string | null; isLiveCap
     }
   }
   return { kp: Keypair.random(), credJson: null, isLiveCapable: false };
-}
-
-function buildFreighterInjectScript(walletAddress: string, passphrase: string) {
-  return `(() => {
-    window.freighter = true;
-    window.__zekcapPendingSigns = {};
-    window.__zekcapResolveSign = (msgId, signedXdr, signerAddr, errMsg) => {
-      const cb = window.__zekcapPendingSigns[String(msgId)];
-      if (cb) {
-        delete window.__zekcapPendingSigns[String(msgId)];
-        cb(signedXdr, signerAddr, errMsg);
-      }
-    };
-    window.addEventListener("message", (ev) => {
-      if (ev.source !== window || !ev.data || ev.data.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
-      const d = ev.data;
-      const reply = (extra) =>
-        window.postMessage(
-          { source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: d.messageId, ...extra },
-          window.location.origin
-        );
-      if (d.type === "REQUEST_CONNECTION_STATUS") return reply({ isConnected: true });
-      if (d.type === "REQUEST_ALLOWED_STATUS" || d.type === "SET_ALLOWED_STATUS") return reply({ isAllowed: true });
-      if (d.type === "REQUEST_ACCESS" || d.type === "REQUEST_PUBLIC_KEY") return reply({ publicKey: ${JSON.stringify(walletAddress)} });
-      if (d.type === "REQUEST_NETWORK_DETAILS") {
-        return reply({
-          networkDetails: {
-            network: "TESTNET",
-            networkName: "Testnet",
-            networkUrl: "https://horizon-testnet.stellar.org",
-            networkPassphrase: ${JSON.stringify(passphrase)},
-            sorobanRpcUrl: "https://soroban-testnet.stellar.org"
-          }
-        });
-      }
-      if (d.type === "SUBMIT_TRANSACTION") {
-        window.__zekcapPendingSigns[String(d.messageId)] = (signedXdr, signerAddr, errMsg) => {
-          reply(
-            errMsg
-              ? { apiError: { code: -1, message: errMsg } }
-              : { signedTransaction: signedXdr, signerAddress: signerAddr }
-          );
-        };
-        window.__zekcapBridgeSign(
-          JSON.stringify({
-            messageId: String(d.messageId),
-            transactionXdr: d.transactionXdr,
-            networkPassphrase: d.networkPassphrase
-          })
-        );
-      }
-    });
-  })();`;
-}
-
-async function waitForExpr(
-  cdp: CdpSession,
-  expr: string,
-  description: string,
-  timeoutMs = 30_000
-): Promise<void> {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    const ok = await cdp.evaluate<boolean>(`Boolean(document.body && (${expr}))`);
-    if (ok) return;
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  const body = await cdp.evaluate<string>("document.body ? document.body.innerText.slice(0, 400) : ''");
-  throw new Error(`Timed out waiting for: ${description}\nVisible text preview:\n${body}`);
-}
-
-async function clickButtonByText(cdp: CdpSession, substring: string): Promise<void> {
-  const clicked = await cdp.evaluate<boolean>(`(() => {
-    const btns = Array.from(document.querySelectorAll("button"));
-    const target = btns.find((b) => !b.disabled && b.innerText && b.innerText.includes(${JSON.stringify(substring)}));
-    if (!target) return false;
-    target.click();
-    return true;
-  })()`);
-  if (!clicked) {
-    throw new Error(`Could not find enabled button matching "${substring}"`);
-  }
-}
-
-async function clickNavLink(cdp: CdpSession, href: string): Promise<void> {
-  const clicked = await cdp.evaluate<boolean>(`(() => {
-    const a = document.querySelector('a[href="' + ${JSON.stringify(href)} + '"]');
-    if (!a) return false;
-    a.click();
-    return true;
-  })()`);
-  if (!clicked) {
-    throw new Error(`Could not find SPA link to "${href}"`);
-  }
-}
-
-async function setReactField(cdp: CdpSession, selector: string, value: string): Promise<void> {
-  const ok = await cdp.evaluate<boolean>(`(() => {
-    const el = document.querySelector(${JSON.stringify(selector)});
-    if (!el) return false;
-    const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
-    setter.call(el, ${JSON.stringify(value)});
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-    return true;
-  })()`);
-  if (!ok) {
-    throw new Error(`Input field not found: ${selector}`);
-  }
 }
 
 async function assertVaultSecurity(cdp: CdpSession, expectSessionStored: boolean): Promise<void> {
@@ -242,6 +141,9 @@ async function main() {
           hash: Buffer.from(tx.hash()).toString("hex"),
           networkPassphrase: req.networkPassphrase,
         });
+        // A dry run keeps the signature here. Intercepting the request is not enough: CDP does not
+        // always expose its body, and five "dry" borrows reached Testnet that way.
+        if (!executeLiveTx) throw new Error(DRY_RUN_MESSAGE);
         await cdp?.evaluate(
           `window.__zekcapResolveSign(${JSON.stringify(req.messageId)}, ${JSON.stringify(signedXdr)}, ${JSON.stringify(walletAddress)}, null)`
         );
@@ -253,20 +155,6 @@ async function main() {
       }
     });
 
-    if (!executeLiveTx) {
-      await cdp.send("Fetch.enable", {
-        patterns: [{ urlPattern: "*soroban-testnet.stellar.org*", requestStage: "Request" }],
-      });
-      cdp.onEvent("Fetch.requestPaused", async (params) => {
-        const requestId = String(params.requestId);
-        const postData = String((params.request as { postData?: string } | undefined)?.postData ?? "");
-        if (postData.includes('"sendTransaction"')) {
-          await cdp?.send("Fetch.failRequest", { requestId, errorReason: "Aborted" });
-        } else {
-          await cdp?.send("Fetch.continueRequest", { requestId });
-        }
-      });
-    }
 
     // 1. Landing Hero M1 + Dynamic /artifacts/manifest.json R1CS & GLB SHA-256 verification
     await cdp.send("Page.navigate", { url: `${baseUrl}/` });

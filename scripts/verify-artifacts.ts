@@ -92,6 +92,16 @@ async function main() {
     `[verify] Bundled 3D model '${modelManifest.path}' (${glbBytes.length} bytes) matches SHA-256 manifest.`
   );
 
+  const passportsRaw = readFileSync(resolve("deployments/testnet/demo-passports.json"), "utf8");
+  if (readFileSync(resolve("apps/web/public/deployments/demo-passports.json"), "utf8") !== passportsRaw) {
+    throw new Error("Published demo passports differ between deployments/ and apps/web/public.");
+  }
+  const demo = JSON.parse(passportsRaw) as { passports: { envelope: { subjectRef: string } }[] };
+  if (demo.passports.some((p) => !p.envelope.subjectRef.startsWith("public-demo-"))) {
+    throw new Error("demo-passports.json contains a credential that is not a public demo passport!");
+  }
+  console.log(`[verify] ${demo.passports.length} public demo passports match and hold no other credential.`);
+
   // Check zero hardcoded C... contract IDs in runtime scripts/ & apps/ (excluding frozen test-vector generators)
   const SKIP_HARDCODE_SCAN = new Set([
     "gen-golden-vectors.ts",

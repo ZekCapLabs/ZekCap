@@ -1,0 +1,236 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, Circle } from "lucide-react";
+import { useAppContext } from "./WalletContext";
+import {
+  TEST_ZUSD_AMOUNT,
+  buyTestZusd,
+  fetchAccountStatus,
+  fundWithFriendbot,
+  isPublicDemoPassport,
+  pickDemoPassport,
+  type AccountStatus,
+} from "../lib/demo-access";
+import { formatZusd, parseZusdInput, shortenHash } from "../lib/amounts";
+
+type Busy = "fund" | "zusd" | "passport" | null;
+
+function Step({
+  done,
+  title,
+  detail,
+  children,
+}: {
+  done: boolean;
+  title: string;
+  detail: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <li className="flex flex-col sm:flex-row sm:items-center gap-3 py-3">
+      <div className="flex items-start gap-3 flex-1 min-w-0">
+        {done ? (
+          <CheckCircle2 aria-label="Done" className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+        ) : (
+          <Circle aria-label="Not done" className="h-4 w-4 mt-0.5 shrink-0 text-zinc-600" />
+        )}
+        <div className="min-w-0">
+          <div className="text-sm text-zinc-100">{title}</div>
+          <div className="text-xs text-zinc-400 break-words">{detail}</div>
+        </div>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+const BUTTON =
+  "shrink-0 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-white transition-colors";
+
+const BUTTON_SECONDARY =
+  "shrink-0 rounded-lg border border-zinc-700 hover:border-zinc-500 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors";
+
+export function TestnetQuickstart() {
+  const {
+    manifest,
+    wallet,
+    walletBusy,
+    connectWallet,
+    zusdBalance,
+    refreshWalletState,
+    passport,
+    setPassport,
+    ledgerEpoch,
+  } = useAppContext();
+  const [account, setAccount] = useState<AccountStatus | null>(null);
+  const [busy, setBusy] = useState<Busy>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [txHash, setTxHash] = useState<string | null>(null);
+
+  const address = wallet?.address;
+  const refreshAccount = useCallback(async () => {
+    if (!manifest || !address) {
+      setAccount(null);
+      return;
+    }
+    try {
+      setAccount(await fetchAccountStatus(manifest, address));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [manifest, address]);
+
+  useEffect(() => {
+    setTxHash(null);
+    setError(null);
+    void refreshAccount();
+  }, [refreshAccount]);
+
+  const run = async (kind: Exclude<Busy, null>, action: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(kind);
+    setError(null);
+    try {
+      await action();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleFund = () =>
+    run("fund", async () => {
+      if (!address) return;
+      await fundWithFriendbot(address);
+      await refreshAccount();
+    });
+
+  const handleBuy = () =>
+    run("zusd", async () => {
+      if (!manifest || !address) return;
+      const res = await buyTestZusd(manifest, address);
+      setTxHash(res.txHash);
+      await Promise.all([refreshAccount(), refreshWalletState()]);
+    });
+
+  const handlePassport = () =>
+    run("passport", async () => {
+      if (!manifest) return;
+      const choice = await pickDemoPassport(manifest, ledgerEpoch);
+      setPassport(choice.credential);
+    });
+
+  const needed = parseZusdInput("3900");
+  const funded = Boolean(account?.exists);
+  const hasZusd = zusdBalance !== null && zusdBalance >= needed;
+  const hasPassport = passport?.mode === "issuer_imported";
+  const ready = Boolean(wallet) && hasZusd && hasPassport;
+
+  return (
+    <section
+      aria-labelledby="quickstart-title"
+      className="rounded-xl border border-violet-500/30 bg-violet-950/10 p-4 sm:p-6"
+    >
+      <h2 id="quickstart-title" className="text-base font-semibold text-zinc-100">
+        Try it on Testnet
+      </h2>
+      <p className="text-xs text-zinc-400 mt-1">
+        Everything here is free test money. You need the Freighter browser extension set to Testnet.
+      </p>
+
+      <ol className="mt-3 divide-y divide-zinc-800/80">
+        <Step
+          done={Boolean(wallet)}
+          title="Connect wallet"
+          detail={wallet ? shortenHash(wallet.address, 6, 6) : "Freighter, network Testnet"}
+        >
+          {!wallet && (
+            <button onClick={connectWallet} disabled={walletBusy || !manifest} className={BUTTON}>
+              {walletBusy ? "Connecting..." : "Connect wallet"}
+            </button>
+          )}
+        </Step>
+        <Step
+          done={funded}
+          title="Get test XLM"
+          detail={funded ? "Account exists on Testnet" : "Friendbot sends 10,000 test XLM for fees"}
+        >
+          {wallet && account && !funded && (
+            <button onClick={handleFund} disabled={busy !== null} className={BUTTON}>
+              {busy === "fund" ? "Requesting..." : "Get test XLM"}
+            </button>
+          )}
+        </Step>
+        <Step
+          done={hasZusd}
+          title="Get test ZUSD for collateral"
+          detail={
+            txHash ? (
+              <a
+                href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-violet-300 underline"
+              >
+                Bought in {shortenHash(txHash, 8, 6)}
+              </a>
+            ) : zusdBalance !== null && wallet ? (
+              `Balance ${formatZusd(zusdBalance)}`
+            ) : (
+              "One signature: adds the ZUSD trustline and buys 10,000 ZUSD for 2 test XLM"
+            )
+          }
+        >
+          {wallet && funded && (
+            <button
+              onClick={handleBuy}
+              disabled={busy !== null}
+              className={hasZusd ? BUTTON_SECONDARY : BUTTON}
+            >
+              {busy === "zusd"
+                ? "Buying..."
+                : `Get ${formatZusd(parseZusdInput(TEST_ZUSD_AMOUNT), { maxFractionDigits: 0 })}`}
+            </button>
+          )}
+        </Step>
+        <Step
+          done={hasPassport}
+          title="Load a demo passport"
+          detail={
+            isPublicDemoPassport(passport)
+              ? `${passport?.envelope.subjectRef}, synthetic data, public secret`
+              : hasPassport
+                ? "Your own issuer passport is loaded"
+                : "Synthetic borrower already included in the on-chain Merkle root"
+          }
+        >
+          {!hasPassport && (
+            <button onClick={handlePassport} disabled={busy !== null || !manifest} className={BUTTON}>
+              {busy === "passport" ? "Loading..." : "Use demo passport"}
+            </button>
+          )}
+        </Step>
+      </ol>
+
+      {isPublicDemoPassport(passport) && (
+        <p className="mt-2 text-xs text-amber-200/90">
+          Demo passports are public: anyone can read their data and secret, and all visitors share
+          their credit limits. A real passport stays only in your browser.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-rose-300 break-words">
+          {error}
+        </p>
+      )}
+      {ready && (
+        <Link href="/borrow" className={`${BUTTON} inline-block mt-3`}>
+          Continue to borrow
+        </Link>
+      )}
+    </section>
+  );
+}

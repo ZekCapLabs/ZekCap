@@ -197,6 +197,65 @@ export interface IssueCredentialInput {
   expiryEpoch: string;
 }
 
+async function buildTree(state: IssuerRosterState): Promise<SparsePoseidonMerkleTree> {
+  return SparsePoseidonMerkleTree.buildFromLeaves(
+    state.members
+      .filter((m) => !m.revoked)
+      .map((m) => ({ index: m.leafIndex, leaf: BigInt("0x" + m.leafHex) })),
+    MERKLE_DEPTH
+  );
+}
+
+/**
+ * Reissues the envelopes of existing members against the current root. Attributes, salt and
+ * commitment stay unchanged, only the Merkle path is refreshed after other members were added.
+ */
+export async function exportCurrentEnvelopes(
+  rosterPath: string,
+  subjectRefs: readonly string[]
+): Promise<{ state: IssuerRosterState; envelopes: IssuerCredentialEnvelope[] }> {
+  if (!existsSync(resolve(rosterPath))) {
+    throw new Error(`Roster not found: ${rosterPath}`);
+  }
+  const state = loadOrInitRoster(rosterPath, "");
+  const tree = await buildTree(state);
+  if (hex32FromScalar(tree.getRoot()) !== state.currentRootHex) {
+    throw new Error("Roster root does not match its members");
+  }
+  const envelopes = subjectRefs.map((subjectRef): IssuerCredentialEnvelope => {
+    const m = state.members.find((x) => x.subjectRef === subjectRef && !x.revoked);
+    if (!m) throw new Error(`Unknown or revoked subjectRef "${subjectRef}"`);
+    const proof = tree.getProof(m.leafIndex);
+    return {
+      schema: "zekcap.credential-envelope.v1",
+      schemaVersion: m.schemaVersion,
+      subjectRef,
+      issuerAddress: state.issuerAddress,
+      rootVersion: state.rootVersion,
+      rootHex: state.currentRootHex,
+      merkleDepth: MERKLE_DEPTH,
+      leafIndex: m.leafIndex,
+      secretCommitmentHex: m.secretCommitmentHex,
+      saltHex: m.saltHex,
+      attributes: {
+        income: m.income,
+        monthlyDebt: m.monthlyDebt,
+        assets: m.assets,
+        allowance: m.allowance,
+        expiryEpoch: m.expiryEpoch,
+      },
+      merkle: {
+        siblingsHex: proof.siblings.map((s) => hex32FromScalar(s)),
+        pathIndices: proof.pathIndices,
+      },
+      leafHex: m.leafHex,
+      issuedAt: m.updatedAt,
+      note: "Combine locally with your borrower secret; issuer never saw subject_secret.",
+    };
+  });
+  return { state, envelopes };
+}
+
 export async function issueOrRenewCredential(
   rosterPath: string,
   issuerAddress: string,
