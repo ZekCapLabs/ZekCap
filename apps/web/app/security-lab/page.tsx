@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
-import { loadDemoEvidence } from "@/lib/manifest";
+import { loadDemoEvidence, loadRejectionCases, type RejectionCase } from "@/lib/manifest";
 import { createProtocolClients, fetchZusdBalance } from "@/lib/rpc";
 import {
   addressBinding,
@@ -140,11 +140,13 @@ async function runSampleWorkerProof(
 export default function SecurityLabPage() {
   const { manifest, wallet, passport, ledgerEpoch, connectWallet } = useAppContext();
   const [evidence, setEvidence] = useState<Record<string, unknown> | null>(null);
+  const [rejections, setRejections] = useState<Record<string, RejectionCase> | null>(null);
   const [logs, setLogs] = useState<ProbeLog[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     loadDemoEvidence().then(setEvidence);
+    loadRejectionCases().then(setRejections);
   }, []);
 
   const appendLog = (entry: ProbeLog) => {
@@ -537,7 +539,7 @@ export default function SecurityLabPage() {
           outcome: "VERIFIED_OK",
           expected: "global_exposure + amount <= allowance (ZekCapError #11 if exceeded)",
           observed: `Live global exposure: ${formatZusd(liveExp)} vs ${allowanceNote} (Market A maxPrincipal: ${formatZusd(polA.max_principal)}).`,
-          typedError: "ZekCapError #11 (AllowanceExceeded — see Testnet split-borrow tx 16f15014...)",
+          typedError: "ZekCapError #11 (AllowanceExceeded — see the recorded on-chain rejection below)",
         });
       }
     } catch (err: unknown) {
@@ -903,6 +905,41 @@ export default function SecurityLabPage() {
           </div>
         </div>
       )}
+
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
+        <h2 className="text-sm font-semibold text-zinc-100">Attacks rejected on-chain</h2>
+        <p className="text-xs text-zinc-400">
+          Recorded Testnet transactions, executed by validators with status FAILED. Not simulations.
+        </p>
+        {rejections ? (
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+            {Object.entries(rejections).map(([name, c]) => (
+              <li
+                key={name}
+                className="rounded-lg border border-rose-500/30 bg-rose-950/15 p-3 space-y-1"
+              >
+                <div className="text-rose-300 font-semibold">
+                  {c.onChain.status} #{c.onChain.error.code} {c.onChain.error.name}
+                </div>
+                <div className="text-zinc-300">{c.description}</div>
+                <a
+                  href={`${STELLAR_EXPERT_TESTNET}/tx/${c.onChain.txHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-violet-400 hover:text-violet-300 underline"
+                >
+                  <span>
+                    {shortenHash(c.onChain.txHash, 12, 8)}, ledger {c.onChain.ledger}
+                  </span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="text-xs font-mono text-zinc-500">Unavailable</div>
+        )}
+      </div>
 
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
         <h2 className="text-sm font-semibold text-zinc-100">

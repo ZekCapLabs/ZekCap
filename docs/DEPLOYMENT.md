@@ -62,5 +62,6 @@ npx tsx scripts/verify-artifacts.ts
 | `deployments/testnet/asset.json` | Committed | ZUSD Testnet SAC contract ID & issuer metadata |
 | `deployments/testnet/manifest.json` | Committed | Combined runtime manifest mirrored to `apps/web/public/deployments/manifest.json` |
 | `deployments/testnet/seed.json` | Committed | Seeded active root and Market A/B V1 policy hashes |
+| `deployments/testnet/rejection-evidence.json` | Committed | Six attack transactions executed and rejected on Testnet, with contract error codes and state snapshots |
 | `deployments/testnet/demo-evidence.json` | Committed | On-chain Testnet transaction hashes, ledger numbers, CPU/mem simulation metrics, and V1->V2 upgrade evidence |
 | `.local/*.json` | **Git-ignored** | Private demo borrower secrets (`subject_secret`) and issuer roster — never committed or logged |

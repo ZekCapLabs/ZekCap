@@ -105,7 +105,7 @@ async function waitForExpr(
 ): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    const ok = await cdp.evaluate<boolean>(`Boolean(${expr})`);
+    const ok = await cdp.evaluate<boolean>(`Boolean(document.body && (${expr}))`);
     if (ok) return;
     await new Promise((r) => setTimeout(r, 250));
   }

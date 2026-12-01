@@ -42,6 +42,7 @@ seed:
 
 demo:
 	npx tsx scripts/demo.ts
+	npx tsx scripts/demo-rejections.ts
 
 benchmark:
 	npx tsx scripts/benchmark.ts

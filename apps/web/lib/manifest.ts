@@ -91,6 +91,27 @@ export async function loadDemoEvidence(): Promise<Record<string, unknown> | null
   }
 }
 
+export interface RejectionCase {
+  description: string;
+  market: string;
+  onChain: {
+    txHash: string;
+    ledger: number;
+    status: string;
+    error: { code: number; name: string };
+  };
+}
+
+export async function loadRejectionCases(): Promise<Record<string, RejectionCase> | null> {
+  try {
+    const res = await fetch("/deployments/rejection-evidence.json", { cache: "no-store" });
+    if (!res.ok) return null;
+    return ((await res.json()) as { cases: Record<string, RejectionCase> }).cases;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadCaatingaArtifacts(): Promise<Record<string, unknown> | null> {
   try {
     const res = await fetch("/deployments/caatinga.artifacts.json", { cache: "no-store" });

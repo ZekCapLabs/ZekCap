@@ -124,7 +124,11 @@ export class CdpSession {
   private nextId = 1;
   private pending = new Map<
     number,
-    { resolve: (v: Record<string, unknown>) => void; reject: (e: Error) => void }
+    {
+      resolve: (v: Record<string, unknown>) => void;
+      reject: (e: Error) => void;
+      timer: NodeJS.Timeout;
+    }
   >();
   private eventHandlers = new Map<string, (params: Record<string, unknown>) => void | Promise<void>>();
   public readonly errors: string[] = [];
@@ -196,6 +200,7 @@ export class CdpSession {
         reject(new Error(`CDP timeout on ${method}`));
       }, timeoutMs);
       this.pending.set(id, {
+        timer,
         resolve: (v) => {
           clearTimeout(timer);
           resolvePromise(v);
@@ -228,6 +233,8 @@ export class CdpSession {
   }
 
   close() {
+    for (const p of this.pending.values()) clearTimeout(p.timer);
+    this.pending.clear();
     try {
       this.ws.close();
     } catch {

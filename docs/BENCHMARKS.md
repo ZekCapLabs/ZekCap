@@ -1,6 +1,6 @@
 # ZekCap — Measured Performance & Resource Benchmarks
 
-> Proving times were measured on `2026-12-01` and Testnet transactions on `2026-11-30`, from `scripts/benchmark.ts`, `deployments/testnet/manifest.json`, and `deployments/testnet/demo-evidence.json` ([benchmarks/latest.json](../benchmarks/latest.json)). No simulated estimates or extrapolated figures are included.
+> Proving times and Testnet transactions were measured on `2026-12-01`, from `scripts/benchmark.ts`, `deployments/testnet/manifest.json`, and `deployments/testnet/demo-evidence.json` ([benchmarks/latest.json](../benchmarks/latest.json)). No simulated estimates or extrapolated figures are included.
 
 ---
 
@@ -34,7 +34,7 @@
   - **Median (`p50`):** `1,853 ms`
   - **95th Percentile (`p95`):** `1,947 ms`
 
-> **Correction:** earlier revisions listed `p50 = 467 ms` as single-thread. `singleThread` was passed in the wrong `fullProve` argument at that time, so snarkjs ran multi-threaded. `provingTimeMs` in `deployments/testnet/*-evidence.json` predates the fix and is multi-threaded too.
+> **Correction:** earlier revisions listed `p50 = 467 ms` as single-thread. `singleThread` was passed in the wrong `fullProve` argument at that time, so snarkjs ran multi-threaded. `provingTimeMs` in `deployments/testnet/market-c-evidence.json` predates the fix and is multi-threaded too.
 
 ---
 
@@ -60,11 +60,11 @@
 
 | Operation | Ledger | CPU Insns | Disk Read / Write | Min Resource Fee (Stroops) | Tx Hash |
 |---|---|---|---|---|---|
-| `lending-market.borrow` (`3,000 ZUSD`, Market A) | `6009035` | `37,222,326` | `116 B` / `2,680 B` | `5,102,537` | `dfed5c8e...1c80d` |
-| `lending-market.borrow` (`2,500 ZUSD`, Market B) | `6009036` | `37,243,312` | `116 B` / `2,680 B` | `5,102,543` | `9693fc80...5ac20` |
-| `zkVerifier.verify` (valid proof on-chain) | `6009037` | `31,345,043` | `0 B` / `0 B` | `17,276` | `16f15014...79ee6` |
-| `zkVerifier.verify` (tampered signal `false` on-chain) | `6009038` | `31,345,043` | `0 B` / `0 B` | `17,276` | `12386065...fae75` |
-| `lending-market.repay` (`3,000 ZUSD`, Market A) | `6009039` | `2,653,670` | `116 B` / `2,320 B` | `24,265` | `426abc92...a56d7` |
-| `lending-market.borrow` (`5,000 ZUSD`, Market B) | `6009040` | `37,243,312` | `116 B` / `2,680 B` | `5,102,543` | `5598ec0e...4509f` |
-| `policyRegistry.activate_policy` (Market B V2) | `6009042` | `1,277,748` | `0 B` / `1,316 B` | `14,187` | `6bdc13a6...cdcd` |
+| `lending-market.borrow` (`3,000 ZUSD`, Market A) | `6023233` | `37,222,326` | `116 B` / `2,680 B` | `5,262,627` | [`12ccdb6b`](https://stellar.expert/explorer/testnet/tx/12ccdb6b6623136a0637ea8936c9ae1ffe8237434a320ecbaf322e1deaece30e) |
+| `lending-market.borrow` (`2,500 ZUSD`, Market B) | `6023234` | `37,243,420` | `116 B` / `2,680 B` | `5,262,634` | [`5e09981f`](https://stellar.expert/explorer/testnet/tx/5e09981fd874f85a22373b13335a20d8a7500bc81eb89ada083a968be7faa2ad) |
+| `zkVerifier.verify` (valid proof on-chain) | `6023236` | `31,345,043` | `0 B` / `0 B` | `17,276` | [`5e44421b`](https://stellar.expert/explorer/testnet/tx/5e44421b38f6bc7506f30957518d64b079e5737d294e87b4b35dde265b8bfbc9) |
+| `zkVerifier.verify` (tampered signal `false` on-chain) | `6023237` | `31,345,043` | `0 B` / `0 B` | `17,276` | [`31b3ff01`](https://stellar.expert/explorer/testnet/tx/31b3ff01890e7ddbd543e1b76837d228ee134212e0dff44238b9b1287438d82c) |
+| `lending-market.repay` (`3,000 ZUSD`, Market A) | `6023238` | `2,653,670` | `116 B` / `2,320 B` | `24,265` | [`614e443f`](https://stellar.expert/explorer/testnet/tx/614e443f8fe04344bb17d22f6ecb40dddfc289fabf5ead6246f5cf0c9dff6448) |
+| `lending-market.borrow` (`5,000 ZUSD`, Market B) | `6023240` | `37,243,312` | `116 B` / `2,680 B` | `5,262,633` | [`323c15f7`](https://stellar.expert/explorer/testnet/tx/323c15f796647508261fa7ca3a6c8704f1560334531a002e7a37423e2cf8fc1f) |
+| `policyRegistry.activate_policy` (Market B V2) | `6023242` | `1,277,748` | `0 B` / `1,316 B` | `14,187` | [`8d42d558`](https://stellar.expert/explorer/testnet/tx/8d42d5586d99f83155cc88a2ba207818b45ef8b1e570941c31f70f808ef9e605) |
 | End-to-End Clean-Room `deploy.ts` (6 contracts + wire + smoke + bindings) | — | — | — | — | `91,852 ms` (`~91.9s`) |

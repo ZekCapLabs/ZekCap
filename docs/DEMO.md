@@ -34,13 +34,13 @@
 
 ### `1:25 – 2:10` | Shared Cross-Market Allowance, Borrow, Repay & Cap Rejection (`/borrow`, `/portfolio`, Testnet Evidence)
 - **Screen:** Show `/borrow` & `/portfolio` alongside live Testnet demo output (`scripts/demo.ts`):
-  1. **Borrow `3,000 ZUSD` on Market A** (`tx: dfed5c8e...`, Ledger `6009035`) -> shared exposure = `3,000`.
-  2. **Borrow `2,500 ZUSD` on Market B** (`tx: 9693fc80...`, Ledger `6009036`) -> shared exposure = `5,500`.
-  3. **Valid `5,000 ZUSD` proof** accepted by `ZkVerifier` (`tx: 16f15014...`) yet **blocked** by `CreditController` (`5,500 + 5,000 > 10,000`, `AllowanceExceeded #11`).
-  4. **Repay `3,000 ZUSD` on Market A** (`tx: 426abc92...`) -> exposure drops to `2,500`; fresh **`5,000 ZUSD` on Market B** now succeeds (`tx: 5598ec0e...`, exposure = `7,500`).
+  1. **Borrow `3,000 ZUSD` on Market A** (`tx: 12ccdb6b...`, Ledger `6023233`) -> shared exposure = `3,000`.
+  2. **Borrow `2,500 ZUSD` on Market B** (`tx: 5e09981f...`, Ledger `6023234`) -> shared exposure = `5,500`.
+  3. **Valid `5,000 ZUSD` proof** accepted by `ZkVerifier` (`tx: 5e44421b...`) yet **blocked** by `CreditController` (`5,500 + 5,000 > 10,000`, `AllowanceExceeded #11`).
+  4. **Repay `3,000 ZUSD` on Market A** (`tx: 614e443f...`) -> exposure drops to `2,500`; fresh **`5,000 ZUSD` on Market B** now succeeds (`tx: 323c15f7...`, exposure = `7,500`).
 
 ### `2:10 – 2:50` | Invalid Proof Rejection, Malleability & Policy Upgrade (`/security-lab`)
-- **Screen:** Open `/security-lab`, trigger live **Corrupted Proof Attack** and **BN254 `n + r` Malleability Probe** (showing `RPC SIMULATION ONLY` vs `SIGNED TESTNET TX` badges), point to recorded ON-CHAIN `verify == false` (`tx: 12386065...`, Ledger `6009038`) and Policy V1 -> V2 upgrade (`tx: 6bdc13a6...`) where stale V1 borrows fail while active V1 loans repay safely.
+- **Screen:** Open `/security-lab`, trigger live **Corrupted Proof Attack** and **BN254 `n + r` Malleability Probe** (showing `RPC SIMULATION ONLY` vs `SIGNED TESTNET TX` badges), point to recorded ON-CHAIN `verify == false` (`tx: 31b3ff01...`, Ledger `6023237`) and Policy V1 -> V2 upgrade (`tx: 8d42d558...`) where stale V1 borrows fail while active V1 loans repay safely.
 - **Narration:** "Both invalid Groth16 pairings and non-canonical `n + r` Soroban modulus attacks fail cleanly on-chain, replay nullifiers lock double-spends, and versioned policies let pools upgrade without breaking active borrowers."
 
 ---

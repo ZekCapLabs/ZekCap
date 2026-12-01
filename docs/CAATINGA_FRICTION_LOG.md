@@ -24,9 +24,9 @@
 
 ### [FL-001] `ctg zk` restricts circuit curve to `bls12381` and blocks BN254 Soroban parity
 - **Milestone / Phase:** M0
-- **Command Executed:** `ctg zk init --help` / `@caatinga/core` schema inspection
+- **Command Executed:** `ctg zk build main` with `curve: "bn254"` (3.14.1), transcript in [evidence/ctg-zk-transcript.md](./evidence/ctg-zk-transcript.md)
 - **Expected Behavior:** Ability to use Caatinga's ZK scaffolding with `circomlib` / `snarkjs` standard BN254 Poseidon circuits.
-- **Actual Observed Behavior / Error:** Caatinga's ZK schema restricts `curve` to `"bls12381"` only and fails validation for BN254. Additionally, `circom` must be installed manually on Windows `PATH`.
+- **Actual Observed Behavior / Error:** `CAATINGA_INVALID_CONFIG`, hint `zk.circuits.main.curve: Invalid input: expected "bls12381"`. `bn128` gives the same error.
 - **Root Cause (if known):** `@caatinga/zk` templates target BLS12-381 (`BLS12_381`), whereas `circomlib` Poseidon constants are tuned for BN254 (`bn128`), and `soroban-poseidon` provides full BN254 Poseidon host parity (`T=2..6`).
 - **Impact:** Moderate slowdown (requires custom Circom/snarkjs build pipeline while still using Caatinga for Soroban verifier build/deploy/wiring/status/bindings).
 - **Workaround / Resolution:** Documented in `docs/adr/0001-bn254-and-caatinga-orchestration.md`: compile BN254 circuits with `circom -p bn128` + `snarkjs`, generate `contracts/zk-verifier/src/vk.rs` from `verification_key.json`, and manage `zkVerifier` through `caatinga.config.ts` (`ctg build`, `ctg deploy`, `ctg status`, `ctg generate`).
@@ -71,6 +71,7 @@
   2. Passing `market: "${contracts.marketA.contractId}"` resolved to `"CAFLK3..."` and failed `CAATINGA_ADDRESS_ALIAS_UNRESOLVED` (`expected Address (G...), got identity alias "CAFLK3..."`) in **both** `postDeploy` (`ctg wire`) and `smoke.reads` (`ctg smoke`).
   3. Escaping once (`"\\${contracts.marketA.contractId}"`) fixed `ctg wire` (`✔ Wire complete`), **yet `ctg smoke` STILL threw the exact same error!**
 - **Root Cause (if known):** In `@caatinga/core@3.14.0`, `looksLikeStellarAlias()` checks `STELLAR_ADDRESS_REGEX` (`^G...`) and omits `CONTRACT_ID_REGEX2` (`^C...`), misclassifying every 56-char Soroban contract ID `C...` as a keypair alias. Worse, `runSmokeReads()` invokes `resolveMethodArgs()` (stripping one leading `\`) and then passes `formatNamedCliArgs(methodArgs)` into `readContract()`, which invokes `resolveCliMethodArgs()` -> `resolveMethodArgs()` a **second** time, re-failing on bare `C...` unless double-escaped (`"\\\\${contracts.marketA.contractId}"`).
+- **Upstream status:** already reported in [Dione-b/caatinga issues](https://github.com/Dione-b/caatinga/issues) as "core: contract IDs, integers and hex hashes in method args are treated as identity aliases" (open on 2026-12-01).
 - **Impact:** High debugging friction when orchestrating multi-contract calls (`creditController.register_market(market)`, `policyRegistry.register_market_owner(market, owner)`).
 - **Workaround / Resolution:** Use native JS booleans (`enabled: true`), single backslash `"\\${contracts.<name>.contractId}"` in `postDeploy`, and double backslash `"\\\\${contracts.<name>.contractId}"` in `smoke.reads`.
 - **Suggestion for Caatinga Maintainers:** Exempt `CONTRACT_ID_REGEX2` (`^C...`), booleans (`"true"`/`"false"`), and integer literals from `looksLikeStellarAlias()`, and avoid calling `resolveMethodArgs` twice between `runSmokeReads` and `readContract`.
@@ -84,3 +85,33 @@
 - **Impact:** Low/Moderate ergonomics friction in multi-contract repositories with 5+ contracts (`credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`).
 - **Workaround / Resolution:** Iterate through contract names in `scripts/deploy.ts` when `--upgrade` is passed, invoking `ctg upgrade <name> --if-changed --no-build`.
 - **Suggestion for Caatinga Maintainers:** Add `ctg upgrade --all --if-changed` honoring dependency order in `caatinga.config.ts`.
+
+### [FL-007] `ctg zk build` 3.14.0 fails on Windows and asks for something that is already installed
+- **Milestone / Phase:** Submission hardening
+- **Command Executed:** `ctg zk build main` on an unmodified `ctg zk init --minimal` project
+- **Expected Behavior:** Uses circom 2.2.3 from PATH, as the error hint suggests.
+- **Actual Observed Behavior / Error:** `CAATINGA_ZK_UNSUPPORTED_PLATFORM`: "Unsupported platform for automatic circom install: win32". Hint: "Install circom 2.x manually and ensure it is on PATH". circom was on PATH.
+- **Root Cause (if known):** Not investigated. 3.14.0 reports the platform error without using the installed binary.
+- **Impact:** `ctg zk build` is unusable on Windows with 3.14.0.
+- **Workaround / Resolution:** Fixed upstream in 3.14.1, verified: the same project builds with "No pinned circom release for win32-x64; using circom 2.2.3".
+- **Suggestion for Caatinga Maintainers:** State the minimum version for Windows in `docs/zk.md`.
+
+### [FL-008] First `ctg zk build` of a mid-size circuit looks like a hang
+- **Milestone / Phase:** Submission hardening
+- **Command Executed:** `ctg zk build main` (3.14.1) with the 19,366-constraint ZekCap circuit on BLS12-381
+- **Expected Behavior:** Progress output, or an option to pass an existing ptau file.
+- **Actual Observed Behavior / Error:** "Generating dev powers-of-tau (bls12-381, size 16)..." and then 9 min 27 s without output on a Ryzen 5 7500F. With the cached file the whole build takes about 25 seconds.
+- **Root Cause (if known):** The ptau is generated locally once per size. Size 16 was chosen although 19,366 constraints fit into `2^15`.
+- **Impact:** A first build is easy to kill by mistake, which leads to FL-009.
+- **Workaround / Resolution:** Wait for the first run. The result is cached in `~/.caatinga/zk-tools/ptau`.
+- **Suggestion for Caatinga Maintainers:** Print progress, pick the smallest size that fits and accept a ptau path.
+
+### [FL-009] An interrupted `ctg zk build` leaves keys of the previous circuit next to the new R1CS
+- **Milestone / Phase:** Submission hardening
+- **Command Executed:** `ctg zk build main` killed after the new `main.r1cs` was written, then `ctg zk prove main` (3.14.1), see step 7 of [evidence/ctg-zk-transcript.md](./evidence/ctg-zk-transcript.md)
+- **Expected Behavior:** `prove` reports that the proving key does not belong to the compiled circuit and asks for a rebuild.
+- **Actual Observed Behavior / Error:** `CAATINGA_COMMAND_FAILED` with the raw snarkjs hint "Invalid witness length. Circuit: 19357, witness: 2". The mismatch is caught by snarkjs because the sizes differ, not by Caatinga.
+- **Root Cause (if known):** `ceremony.json` stores only a type and a timestamp for dev builds, nothing that ties the keys to the R1CS.
+- **Impact:** Misleading error after an interrupted build.
+- **Workaround / Resolution:** Run `ctg zk build` again, or delete `.artifacts/zk/<circuit>` first.
+- **Suggestion for Caatinga Maintainers:** Record the R1CS hash in `ceremony.json` and check it in `prove`.

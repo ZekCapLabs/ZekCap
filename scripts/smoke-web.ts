@@ -59,6 +59,7 @@ async function main() {
     for (const asset of [
       "/deployments/manifest.json",
       "/deployments/demo-evidence.json",
+      "/deployments/rejection-evidence.json",
       "/artifacts/manifest.json",
       "/artifacts/verification_key.json",
       "/models/manifest.json",
@@ -73,10 +74,6 @@ async function main() {
 
     const browserExe = findBrowserExecutable();
     if (!browserExe) {
-      if (process.env.CI) {
-        console.log("[smoke-web] No headless Chromium executable installed in CI environment; HTTP smoke passed.");
-        return;
-      }
       throw new Error("No Chromium/Chrome/Edge browser executable found for DOM smoke test.");
     }
 

@@ -15,6 +15,7 @@ import {
   type ProvingPolicyParams,
 } from "../sdk/prover/index.js";
 import type { LocalBorrowerCredential } from "../apps/issuer/src/roster.js";
+import { expectSimulatedError } from "./lib/rejections.js";
 
 // Dynamically import Caatinga-generated contract clients
 import { Client as PolicyRegistryClient } from "../sdk/bindings/policyRegistry/src/index.js";
@@ -293,26 +294,16 @@ async function main() {
   if (ver5kAcceptedOnChain !== true) {
     throw new Error(`Expected valid proof verify == true, got ${String(ver5kAcceptedOnChain)}`);
   }
-  let allowanceErr = "";
-  try {
-    const sim5k = await (
-      await mbClient.borrow({
-        borrower: borrowerAddr,
-        amount: 50_000_000_000n,
-        max_collateral: 90_000_000_000n,
-        max_interest: 15_000_000_000n,
-        proof: pay5k.proof,
-        signals: pay5k.signals,
-      })
-    ).simulate();
-    if (!sim5k.result.isErr()) {
-      throw new Error("Expected AllowanceExceeded (#11) error, got Ok!");
-    }
-    allowanceErr = JSON.stringify(sim5k.result.unwrapErr());
-  } catch (e: unknown) {
-    allowanceErr = String(e);
-  }
-  console.log("Verifier valid ON-CHAIN:", ver5kAcceptedOnChain, "Controller reject:", allowanceErr.slice(0, 120));
+  const sim5k = await mbClient.borrow({
+    borrower: borrowerAddr,
+    amount: 50_000_000_000n,
+    max_collateral: 90_000_000_000n,
+    max_interest: 15_000_000_000n,
+    proof: pay5k.proof,
+    signals: pay5k.signals,
+  });
+  const allowanceErr = expectSimulatedError(sim5k.simulation, 11);
+  console.log("Verifier valid ON-CHAIN:", ver5kAcceptedOnChain, "Controller reject:", allowanceErr.name);
   steps.validProofAllowanceExceeded = {
     verifierOnChainAccepted: ver5kAcceptedOnChain,
     verifierOnChainMetrics: extractTxMetrics(ver5kSent),
@@ -338,26 +329,16 @@ async function main() {
 
   // STEP 5B: Replay Rejection on consumed loanA proof
   console.log("\n=== Step 5B: Replay Rejection on Consumed Nullifier ===");
-  let replayErr = "";
-  try {
-    const simReplay = await (
-      await maClient.borrow({
-        borrower: borrowerAddr,
-        amount: 30_000_000_000n,
-        max_collateral: 50_000_000_000n,
-        max_interest: 10_000_000_000n,
-        proof: pay3k.proof,
-        signals: pay3k.signals,
-      })
-    ).simulate();
-    if (!simReplay.result.isErr()) {
-      throw new Error("Expected Replay (#10) error, got Ok!");
-    }
-    replayErr = JSON.stringify(simReplay.result.unwrapErr());
-  } catch (e: unknown) {
-    replayErr = String(e);
-  }
-  console.log("Replay rejection:", replayErr.slice(0, 120));
+  const simReplay = await maClient.borrow({
+    borrower: borrowerAddr,
+    amount: 30_000_000_000n,
+    max_collateral: 50_000_000_000n,
+    max_interest: 10_000_000_000n,
+    proof: pay3k.proof,
+    signals: pay3k.signals,
+  });
+  const replayErr = expectSimulatedError(simReplay.simulation, 10);
+  console.log("Replay rejection:", replayErr.name);
   steps.replayRejection = { error: replayErr };
 
   // STEP 6: Repay Market A loan -> Exposure drops to 2,500
@@ -408,6 +389,21 @@ async function main() {
 
   // STEP 8: Policy V1 -> V2 Upgrade on Market B: rejects V1 borrow while active V1 loan repays unchanged!
   console.log("\n=== Step 8: Activate Stricter Market B Policy V2, Reject V1 Borrow, Repay Existing V1 Loan ===");
+  // Must be unused: the controller checks the nullifier before the policy hash, so a consumed proof
+  // would be rejected as Replay and prove nothing about the upgrade.
+  const prStale = await proveCreditAuthorizationV1(
+    {
+      credential: cred,
+      creditDomain,
+      borrowerAddress: borrowerAddr,
+      policy: policyB,
+      amount: 10_000_000_000n,
+      nonce: randomNonce(),
+      epoch,
+    },
+    proveOpts
+  );
+  const payStale = toSorobanPayload(prStale);
   const v2Terms = {
     min_income: 90_000_000_000n, // stricter than demo borrower's 80_000_000_000
     max_dti_bps: 2500,
@@ -421,29 +417,16 @@ async function main() {
   const pV2 = pubV2.result.unwrap();
   const actV2 = await (await polAdmin.activate_policy({ market: manifest.contracts.marketB.contractId, version: pV2.version })).signAndSend();
 
-  // Verify old V1 proof fails under V2
-  let stalePolicyErr = "";
-  try {
-    const simStale = await (
-      await mbClient.borrow({
-        borrower: borrowerAddr,
-        amount: 25_000_000_000n,
-        max_collateral: 50_000_000_000n,
-        max_interest: 10_000_000_000n,
-        proof: pay25.proof,
-        signals: {
-          ...pay25.signals,
-          nonce: Buffer.from(hexToBytes(randomNonce().toString(16).padStart(64, "0"))),
-        },
-      })
-    ).simulate();
-    if (!simStale.result.isErr()) {
-      throw new Error("Expected InactivePolicy (#9) error, got Ok!");
-    }
-    stalePolicyErr = JSON.stringify(simStale.result.unwrapErr());
-  } catch (e: unknown) {
-    stalePolicyErr = String(e);
-  }
+  // A valid, unused V1 proof fails under V2
+  const simStale = await mbClient.borrow({
+    borrower: borrowerAddr,
+    amount: 10_000_000_000n,
+    max_collateral: 50_000_000_000n,
+    max_interest: 10_000_000_000n,
+    proof: payStale.proof,
+    signals: payStale.signals,
+  });
+  const stalePolicyErr = expectSimulatedError(simStale.simulation, 9);
 
   // Existing V1 loanB2 repays under snapshotted V1 terms!
   const repayB2 = await (await mbClient.repay({ borrower: borrowerAddr, loan_id: loanB2.id })).signAndSend();

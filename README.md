@@ -52,6 +52,23 @@ Runtime calls form a **strictly acyclic DAG** with Soroban `Persistent` TTL stat
 
 ---
 
+### Attacks Rejected by the Network
+
+These are not RPC simulations. `scripts/demo-rejections.ts` reuses the footprint and auth tree of a legitimate borrow, so validators execute the contracts and the transactions end with status `FAILED`. Error codes come from the diagnostic events of each transaction.
+
+| Attack | Contract error | Ledger | Transaction |
+|---|---|---|---|
+| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6023198 | [`3e9bf364`](https://stellar.expert/explorer/testnet/tx/3e9bf364ca463e9309a15d4af0ce780552a780c8a1511dc463e28affed7abfe3) |
+| Nullifier replaced with nullifier + r, the same BN254 field element in different bytes | `#6 InvalidEncoding` | 6023200 | [`79a56600`](https://stellar.expert/explorer/testnet/tx/79a566000b3b0a1be191e9224fd589b24a992cf6d869a05a82151bdf083dca24) |
+| Another account submits the borrower's valid, unused proof as its own | `#5 InvalidProof` | 6023202 | [`f8751361`](https://stellar.expert/explorer/testnet/tx/f8751361ff587e5f3a304a641b93fff69851ba1f691c0a2a6b87c526b7feef5e) |
+| The proof that opened the 3,000 ZUSD loan on Market A is submitted again | `#10 Replay` | 6023206 | [`2e0674b0`](https://stellar.expert/explorer/testnet/tx/2e0674b071ffb294ed1913b072091dc381d51d9c715e277a556adb8fc178467a) |
+| Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use | `#11 AllowanceExceeded` | 6023210 | [`485bccdd`](https://stellar.expert/explorer/testnet/tx/485bccdd6e0744395feac6bc3eb6c72a16499b3de7aeb671d8affaf0abaf85e1) |
+| Valid, unused proof for policy version 3 submitted after version 4 became active | `#9 InactivePolicy` | 6023215 | [`a8eec389`](https://stellar.expert/explorer/testnet/tx/a8eec38937b8ca46ad1b9a1e6268e168552cd77132259c772d2794bb4be8a090) |
+
+Details and state snapshots: [rejection-evidence.json](./deployments/testnet/rejection-evidence.json).
+
+---
+
 ## 4. Quickstart & Clean Reproduction
 
 ### Prerequisites
@@ -78,6 +95,7 @@ npx tsx scripts/bootstrap.ts
 npx tsx scripts/deploy.ts --clean
 npx tsx scripts/seed.ts
 npx tsx scripts/demo.ts
+npx tsx scripts/demo-rejections.ts
 npx tsx scripts/verify-artifacts.ts
 
 # 4. Run benchmarks, verify browser smoke suite & launch Next.js Frontend
@@ -101,7 +119,7 @@ npm --prefix apps/web run start
 | Cross-contract authorization tests | Track A | [tests/protocol-suite/tests/authorization.rs](./tests/protocol-suite/tests/authorization.rs) |
 | Composability, reentrancy & upgrade risk analysis | Track A | [docs/COMPOSABILITY.md](./docs/COMPOSABILITY.md) |
 | Original ZK circuit (`CreditAuthorizationV1`) & prover scripts | Track B | [circuits/credit_authorization.circom](./circuits/credit_authorization.circom), `sdk/prover/*`, `apps/issuer/*` |
-| Automated + On-Chain Invalid Proof Rejection | Track B | `contracts/zk-verifier/src/tests.rs`, `circuits/tests/credit_authorization.test.ts`, [demo-evidence.json](./deployments/testnet/demo-evidence.json) (`tx: 12386065... -> false`), `/security-lab` |
+| Automated + On-Chain Invalid Proof Rejection | Track B | `contracts/zk-verifier/src/tests.rs`, `circuits/tests/credit_authorization.test.ts`, [demo-evidence.json](./deployments/testnet/demo-evidence.json) (`verify -> false`), [rejection-evidence.json](./deployments/testnet/rejection-evidence.json) (6 FAILED transactions), `/security-lab` |
 | ZK Threat Model (guarantees & residual risks) | Track B | [docs/THREAT_MODEL.md](./docs/THREAT_MODEL.md) |
 | Measured Performance Benchmarks | Both | [docs/BENCHMARKS.md](./docs/BENCHMARKS.md), [benchmarks/latest.json](./benchmarks/latest.json) |
 | Security Audit & TTL Persistence Tests | Both | [security/reports/SECURITY_AUDIT.md](./security/reports/SECURITY_AUDIT.md), [tests/protocol-suite/tests/ttl_persistence.rs](./tests/protocol-suite/tests/ttl_persistence.rs) |
