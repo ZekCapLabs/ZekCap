@@ -31,6 +31,7 @@ interface AppContextValue {
   nearEpochBoundary: boolean;
   passport: LocalBrowserCredential | null;
   connectWallet: () => Promise<void>;
+  disconnectWallet: () => void;
   refreshWalletState: () => Promise<void>;
   setPassport: (cred: LocalBrowserCredential | null) => void;
 }
@@ -121,6 +122,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   }, [manifest, refreshBalance]);
 
+  const disconnectWallet = useCallback(() => {
+    setWallet(null);
+    setZusdBalance(null);
+    setWalletError(null);
+  }, []);
+
   const refreshWalletState = useCallback(async () => {
     if (!manifest || !wallet) return;
     await Promise.all([refreshBalance(manifest, wallet.address), refreshClockAndEpoch()]);
@@ -141,6 +148,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         nearEpochBoundary: clock.nearBoundary,
         passport,
         connectWallet,
+        disconnectWallet,
         refreshWalletState,
         setPassport,
       }}

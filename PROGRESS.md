@@ -56,5 +56,35 @@
   - Non-canonical `n+r` Signal ON-CHAIN (`false`) tx: `d866d704c897aee8a3b5bdfdbcad081123991f154a13722c2d68a7c6739264c9` (Ledger `6008485`)
 - **Logged Friction:** Documented `FL-001`..`FL-004` in [docs/CAATINGA_FRICTION_LOG.md](./docs/CAATINGA_FRICTION_LOG.md).
 
-### M1 — Canonical Encoding, Interfaces & Golden Vectors (`IN_PROGRESS`)
-- Next: Expand `crates/protocol-types`, implement `crates/interfaces` & `crates/zekcap-sdk`, implement TypeScript codec `sdk/credentials/codec.ts`, and lock >= 20 cross-language golden vectors (`Circom <-> TS <-> Rust`).
+### M1 — Canonical Encoding, Interfaces & Golden Vectors (`DONE`)
+- Locked `crates/protocol-types`, `crates/fixed-point`, `crates/interfaces`, `crates/zekcap-sdk`, and `sdk/credentials/codec.ts`.
+- Verified cross-language golden vectors (`tests/encoding/golden-vectors.json`) across `Circom <-> TS <-> Rust` (`10` `cargo test` golden-vector/fixed-point checks, `4` Vitest vector tests): `9` `G...`/`C...` `ScVal::Address` bindings, 2-layer Poseidon leaves (`T <= 6`), `credit_domain`, `proof_domain`, `credit_id`, `policy_hash`, nullifiers, and strict `< BN254_R` non-canonical rejection.
+
+### M2 — Circuit & Local Issuer (`DONE`)
+- Implemented modular `CreditAuthorizationV1(16)` circuit (`circuits/credit_authorization.circom`, `circuits/components/*`) with `9,351` R1CS constraints (`circom 2.2.3 --O2 -p bn128`), `80`-bit DTI & asset/income bounds, `NonZero` nonce guard, and exact `11`-signal order verified against `.sym`.
+- Completed Phase 2 Groth16 ceremony (`circuits/scripts/build-circuit.mjs`, auto-downloading & SHA-256 verifying `ppot_0080_14.ptau` when missing) producing `credit_authorization.wasm` (`3,641,734` B), `credit_authorization_final.zkey` (`7,625,093` B), `verification_key.json` (`5,110` B), plus borrower-commitment CLI `apps/issuer`.
+
+### M3 — Registries & Verifier (`DONE`)
+- Implemented `credential-registry` (`9,055` B WASM), `policy-registry` (`90,133` B WASM), and `zk-verifier` (`6,457` B WASM) with explicit admin/issuer/market-owner auth, retired/revoked root immutability, canonical `< BN254_R` validation, and embedded `vk.rs`.
+- Verified real V1 `CreditAuthorizationV1` on-chain Groth16 pairing (`29.32M` CPU insns / `312 KB` mem) and explicit rejection of corrupted & `n + r` proofs.
+
+### M4 — Shared Exposure Controller (`DONE`)
+- Implemented `credit-controller` (`16,669` B WASM) with global & per-market exposure accounting, deterministic `(market, loan_id)` reservations, single-use consumed nullifiers, dual `market.require_auth() + borrower.require_auth_for_args(...)` validation, credit freeze on default, and `Persistent` TTL helpers.
+
+### M5 — Lending Markets & Stateful Invariants (`DONE`)
+- Implemented `lending-market` (`19,700` B WASM) supporting `deposit`, `withdraw`, `borrow`, `repay`, `settle_default`, ceil debt/collateral rounding, donation exclusion, direct `SAC.transfer`, and pause semantics.
+- Verified `tests/protocol-suite` strict nested `MockAuth` auth trees (`authorization.rs` without `mock_all_auths`), atomic rollback on SAC failure (`integration.rs`), `10,000`-step reference invariant model (`seed: 0x5a454b4341503236`), and `60`-op live Soroban `Env` fuzzing (`invariants.rs`).
+
+### M6 — Caatinga Orchestration & Live Testnet Demo (`DONE`)
+- Configured topological 6-contract deployment & wiring in [caatinga.config.ts](./caatinga.config.ts), generated TypeScript bindings in `sdk/bindings/*`, and passed `ctg status --network testnet --strict` & `ctg smoke`.
+- Executed live 10-step Testnet verification ([deployments/testnet/demo-evidence.json](./deployments/testnet/demo-evidence.json)): `borrow3000A` (`dfed5c8e...`), `borrow2500B` (`9693fc80...`, shared exposure `5,500 ZUSD`), valid `5,000` proof accepted by `zkVerifier` (`16f15014...`) yet rejected by `creditController` (`AllowanceExceeded`), on-chain `verify == false` (`12386065...`, Ledger `6009038`), `repayMarketA` (`426abc92...`, exposure `2,500`), `borrow5000B` (`5598ec0e...`, exposure `7,500`), and `policyV2UpgradeDemo` (`6bdc13a6...`).
+
+### M7 — Security Audit & Documentation (`DONE`)
+- Verified `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, explicit persistent storage TTL tests (`tests/protocol-suite/tests/ttl_persistence.rs`), completed [security/reports/SECURITY_AUDIT.md](./security/reports/SECURITY_AUDIT.md), [docs/CAATINGA_FRICTION_LOG.md](./docs/CAATINGA_FRICTION_LOG.md) (`FL-001`–`FL-006`), and full protocol/threat/composability/economics documentation in `docs/*`.
+
+### M8 — Frontend V2 & Interactive Security Lab (`DONE`)
+- Implemented Next.js App Router application (`apps/web`) covering all `9` canonical routes (`/`, `/passport`, `/markets`, `/markets/[id]`, `/borrow`, `/portfolio`, `/proof`, `/security-lab`, `/protocol`) plus `/loans`, `/demo`, `/explorer` aliases, Freighter v6 wallet connect/disconnect guards, `<ErrorBoundary>`, UTC midnight epoch boundary warnings, Stellar Expert Testnet links, `{ singleThread: true }` Web Worker prover, and interactive 10-probe P0 Security Lab.
+
+### M9 — Benchmarks, CI, Smoke Suite & Submission Readiness (`DONE`)
+- Captured real measured browser proving (`p50=467ms`, `p95=515ms` in Node; `1,547ms` Chromium worker), WASM sizes, Soroban budgets, and Testnet latency in [benchmarks/latest.json](./benchmarks/latest.json) and [docs/BENCHMARKS.md](./docs/BENCHMARKS.md).
+- Added [tests/frontend/web-utils.test.ts](./tests/frontend/web-utils.test.ts), automated Chromium CDP browser smoke script [scripts/smoke-web.ts](./scripts/smoke-web.ts), [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), `<= 3:00` demo walkthrough [docs/DEMO.md](./docs/DEMO.md), and reproducible [README.md](./README.md).

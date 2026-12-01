@@ -10,8 +10,10 @@ import {
   X,
   AlertTriangle,
   RefreshCw,
+  LogOut,
 } from "lucide-react";
 import { useAppContext } from "./WalletContext";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { formatZusd, shortenHash } from "../lib/amounts";
 
 const NAV_ITEMS = [
@@ -39,6 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     secondsToUtcMidnight,
     nearEpochBoundary,
     connectWallet,
+    disconnectWallet,
     refreshWalletState,
   } = useAppContext();
 
@@ -106,6 +109,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Wallet className="h-3.5 w-3.5 text-violet-400" />
                   <span>{shortenHash(wallet.address, 5, 4)}</span>
                   <RefreshCw className="h-3 w-3 text-zinc-400" />
+                </button>
+                <button
+                  onClick={disconnectWallet}
+                  title="Disconnect wallet"
+                  aria-label="Disconnect wallet"
+                  className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-600 text-zinc-400 hover:text-zinc-200 transition-colors"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
             ) : (
@@ -176,7 +187,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
-        {children}
+        <ErrorBoundary>{children}</ErrorBoundary>
       </main>
 
       <footer className="border-t border-zinc-900 bg-[#09090b] py-5 text-xs text-zinc-500">

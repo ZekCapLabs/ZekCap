@@ -80,10 +80,13 @@ npx tsx scripts/seed.ts
 npx tsx scripts/demo.ts
 npx tsx scripts/verify-artifacts.ts
 
-# 4. Run benchmarks & launch Next.js Frontend
+# 4. Run benchmarks, verify browser smoke suite & launch Next.js Frontend
 npx tsx scripts/benchmark.ts
 npm --prefix apps/web install
+npm --prefix apps/web run typecheck
+npm --prefix apps/web run lint
 npm --prefix apps/web run build
+npx tsx scripts/smoke-web.ts
 npm --prefix apps/web run start
 ```
 
@@ -103,6 +106,7 @@ npm --prefix apps/web run start
 | Measured Performance Benchmarks | Both | [docs/BENCHMARKS.md](./docs/BENCHMARKS.md), [benchmarks/latest.json](./benchmarks/latest.json) |
 | Security Audit & TTL Persistence Tests | Both | [security/reports/SECURITY_AUDIT.md](./security/reports/SECURITY_AUDIT.md), [tests/protocol-suite/tests/ttl_persistence.rs](./tests/protocol-suite/tests/ttl_persistence.rs) |
 | Caatinga Friction Log | Both | [docs/CAATINGA_FRICTION_LOG.md](./docs/CAATINGA_FRICTION_LOG.md) |
+| CI & Automated Web Smoke Suite | Both | [.github/workflows/ci.yml](./.github/workflows/ci.yml), [tests/frontend/web-utils.test.ts](./tests/frontend/web-utils.test.ts), [scripts/smoke-web.ts](./scripts/smoke-web.ts) |
 | `<= 3 min` Demo Script & Video Walkthrough | Both | [docs/DEMO.md](./docs/DEMO.md) |
 
 ---
@@ -112,3 +116,18 @@ npm --prefix apps/web run start
 - **Synthetic Testnet Issuer:** Credentials in Testnet demo runs are issued via a synthetic local issuer (`apps/issuer`) rather than live institutional OpenBanking / KYC feeds.
 - **Approved Market Trust Boundary:** `CreditController` relies on admin-registered `LendingMarket` contracts to release reservations cleanly on repayment or default settlement.
 - **Single Settlement Asset & Demo Trusted Setup:** Market A & B use 7-decimal `ZUSD` SAC for both principal and over-collateralization (`>= 100% + max interest`), and Phase 2 `.zkey` was produced via a reproducible single-party setup rather than a multi-party ceremony.
+
+---
+
+## 7. Completed Scope (P0) vs Roadmap (P1 / Future)
+
+- **Completed (P0, `M0`–`M9` on Stellar Testnet):**
+  - Original BN254 Groth16 circuit `CreditAuthorizationV1(16)` (`9,351` R1CS constraints, 11 canonical public signals, SHA-256 verified artifacts & Web Worker single-thread browser prover)
+  - 5 Soroban contract crates deployed across 6 wired Testnet instances (`credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`) + `ZUSD` SAC
+  - Unified cross-market shared exposure accounting, replay nullifiers, non-canonical `< BN254_R` guards, strict nested `MockAuth` auth trees, persistent TTL extensions, atomic SAC rollback, `V1 -> V2` policy upgrades
+  - Live Testnet evidence for valid proofs, split-borrow `AllowanceExceeded` (`#11`), on-chain invalid-proof rejection (`verify == false`), repay release, and policy upgrade safety
+  - Next.js App Router UI (`9` canonical routes + aliases) with Freighter wallet guard, `/security-lab` interactive P0 probes, `/protocol` Caatinga & Stellar Expert explorer, and automated Chromium smoke suite
+- **Post-Submission Roadmap (Optional P1 / Future Extensions — Not Deployed in MVP):**
+  - **Confidential Allowance V2 Circuit:** Replace public `allowance` with private witness check against `CreditController` `(current_exposure, exposure_version)`.
+  - **Independent `advance-market` Adapter:** Standalone 6th contract codebase integrating fixed-fee advances into `CreditController`.
+  - **Production Hardening:** Multi-party Phase 2 trusted setup ceremony, institutional KYC/OpenBanking issuer attestations, multi-asset collateralization, and automated issuer key-rotation tooling.

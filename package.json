@@ -10,7 +10,9 @@
     "status:testnet": "ctg status --network testnet",
     "doctor": "ctg doctor --network testnet --source zekcap-deployer",
     "test:js": "vitest run",
-    "test:rust": "cargo test"
+    "test:rust": "cargo test",
+    "verify:artifacts": "tsx scripts/verify-artifacts.ts",
+    "smoke:web": "tsx scripts/smoke-web.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.0",

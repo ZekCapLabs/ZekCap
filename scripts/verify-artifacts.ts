@@ -26,6 +26,7 @@ function collectFiles(dir: string, exts: string[]): string[] {
 }
 
 async function main() {
+  const offlineMode = process.argv.includes("--offline");
   const artifactsManifestPath = resolve("circuits/artifacts/manifest.json");
   const webManifestPath = resolve("apps/web/public/artifacts/manifest.json");
   if (!existsSync(artifactsManifestPath)) {
@@ -112,7 +113,7 @@ async function main() {
       }
     }
 
-    if (contracts.zkVerifier?.contractId) {
+    if (!offlineMode && contracts.zkVerifier?.contractId) {
       const vkMetaOut = execFileSync(
         "stellar",
         [
@@ -142,6 +143,8 @@ async function main() {
       console.log(
         `[verify] On-chain zkVerifier vk_metadata verified (${contracts.zkVerifier.contractId}, vkHash=${parsed[1].slice(0, 12)}...).`
       );
+    } else if (offlineMode) {
+      console.log("[verify] Skipped live Testnet zkVerifier.vk_metadata() call (--offline mode).");
     }
   }
   console.log("[verify] All artifact checks PASSED.");
