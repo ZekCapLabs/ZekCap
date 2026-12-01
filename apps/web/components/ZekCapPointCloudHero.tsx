@@ -3,25 +3,30 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ArrowDown, ArrowRight, Lock, ShieldAlert } from "lucide-react";
 
 const TOTAL_DOTS = 66_000;
 const DUST_COUNT = 900;
 const RING_COUNT = 96;
 const RING_RADIUS_PX = 92;
+const MODEL_URL = "/models/m1_pure_crystal.glb";
+const PIVOT_Y = -0.10;
 
 const SCULPT_VERTEX_SHADER = `
 attribute vec3 aNormal;
 attribute float aRand;
 attribute float aPart;
-attribute vec2 aShade; // .x = ridge (-1..1), .y = (part >= 1.5 ? curveParam (0..1) : thin)
+attribute vec2 aShade; // .x = ridge (-1..1), .y = thin (0..1)
 
 uniform float uTime;
 uniform float uAssemble;
 uniform float uSize;
 uniform float uGlint;
 uniform float uShine;
-uniform vec2 uHead;
+uniform mat3 uRotMat;
 uniform vec3 uLight;
 uniform vec2 uRingCenter;
 uniform float uRingRadius;
@@ -32,35 +37,18 @@ varying float vPart;
 varying float vGlint;
 varying float vShine;
 
-mat3 rotY(float a) {
-  float c = cos(a);
-  float s = sin(a);
-  return mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
-}
-
-mat3 rotX(float a) {
-  float c = cos(a);
-  float s = sin(a);
-  return mat3(1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c);
-}
-
 void main() {
   float r2 = fract(sin(aRand * 91.7) * 43758.5453);
 
-  // Outer armillary rings & core respond with slight parallax depth
-  float parallax = aPart > 2.5 ? 0.55 : 1.0;
-  float slowSpin = uTime * (aPart > 2.5 ? -0.05 : 0.08);
-  mat3 m = rotY(uHead.x * 0.58 * parallax + slowSpin) * rotX(uHead.y * 0.42 * parallax);
-
+  // Guaranteed exact lockstep with Pass-1 occMesh rotation matrix
   vec3 pivot = vec3(0.0, -0.10, 0.0);
-  vec3 homePos = m * (position - pivot) + pivot;
-  vec3 homeNorm = normalize(m * aNormal + vec3(0.0, 0.0, 1e-5));
 
-  // Subtle normal harmonic breath on the braided knot
-  float breathAmp = aPart < 2.5 ? 0.006 : 0.002;
-  vec3 breathed = homePos + homeNorm * sin(uTime * 1.4 + aRand * 60.0) * breathAmp;
+  // Subtle breathing stays tiny so occMesh Z-buffer never clips front dots
+  vec3 localBreathed = position + aNormal * sin(uTime * 1.4 + aRand * 60.0) * 0.0018 + aNormal * 0.006;
+  vec3 homePos = uRotMat * (localBreathed - pivot) + pivot;
+  vec3 homeNorm = normalize(uRotMat * aNormal + vec3(0.0, 0.0, 1e-5));
 
-  // Ring-to-sculpture assembly entrance
+  // Ring-to-monolith assembly entrance
   float t = clamp((uAssemble - aRand * 0.45) / 0.55, 0.0, 1.0);
   float e = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
 
@@ -76,53 +64,55 @@ void main() {
     sin(aRand * 40.0 + uTime * 0.3),
     cos(aRand * 31.0),
     0.85 + r2 * 1.25
-  ) * sin(e * 3.14159265) * 0.42;
+  ) * sin(e * 3.14159265) * 0.40;
 
-  vec3 worldPos = mix(ringStart, breathed, e) + arcOffset;
+  vec3 worldPos = mix(ringStart, homePos, e) + arcOffset;
 
-  // Cursor point light + sculptural top-left key + Fresnel rim
+  // Cursor point light + top-left key + Fresnel rim + facing attenuation
   vec3 toLight = uLight - worldPos;
   float d2 = dot(toLight, toLight);
   vec3 lDir = normalize(toLight + vec3(0.0, 0.0, 1e-5));
-  float lit = max(dot(homeNorm, lDir), 0.0) / (1.0 + d2 * 0.28);
+  float lit = max(dot(homeNorm, lDir), 0.0) / (1.0 + d2 * 0.22);
 
-  vec3 keyDir = normalize(vec3(-0.55, 0.65, 0.72));
+  vec3 keyDir = normalize(vec3(-0.52, 0.68, 0.72));
   float key = max(dot(homeNorm, keyDir), 0.0);
 
   vec3 viewNorm = normalize(normalMatrix * homeNorm + vec3(0.0, 0.0, 1e-5));
   float facing = viewNorm.z;
-  float rim = pow(clamp(1.0 - abs(facing), 0.0, 1.0), 2.6);
+  float rim = pow(clamp(1.0 - abs(facing), 0.0, 1.0), 2.8);
 
-  float b = 0.24 + key * 0.34 + lit * 1.65 + rim * 0.22;
-  b *= mix(0.42, 1.0, smoothstep(-0.35, 0.35, facing));
+  float b = 0.40 + key * 0.40 + lit * 1.45 + rim * 0.34;
+  b *= mix(0.55, 1.0, smoothstep(-0.25, 0.35, facing));
 
+  // Real hash-grid curvature shading (brighter beveled edges, recessed crevices darker)
   float ridge = aShade.x;
-  b *= ridge > 0.0 ? (1.0 + ridge * 0.75) : (1.0 + ridge * 0.45);
-  b *= 0.75 + r2 * 0.45;
+  float thin = aShade.y;
+  b *= ridge > 0.0 ? (1.0 + ridge * 0.90) : (1.0 + ridge * 0.48);
+  b += thin * (0.25 + key * 0.30);
 
-  // Glint sweeps parametrically around the torus strands + telemetry rings
+  // Glint pulses cleanly across the central Witness core and monolith seam
   float glint = 0.0;
-  if (uGlint >= 0.0) {
-    float cyc = abs(aShade.y - uGlint);
-    cyc = min(cyc, 1.0 - cyc);
-    glint = smoothstep(0.09, 0.0, cyc);
-    b += glint * (aPart > 1.5 ? 1.45 : 1.05);
+  if (aPart > 3.5) {
+    b *= 1.32;
+    glint = uGlint > -2.0 ? smoothstep(0.32, 0.0, abs(homePos.y - (uGlint * 0.4 - 0.3))) * 0.75 + 0.55 : 0.65;
+    b += glint * 0.45;
+  } else if (uGlint > -2.0) {
+    float bandG = smoothstep(0.14, 0.0, abs((homePos.x - homePos.y * 0.25) - uGlint));
+    glint = bandG * 0.7;
+    b += bandG * 0.65;
   }
+  b *= 0.76 + r2 * 0.50;
 
-  if (aPart > 2.5) {
-    b *= 0.88;
-  }
-
+  // Initial diagonal shine wave across the assembled monolith
   float band = homePos.y - homePos.x * 0.55 - uShine;
   float shine = exp(-band * band * 4.5);
-  b += shine * 1.25;
+  b += shine * 1.15;
 
   vec4 mv = modelViewMatrix * vec4(worldPos, 1.0);
   float depth = max(0.35, -mv.z);
   gl_Position = projectionMatrix * mv;
 
-  float baseScale = aPart > 2.5 ? 0.78 : (0.48 + r2 * r2 * 1.15);
-  gl_PointSize = max(1.0, uSize * baseScale * (1.0 + shine * 0.5 + glint * 0.35) / depth);
+  gl_PointSize = max(1.0, uSize * (0.45 + r2 * r2 * 1.15) * (1.0 + shine * 0.45) / depth);
 
   vBright = b;
   vAlpha = mix(0.75, 1.0, e);
@@ -149,22 +139,18 @@ void main() {
   float r2 = dot(c, c);
   if (r2 > 0.25) discard;
 
-  float alpha = exp(-16.0 * r2) * vAlpha;
+  float alpha = exp(-14.5 * r2) * vAlpha;
   vec3 col = uInk;
-  col = mix(col, uCream, clamp(vShine * 0.65, 0.0, 1.0));
+  col = mix(col, uCream, clamp((vBright - 0.82) * 0.45 + vShine * 0.5, 0.0, 0.72));
 
-  if (abs(vPart - 2.0) < 0.2) {
-    // Inner complementary cryptographic braid
-    col = mix(col, uViolet, 0.42);
-    col = mix(col, uBlue, 0.32);
-  } else if (vPart > 2.5) {
-    // Precision armillary rings & signal nodes
-    col = mix(col, uBlue, 0.55);
+  if (vPart > 3.5) {
+    // WitnessCore diamond inside the split gap
+    col = mix(uViolet, uBlue, 0.45);
+    col = mix(col, uCream, 0.25);
   }
 
-  // Parametric ZK proof verification glint wave
-  vec3 pulseCol = mix(uBlue, uViolet, 0.48);
-  col = mix(col, pulseCol, clamp(vGlint * 0.85, 0.0, 1.0));
+  vec3 pulseCol = mix(uBlue, uViolet, 0.45);
+  col = mix(col, pulseCol, clamp(vGlint * 0.55, 0.0, 0.85));
 
   gl_FragColor = vec4(col * vBright * alpha, alpha);
 }
@@ -212,7 +198,7 @@ void main() {
   float depth = max(0.5, -mv.z);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = max(1.0, uSize * (0.5 + aRand) / depth);
-  vBright = (0.10 + aRand * 0.18) * uOn;
+  vBright = (0.09 + aRand * 0.16) * uOn;
 }
 `;
 
@@ -238,246 +224,266 @@ function mulberry32(seed: number) {
   };
 }
 
-/** Exact Frenet-Serret / Bishop sampling along a sculpted (p, q) torus knot curve. */
-function evalTorusKnot(u: number, p: number, q: number, majorR: number, minorR: number, zScale: number) {
-  const cu = Math.cos(u * q);
-  const su = Math.sin(u * q);
-  const cp = Math.cos(u * p);
-  const sp = Math.sin(u * p);
-  const r = majorR + minorR * cu;
-  return new THREE.Vector3(r * cp, r * sp, minorR * su * zScale);
+function hashCell(ix: number, iy: number, iz: number) {
+  return `${ix}|${iy}|${iz}`;
 }
 
-function buildZekCapTorusKnotBuffers() {
-  const positions = new Float32Array(TOTAL_DOTS * 3);
-  const normals = new Float32Array(TOTAL_DOTS * 3);
-  const rands = new Float32Array(TOTAL_DOTS);
-  const parts = new Float32Array(TOTAL_DOTS);
-  const shades = new Float32Array(TOTAL_DOTS * 2);
+function computeHashGridShading(
+  candPos: Float32Array,
+  pts: Float32Array,
+  norms: Float32Array,
+  radius = 0.048
+) {
+  const halfCand = Math.floor(candPos.length / 6);
+  const grid = new Map<string, number[]>();
+  const invR = 1 / radius;
 
-  const rng = mulberry32(0x5a454b43);
-  let ptr = 0;
-
-  const pushDot = (
-    x: number,
-    y: number,
-    z: number,
-    nx: number,
-    ny: number,
-    nz: number,
-    part: number,
-    ridge: number,
-    param: number
-  ) => {
-    if (ptr >= TOTAL_DOTS) return;
-    const invN = 1 / (Math.hypot(nx, ny, nz) || 1);
-    const i3 = ptr * 3;
-    const i2 = ptr * 2;
-    positions[i3] = x;
-    positions[i3 + 1] = y;
-    positions[i3 + 2] = z;
-    normals[i3] = nx * invN;
-    normals[i3 + 1] = ny * invN;
-    normals[i3 + 2] = nz * invN;
-    rands[ptr] = ptr / TOTAL_DOTS;
-    parts[ptr] = part;
-    shades[i2] = Math.max(-1, Math.min(1, ridge));
-    shades[i2 + 1] = ((param % 1) + 1) % 1;
-    ptr++;
-  };
-
-  const centerOffsetY = -0.10;
-  const centerVec = new THREE.Vector3();
-  const nextVec = new THREE.Vector3();
-  const prevVec = new THREE.Vector3();
-  const tangent = new THREE.Vector3();
-  const normal = new THREE.Vector3();
-  const binormal = new THREE.Vector3();
-
-  // Helper to populate a sculpted fluted torus knot strand
-  const emitKnot = (
-    count: number,
-    p: number,
-    q: number,
-    majorR: number,
-    minorR: number,
-    zScale: number,
-    tubeR: number,
-    fluteCount: number,
-    partId: number,
-    tiltEuler: THREE.Euler
-  ) => {
-    const tiltMat = new THREE.Matrix4().makeRotationFromEuler(tiltEuler);
-    const pt = new THREE.Vector3();
-    const nm = new THREE.Vector3();
-    const eps = 0.002;
-
-    for (let i = 0; i < count; i++) {
-      const param = i / count + (rng() - 0.5) * (1 / count);
-      const u = param * Math.PI * 2;
-      // Bias slightly onto 8 crisp longitudinal strands so highlights & shadow depth read clearly
-      const vBase = rng() < 0.35
-        ? ((Math.floor(rng() * fluteCount) / fluteCount) * Math.PI * 2 + (rng() - 0.5) * 0.06)
-        : rng() * Math.PI * 2;
-
-      centerVec.copy(evalTorusKnot(u, p, q, majorR, minorR, zScale));
-      nextVec.copy(evalTorusKnot(u + eps, p, q, majorR, minorR, zScale));
-      prevVec.copy(evalTorusKnot(u - eps, p, q, majorR, minorR, zScale));
-
-      tangent.subVectors(nextVec, prevVec).normalize();
-      normal.copy(centerVec).normalize();
-      binormal.crossVectors(tangent, normal).normalize();
-      normal.crossVectors(binormal, tangent).normalize();
-
-      const flute = Math.cos(vBase * fluteCount);
-      const localR = tubeR * (1 + flute * 0.085);
-      const cv = Math.cos(vBase);
-      const sv = Math.sin(vBase);
-
-      nm.set(
-        normal.x * cv + binormal.x * sv,
-        normal.y * cv + binormal.y * sv,
-        normal.z * cv + binormal.z * sv
-      ).normalize();
-
-      pt.copy(centerVec).addScaledVector(nm, localR);
-      pt.applyMatrix4(tiltMat);
-      nm.applyMatrix4(tiltMat).normalize();
-
-      pushDot(
-        pt.x,
-        pt.y + centerOffsetY,
-        pt.z,
-        nm.x,
-        nm.y,
-        nm.z,
-        partId,
-        flute * 0.85,
-        param
-      );
-    }
-  };
-
-  // Part 1 (44,000 dots): Sculpted fluted (2, 3) BN254 Pairing Trefoil Braid
-  emitKnot(
-    44_000,
-    2,
-    3,
-    0.58,
-    0.25,
-    1.35,
-    0.155,
-    8,
-    1,
-    new THREE.Euler(0.38, 0.22, 0.12)
-  );
-
-  // Part 2 (10,000 dots): Inner counter-braided Merkle filament running through the knot axis
-  emitKnot(
-    10_000,
-    3,
-    5,
-    0.42,
-    0.15,
-    1.15,
-    0.048,
-    6,
-    2,
-    new THREE.Euler(-0.32, 0.45, -0.18)
-  );
-
-  // Part 3 (remaining 12,000 dots): 2 Armillary Calibration Rings + 11 Public Signal Tick Anchors + Dual Market Nodes
-  const ringConfigs = [
-    { radius: 1.08, tube: 0.012, rot: new THREE.Euler(1.12, 0.34, 0.15), dots: 5_000 },
-    { radius: 1.24, tube: 0.010, rot: new THREE.Euler(-0.78, 0.52, -0.25), dots: 4_800 },
-  ];
-
-  const ptR = new THREE.Vector3();
-  const nmR = new THREE.Vector3();
-
-  for (const cfg of ringConfigs) {
-    const mat = new THREE.Matrix4().makeRotationFromEuler(cfg.rot);
-    for (let i = 0; i < cfg.dots; i++) {
-      const isTick = i < Math.floor(cfg.dots * 0.18);
-      let param: number;
-      let r: number;
-      if (isTick) {
-        // 36 precision graduation tick marks around the calibration ring
-        const tickIdx = Math.floor(rng() * 36);
-        param = tickIdx / 36 + (rng() - 0.5) * 0.0015;
-        r = cfg.radius + (rng() - 0.5) * 0.055;
-      } else {
-        param = rng();
-        r = cfg.radius + (rng() - 0.5) * cfg.tube * 2;
-      }
-      const ang = param * Math.PI * 2;
-      const zJit = (rng() - 0.5) * cfg.tube;
-      ptR.set(Math.cos(ang) * r, Math.sin(ang) * r, zJit).applyMatrix4(mat);
-      nmR.set(Math.cos(ang), Math.sin(ang), 0.35).normalize().applyMatrix4(mat);
-      pushDot(ptR.x, ptR.y + centerOffsetY, ptR.z, nmR.x, nmR.y, nmR.z, 3, isTick ? 0.9 : 0.3, param);
-    }
-  }
-
-  // Twin Octahedral Market A & Market B Node Satellites + 11 Public-Signal Anchors
-  const octGeo = new THREE.OctahedronGeometry(0.115, 0);
-  const octPos = octGeo.getAttribute("position");
-  const octTris = Math.floor(octPos.count / 3);
-  const vA = new THREE.Vector3();
-  const vB = new THREE.Vector3();
-  const vC = new THREE.Vector3();
-  const e1 = new THREE.Vector3();
-  const e2 = new THREE.Vector3();
-  const triN = new THREE.Vector3();
-
-  const remaining = TOTAL_DOTS - ptr;
-  const matA = new THREE.Matrix4().makeRotationFromEuler(ringConfigs[1].rot);
-
-  for (let i = 0; i < remaining; i++) {
-    const side = i % 2 === 0 ? -1 : 1;
-    const ti = Math.floor(rng() * octTris) * 3;
-    vA.fromBufferAttribute(octPos, ti);
-    vB.fromBufferAttribute(octPos, ti + 1);
-    vC.fromBufferAttribute(octPos, ti + 2);
-
-    let u = rng();
-    let v = rng();
-    if (u + v > 1) {
-      u = 1 - u;
-      v = 1 - v;
-    }
-    const w = 1 - u - v;
-    const isEdge = Math.min(u, v, w) < 0.06;
-
-    const anchorAng = side === -1 ? Math.PI * 1.15 : Math.PI * 0.15;
-    const anchor = new THREE.Vector3(
-      Math.cos(anchorAng) * ringConfigs[1].radius,
-      Math.sin(anchorAng) * ringConfigs[1].radius,
-      0
-    ).applyMatrix4(matA);
-
-    const lx = vA.x * u + vB.x * v + vC.x * w;
-    const ly = vA.y * u + vB.y * v + vC.y * w;
-    const lz = vA.z * u + vB.z * v + vC.z * w;
-
-    e1.subVectors(vB, vA);
-    e2.subVectors(vC, vA);
-    triN.crossVectors(e1, e2).normalize();
-
-    pushDot(
-      anchor.x + lx,
-      anchor.y + ly + centerOffsetY,
-      anchor.z + lz,
-      triN.x,
-      triN.y,
-      triN.z,
-      2,
-      isEdge ? 0.95 : 0.15,
-      side === -1 ? 0.25 : 0.75
+  for (let i = 0; i < halfCand; i++) {
+    const key = hashCell(
+      Math.floor(candPos[i * 3] * invR),
+      Math.floor(candPos[i * 3 + 1] * invR),
+      Math.floor(candPos[i * 3 + 2] * invR)
     );
+    let bucket = grid.get(key);
+    if (!bucket) {
+      bucket = [];
+      grid.set(key, bucket);
+    }
+    bucket.push(i);
   }
-  octGeo.dispose();
 
-  return { positions, normals, rands, parts, shades };
+  const nDots = pts.length / 3;
+  const rawRidge = new Float32Array(nDots);
+  const counts = new Float32Array(nDots);
+  const r2Max = radius * radius;
+
+  for (let i = 0; i < nDots; i++) {
+    const px = pts[i * 3];
+    const py = pts[i * 3 + 1];
+    const pz = pts[i * 3 + 2];
+    const nx = norms[i * 3];
+    const ny = norms[i * 3 + 1];
+    const nz = norms[i * 3 + 2];
+
+    const gx = Math.floor(px * invR);
+    const gy = Math.floor(py * invR);
+    const gz = Math.floor(pz * invR);
+
+    let sumDx = 0;
+    let sumDy = 0;
+    let sumDz = 0;
+    let cnt = 0;
+
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const bucket = grid.get(hashCell(gx + ox, gy + oy, gz + oz));
+          if (!bucket) continue;
+          for (let j = 0; j < bucket.length; j++) {
+            const idx = bucket[j];
+            const dx = candPos[idx * 3] - px;
+            const dy = candPos[idx * 3 + 1] - py;
+            const dz = candPos[idx * 3 + 2] - pz;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > 1e-10 && d2 < r2Max) {
+              sumDx += dx;
+              sumDy += dy;
+              sumDz += dz;
+              cnt++;
+            }
+          }
+        }
+      }
+    }
+
+    counts[i] = cnt;
+    if (cnt > 2) {
+      rawRidge[i] = -((sumDx * nx + sumDy * ny + sumDz * nz) / cnt) / radius;
+    }
+  }
+
+  const absSorted = Float32Array.from(rawRidge, (v) => Math.abs(v)).sort();
+  const p90 = Math.max(absSorted[Math.floor(absSorted.length * 0.9)] || 0.05, 0.02);
+  const cntSorted = Float32Array.from(counts).sort();
+  const medCnt = Math.max(cntSorted[Math.floor(cntSorted.length * 0.5)] || 8, 2);
+
+  const shade = new Float32Array(nDots * 2);
+  for (let i = 0; i < nDots; i++) {
+    shade[i * 2] = Math.max(-1, Math.min(1, rawRidge[i] / p90));
+    shade[i * 2 + 1] = Math.max(0, Math.min(1, 1 - counts[i] / (0.55 * medCnt)));
+  }
+  return shade;
+}
+
+function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
+  gltfScene.updateMatrixWorld(true);
+  const entries: { geom: THREE.BufferGeometry; part: number }[] = [];
+
+  gltfScene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh && mesh.geometry) {
+      let g = mesh.geometry.clone();
+      g.applyMatrix4(mesh.matrixWorld);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (g.index) g = g.toNonIndexed();
+      for (const attr of Object.keys(g.attributes)) {
+        if (attr !== "position" && attr !== "normal") g.deleteAttribute(attr);
+      }
+      const part = mesh.name === "WitnessCore" ? 4.0 : 1.0;
+      entries.push({ geom: g, part });
+    }
+  });
+
+  const mergedTemp = mergeGeometries(
+    entries.map((e) => e.geom),
+    false
+  );
+  mergedTemp.computeBoundingBox();
+  const box = mergedTemp.boundingBox!;
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const normScale = 2.75 / maxDim;
+
+  const tOrigin = new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z);
+  const sMat = new THREE.Matrix4().makeScale(normScale, normScale, normScale);
+  const poiseMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.12, -0.32, 0.0));
+  const shiftMat = new THREE.Matrix4().makeTranslation(0, PIVOT_Y, 0);
+  const fullMat = new THREE.Matrix4()
+    .multiplyMatrices(shiftMat, poiseMat)
+    .multiply(sMat)
+    .multiply(tOrigin);
+
+  for (const e of entries) {
+    e.geom.applyMatrix4(fullMat);
+  }
+  mergedTemp.dispose();
+
+  const occMerged = mergeGeometries(
+    entries.map((e) => e.geom),
+    false
+  );
+  // Translate occMerged around (0, 0, 0) so setting occMesh.position.set(0, PIVOT_Y, 0) mirrors shader pivot!
+  occMerged.translate(0, -PIVOT_Y, 0);
+
+  // Oversample 5x (330,000 candidates) via triangle-area-weighted MeshSurfaceSampler
+  const areas = entries.map((e) => {
+    const pos = e.geom.attributes.position;
+    let area = 0;
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const ab = new THREE.Vector3();
+    const ac = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 3) {
+      a.fromBufferAttribute(pos, i);
+      b.fromBufferAttribute(pos, i + 1);
+      c.fromBufferAttribute(pos, i + 2);
+      ab.subVectors(b, a);
+      ac.subVectors(c, a);
+      area += ab.cross(ac).length() * 0.5;
+    }
+    return area * (e.part > 3.5 ? 2.5 : 1.0);
+  });
+  const totalArea = areas.reduce((acc, v) => acc + v, 0) || 1;
+
+  const nCand = TOTAL_DOTS * 5;
+  const candPos = new Float32Array(nCand * 3);
+  const candNorm = new Float32Array(nCand * 3);
+  const candPart = new Float32Array(nCand);
+  const pTmp = new THREE.Vector3();
+  const nTmp = new THREE.Vector3();
+  let writeIdx = 0;
+
+  for (let mIdx = 0; mIdx < entries.length; mIdx++) {
+    const quota =
+      mIdx === entries.length - 1
+        ? nCand - writeIdx
+        : Math.round((areas[mIdx] / totalArea) * nCand);
+    if (quota <= 0) continue;
+    const sampler = new MeshSurfaceSampler(new THREE.Mesh(entries[mIdx].geom)).build();
+    for (let i = 0; i < quota && writeIdx < nCand; i++) {
+      sampler.sample(pTmp, nTmp);
+      nTmp.normalize();
+      candPos[writeIdx * 3] = pTmp.x;
+      candPos[writeIdx * 3 + 1] = pTmp.y;
+      candPos[writeIdx * 3 + 2] = pTmp.z;
+      candNorm[writeIdx * 3] = nTmp.x;
+      candNorm[writeIdx * 3 + 1] = nTmp.y;
+      candNorm[writeIdx * 3 + 2] = nTmp.z;
+      candPart[writeIdx] = entries[mIdx].part;
+      writeIdx++;
+    }
+    entries[mIdx].geom.dispose();
+  }
+
+  // 3D Voxel Grid uniformization (cell = 0.028 model units, 1.7x headroom)
+  const cell = 0.028;
+  const invCell = 1 / cell;
+  const voxels = new Map<string, number[]>();
+  for (let i = 0; i < nCand; i++) {
+    const key = hashCell(
+      Math.floor(candPos[i * 3] * invCell),
+      Math.floor(candPos[i * 3 + 1] * invCell),
+      Math.floor(candPos[i * 3 + 2] * invCell)
+    );
+    let bucket = voxels.get(key);
+    if (!bucket) {
+      bucket = [];
+      voxels.set(key, bucket);
+    }
+    bucket.push(i);
+  }
+
+  const bucketCounts = Array.from(voxels.values(), (b) => b.length);
+  let cap = 1;
+  const goal = TOTAL_DOTS * 1.7;
+  for (let tryCap = 1; tryCap < 300; tryCap++) {
+    let sum = 0;
+    for (let i = 0; i < bucketCounts.length; i++) {
+      sum += Math.min(bucketCounts[i], tryCap);
+    }
+    cap = tryCap;
+    if (sum >= goal) break;
+  }
+
+  const pool: number[] = [];
+  for (const bucket of voxels.values()) {
+    const lim = Math.min(bucket.length, cap);
+    for (let i = 0; i < lim; i++) pool.push(bucket[i]);
+  }
+
+  const rng = mulberry32(0x5a454b4d);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+
+  const finalCount = Math.min(pool.length, TOTAL_DOTS);
+  const positions = new Float32Array(finalCount * 3);
+  const normals = new Float32Array(finalCount * 3);
+  const parts = new Float32Array(finalCount);
+  const rands = new Float32Array(finalCount);
+
+  for (let i = 0; i < finalCount; i++) {
+    const idx = pool[i];
+    positions[i * 3] = candPos[idx * 3];
+    positions[i * 3 + 1] = candPos[idx * 3 + 1];
+    positions[i * 3 + 2] = candPos[idx * 3 + 2];
+    normals[i * 3] = candNorm[idx * 3];
+    normals[i * 3 + 1] = candNorm[idx * 3 + 1];
+    normals[i * 3 + 2] = candNorm[idx * 3 + 2];
+    parts[i] = candPart[idx];
+    rands[i] = i / finalCount;
+  }
+
+  const shades = computeHashGridShading(candPos, positions, normals, 0.048);
+
+  return { positions, normals, parts, rands, shades, occGeometry: occMerged };
 }
 
 export interface HeroMetricsProps {
@@ -493,6 +499,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready">("loading");
   const [progress, setProgress] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
   useEffect(() => {
@@ -528,50 +535,29 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    const target = new THREE.Vector3(0, -0.10, 0);
-
-    const sculptData = buildZekCapTorusKnotBuffers();
-    const sculptGeo = new THREE.BufferGeometry();
-    sculptGeo.setAttribute("position", new THREE.BufferAttribute(sculptData.positions, 3));
-    sculptGeo.setAttribute("aNormal", new THREE.BufferAttribute(sculptData.normals, 3));
-    sculptGeo.setAttribute("aRand", new THREE.BufferAttribute(sculptData.rands, 1));
-    sculptGeo.setAttribute("aPart", new THREE.BufferAttribute(sculptData.parts, 1));
-    sculptGeo.setAttribute("aShade", new THREE.BufferAttribute(sculptData.shades, 2));
+    const target = new THREE.Vector3(0, PIVOT_Y, 0);
 
     const sculptUniforms = {
       uTime: { value: 0 },
       uAssemble: { value: reducedMotion ? 1 : 0 },
-      uSize: { value: 24 * dpr },
+      uSize: { value: 26 * dpr },
       uGlint: { value: -9 },
       uShine: { value: 99 },
-      uHead: { value: new THREE.Vector2(0, 0) },
-      uLight: { value: new THREE.Vector3(-1.4, 1.2, 1.8) },
-      uRingCenter: { value: new THREE.Vector2(0, -0.10) },
+      uRotMat: { value: new THREE.Matrix3() },
+      uLight: { value: new THREE.Vector3(-1.1, 1.35, 2.5) },
+      uRingCenter: { value: new THREE.Vector2(0, PIVOT_Y) },
       uRingRadius: { value: 0.4 },
       uInk: { value: new THREE.Color("#c9d4b8") },
       uBlue: { value: new THREE.Color("#7fa8a3") },
       uCream: { value: new THREE.Color("#f0e5c8") },
-      uViolet: { value: new THREE.Color("#a78bfa") },
+      uViolet: { value: new THREE.Color("#9c64ff") },
     };
 
-    const sculptMat = new THREE.ShaderMaterial({
-      vertexShader: SCULPT_VERTEX_SHADER,
-      fragmentShader: SCULPT_FRAGMENT_SHADER,
-      uniforms: sculptUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const sculptPoints = new THREE.Points(sculptGeo, sculptMat);
-    sculptPoints.frustumCulled = false;
-    scene.add(sculptPoints);
-
-    // Cursor light halo
     const lightGeo = new THREE.BufferGeometry();
-    const lightPos = new Float32Array([-1.4, 1.2, 2.6]);
+    const lightPos = new Float32Array([-1.1, 1.35, 2.5]);
     lightGeo.setAttribute("position", new THREE.BufferAttribute(lightPos, 3));
     const lightUniforms = {
-      uSize: { value: 220 * dpr },
+      uSize: { value: 210 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
       uCream: { value: new THREE.Color("#f0e5c8") },
     };
@@ -585,6 +571,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     });
     const lightSprite = new THREE.Points(lightGeo, lightMat);
     lightSprite.frustumCulled = false;
+    lightSprite.renderOrder = 3;
     scene.add(lightSprite);
 
     // Ambient upward dust
@@ -602,7 +589,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     dustGeo.setAttribute("aRand", new THREE.BufferAttribute(dustRand, 1));
     const dustUniforms = {
       uTime: { value: 0 },
-      uSize: { value: 20 * dpr },
+      uSize: { value: 19 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
       uInk: { value: new THREE.Color("#c9d4b8") },
     };
@@ -616,6 +603,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     });
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     dustPoints.frustumCulled = false;
+    dustPoints.renderOrder = 0;
     scene.add(dustPoints);
 
     const updateSize = () => {
@@ -625,7 +613,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       const tanHalf = Math.tan((15 * Math.PI) / 180);
       const dist = Math.max(2.35 / tanHalf, 1.9 / (tanHalf * aspect));
       camera.aspect = aspect;
-      camera.position.set(0, -0.10, dist);
+      camera.position.set(0, PIVOT_Y, dist);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -642,10 +630,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     let lastPointerTime = 0;
     const ndc = new THREE.Vector2();
     const raycaster = new THREE.Raycaster();
-    const lightPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.6);
+    const lightPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.5);
     const rayHit = new THREE.Vector3();
-    const targetLight = new THREE.Vector3(-1.4, 1.2, 2.6);
-    const currentLight = new THREE.Vector3(-1.4, 1.2, 2.6);
+    const targetLight = new THREE.Vector3(-1.1, 1.35, 2.5);
+    const currentLight = new THREE.Vector3(-1.1, 1.35, 2.5);
     const targetHead = new THREE.Vector2(0, 0);
     const currentHead = new THREE.Vector2(0, 0);
 
@@ -658,7 +646,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       if (raycaster.ray.intersectPlane(lightPlane, rayHit)) {
         targetLight.copy(rayHit);
       }
-      targetHead.set(0.5 * ndc.x, 0.22 * ndc.y);
+      targetHead.set(0.45 * ndc.x, 0.18 * ndc.y);
       hasPointer = true;
       lastPointerTime = performance.now();
     };
@@ -670,12 +658,20 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     window.addEventListener("pointerdown", onPointerMove, { passive: true });
     window.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
+    let sculptGeo: THREE.BufferGeometry | null = null;
+    let sculptMat: THREE.ShaderMaterial | null = null;
+    let sculptPoints: THREE.Points | null = null;
+    let occGeo: THREE.BufferGeometry | null = null;
+    let occMat: THREE.MeshBasicMaterial | null = null;
+    let occMesh: THREE.Mesh | null = null;
+
     let rafId = 0;
     let disposed = false;
     let simStartMs = 0;
     let prevMs = 0;
-    let glintCycleStart = 4.0;
+    let glintCycleStart = 4.2;
     let phaseFlipped = reducedMotion;
+    const abortCtrl = new AbortController();
 
     const renderLoop = (nowMs: number) => {
       if (disposed) return;
@@ -692,7 +688,11 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         sculptUniforms.uAssemble.value = 1;
         sculptUniforms.uShine.value = 99;
         sculptUniforms.uGlint.value = -9;
-        sculptUniforms.uHead.value.set(0, 0);
+        sculptUniforms.uRotMat.value.identity();
+        if (occMesh) {
+          occMesh.visible = true;
+          occMesh.rotation.set(0, 0, 0, "YXZ");
+        }
         renderer.render(scene, camera);
         return;
       }
@@ -700,7 +700,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       sculptUniforms.uTime.value = t;
       dustUniforms.uTime.value = t;
 
-      const assemble = Math.min(1, t / 2.6);
+      const assemble = Math.min(1, t / 2.4);
       sculptUniforms.uAssemble.value = assemble;
 
       if (!phaseFlipped && assemble > 0.55) {
@@ -713,29 +713,29 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       const dEase = 1 - Math.exp(-dt * 0.8);
       dustUniforms.uOn.value += (1 - dustUniforms.uOn.value) * dEase;
 
-      // Single diagonal highlight band t = 2.34 -> 4.54
-      if (t >= 2.34 && t <= 4.54) {
-        const s = (t - 2.34) / 2.2;
-        sculptUniforms.uShine.value = 2.6 - (1 - (1 - s) * (1 - s)) * 6.8;
+      // Single diagonal highlight wave t = 2.2 .. 4.3
+      if (t >= 2.2 && t <= 4.3) {
+        const s = (t - 2.2) / 2.1;
+        sculptUniforms.uShine.value = 2.5 - (1 - (1 - s) * (1 - s)) * 6.5;
       } else {
         sculptUniforms.uShine.value = 99;
       }
 
-      // Continuous cyclic proof pulse traveling around parametric curve (0..1) over 1.3s every 4.0s
+      // Periodic quiet glint sweeping across Witness gap & monolith edges
       if (t >= glintCycleStart) {
-        const gs = (t - glintCycleStart) / 1.3;
+        const gs = (t - glintCycleStart) / 1.1;
         if (gs <= 1) {
-          sculptUniforms.uGlint.value = gs;
+          sculptUniforms.uGlint.value = -0.8 + gs * 1.6;
         } else {
           sculptUniforms.uGlint.value = -9;
-          glintCycleStart += 4.0;
+          glintCycleStart += 4.2;
         }
       }
 
       const pointerStale = !hasPointer || nowMs - lastPointerTime > 2500;
       if (pointerStale) {
-        targetLight.set(1.8 * Math.sin(0.45 * t), 0.4 + 0.75 * Math.cos(0.33 * t), 2.6);
-        targetHead.set(0.32 * Math.sin(0.45 * t), 0.14 * Math.cos(0.33 * t));
+        targetLight.set(1.65 * Math.sin(0.42 * t), 0.35 + 0.72 * Math.cos(0.31 * t), 2.5);
+        targetHead.set(0.28 * Math.sin(0.42 * t), 0.12 * Math.cos(0.31 * t));
         const idleL = 1 - Math.exp(-dt * 1.5);
         currentLight.lerp(targetLight, idleL);
         currentHead.lerp(targetHead, idleL);
@@ -744,8 +744,21 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         currentHead.lerp(targetHead, 1 - Math.exp(-dt * 3));
       }
 
+      const rotY = currentHead.x * 0.48 + t * 0.09;
+      const rotX = -currentHead.y * 0.34;
       sculptUniforms.uLight.value.copy(currentLight);
-      sculptUniforms.uHead.value.set(currentHead.x, -currentHead.y);
+
+      // Extract exact 3x3 rotation matrix from occMesh so points & Z-occluder match down to the bit!
+      if (occMesh) {
+        occMesh.visible = assemble >= 0.96;
+        occMesh.rotation.set(rotX, rotY, 0, "YXZ");
+        occMesh.updateMatrix();
+        sculptUniforms.uRotMat.value.setFromMatrix4(occMesh.matrix);
+      } else {
+        const tmpMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rotX, rotY, 0, "YXZ"));
+        sculptUniforms.uRotMat.value.setFromMatrix4(tmpMat);
+      }
+
       lightPos[0] = currentLight.x;
       lightPos[1] = currentLight.y;
       lightPos[2] = currentLight.z;
@@ -755,38 +768,119 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       rafId = requestAnimationFrame(renderLoop);
     };
 
-    if (reducedMotion) {
-      setProgress(1);
-      setPhase("ready");
-      rafId = requestAnimationFrame(renderLoop);
-    } else {
-      const steps = [0.24, 0.56, 0.86, 1.0];
-      let idx = 0;
-      const tickLoader = () => {
+    // Stream M1 GLB with true byte download progress driving the 96-circle loader ring
+    (async () => {
+      try {
+        renderer.render(scene, camera);
+        const res = await fetch(MODEL_URL, { signal: abortCtrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const contentLen = Number(res.headers.get("content-length") || "0");
+        let arrayBuf: ArrayBuffer;
+
+        if (res.body) {
+          const reader = res.body.getReader();
+          const chunks: Uint8Array[] = [];
+          let received = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (disposed) return;
+            chunks.push(value);
+            received += value.byteLength;
+            const pct = contentLen > 0 ? Math.min(0.95, received / contentLen) : Math.min(0.95, received / 10_000);
+            setProgress(pct);
+          }
+          const combined = new Uint8Array(received);
+          let off = 0;
+          for (const ch of chunks) {
+            combined.set(ch, off);
+            off += ch.byteLength;
+          }
+          arrayBuf = combined.buffer;
+        } else {
+          arrayBuf = await res.arrayBuffer();
+        }
         if (disposed) return;
-        const p = steps[idx++];
-        setProgress(p);
-        if (idx < steps.length) {
-          window.setTimeout(tickLoader, 75);
+
+        const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) => {
+          new GLTFLoader().parse(arrayBuf, "", resolve, reject);
+        });
+        if (disposed) return;
+
+        const built = buildMonolithBuffersFromGLTF(gltf.scene);
+        if (disposed) {
+          built.occGeometry.dispose();
+          return;
+        }
+
+        // Pass 1: Invisible Z-buffer occluder eliminating back-face X-ray dot bleed
+        occGeo = built.occGeometry;
+        occMat = new THREE.MeshBasicMaterial({
+          colorWrite: false,
+          depthWrite: true,
+          side: THREE.FrontSide,
+          polygonOffset: true,
+          polygonOffsetFactor: 2.0,
+          polygonOffsetUnits: 2.0,
+        });
+        occMesh = new THREE.Mesh(occGeo, occMat);
+        occMesh.position.set(0, PIVOT_Y, 0);
+        occMesh.rotation.order = "YXZ";
+        occMesh.visible = reducedMotion;
+        occMesh.renderOrder = 1;
+        scene.add(occMesh);
+
+        // Pass 2: 66,000 soft Gaussian monolith dots
+        sculptGeo = new THREE.BufferGeometry();
+        sculptGeo.setAttribute("position", new THREE.BufferAttribute(built.positions, 3));
+        sculptGeo.setAttribute("aNormal", new THREE.BufferAttribute(built.normals, 3));
+        sculptGeo.setAttribute("aRand", new THREE.BufferAttribute(built.rands, 1));
+        sculptGeo.setAttribute("aPart", new THREE.BufferAttribute(built.parts, 1));
+        sculptGeo.setAttribute("aShade", new THREE.BufferAttribute(built.shades, 2));
+
+        sculptMat = new THREE.ShaderMaterial({
+          vertexShader: SCULPT_VERTEX_SHADER,
+          fragmentShader: SCULPT_FRAGMENT_SHADER,
+          uniforms: sculptUniforms,
+          transparent: true,
+          depthWrite: false,
+          depthTest: true,
+          blending: THREE.AdditiveBlending,
+        });
+        sculptPoints = new THREE.Points(sculptGeo, sculptMat);
+        sculptPoints.frustumCulled = false;
+        sculptPoints.renderOrder = 2;
+        scene.add(sculptPoints);
+
+        setProgress(1);
+        if (reducedMotion) {
+          setPhase("ready");
+          rafId = requestAnimationFrame(renderLoop);
         } else {
           window.setTimeout(() => {
             if (!disposed) rafId = requestAnimationFrame(renderLoop);
-          }, 260);
+          }, 300);
         }
-      };
-      renderer.render(scene, camera);
-      tickLoader();
-    }
+      } catch (err) {
+        if (!disposed && !(err instanceof DOMException && err.name === "AbortError")) {
+          setLoadFailed(true);
+        }
+      }
+    })();
 
     return () => {
       disposed = true;
+      abortCtrl.abort();
       cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerMove);
       window.removeEventListener("pointerleave", onPointerLeave);
-      sculptGeo.dispose();
-      sculptMat.dispose();
+      if (sculptGeo) sculptGeo.dispose();
+      if (sculptMat) sculptMat.dispose();
+      if (occGeo) occGeo.dispose();
+      if (occMat) occMat.dispose();
       lightGeo.dispose();
       lightMat.dispose();
       dustGeo.dispose();
@@ -820,14 +914,14 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         }`}
       />
 
-      {/* Side contrast protection keeping center 3D BN254 knot unobscured */}
+      {/* Perimeter contrast protection keeping center M1 proof monolith crisp */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#090a0c] via-transparent to-[#090a0c]/55"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#090a0c] via-transparent to-[#090a0c]/50"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#090a0c]/92 via-[#090a0c]/15 to-[#090a0c]/88"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#090a0c]/90 via-transparent to-[#090a0c]/86"
       />
 
       {/* 96-Dot Ring Loader */}
@@ -858,11 +952,11 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
               />
             ))}
           </svg>
-          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] font-mono text-[34px] tracking-[0.02em] tabular-nums text-[#f0e5c8]">
-            {roundedPct}
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] font-mono text-[34px] tracking-[0.02em] tabular-nums text-[#f0e5c8] whitespace-nowrap">
+            {loadFailed ? "Error" : roundedPct}
           </span>
           <span className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[26px] font-mono text-[11px] uppercase tracking-[0.12em] text-[#f0e5c8]/50 whitespace-nowrap">
-            66,000 dots
+            {loadFailed ? "Refresh to retry" : "66,000 dots"}
           </span>
         </div>
       </div>
@@ -899,7 +993,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       {/* Perimeter Editorial Copy */}
       <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-8 flex-1 flex flex-col justify-between lg:flex-row lg:items-center gap-6 pointer-events-none">
         <div
-          className={`pointer-events-auto lg:max-w-[430px] space-y-4 rounded-2xl lg:rounded-none bg-[#090a0c]/55 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-auto lg:max-w-[430px] space-y-4 rounded-2xl lg:rounded-none bg-[#090a0c]/35 lg:bg-transparent backdrop-blur-[1px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
           }`}
         >
@@ -942,10 +1036,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           </div>
         </div>
 
-        <div className="h-32 lg:hidden" aria-hidden="true" />
+        <div className="h-56 sm:h-64 lg:hidden" aria-hidden="true" />
 
         <div
-          className={`pointer-events-auto lg:max-w-[290px] lg:text-right space-y-2 rounded-xl lg:rounded-none bg-[#090a0c]/60 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-auto lg:max-w-[290px] lg:text-right space-y-2 rounded-xl lg:rounded-none bg-[#090a0c]/40 lg:bg-transparent backdrop-blur-[1px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
           }`}
         >
@@ -983,7 +1077,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
           }`}
         >
-          <span>Move light across the pairing knot</span>
+          <span>Move light across the proof monolith</span>
           <span>•</span>
           <a
             href="#live-markets"
