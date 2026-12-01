@@ -43,7 +43,8 @@ export interface LocalBrowserCredential {
   };
 }
 
-const STORAGE_KEY = "zekcap_local_passport_v1";
+const LEGACY_LOCAL_STORAGE_KEY = "zekcap_local_passport_v1";
+const SESSION_STORAGE_KEY = "zekcap_session_passport_v1";
 
 export function randomFieldHex32(): string {
   const bytes = new Uint8Array(32);
@@ -63,19 +64,43 @@ export function randomNonceDecimal(): bigint {
   return val + 10_000n;
 }
 
-export function saveLocalCredential(cred: LocalBrowserCredential | null) {
+/** Ensures private passport secrets are never left behind in persistent localStorage. */
+export function purgeLegacyLocalStorageCredential() {
   if (typeof window === "undefined") return;
-  if (!cred) {
-    window.localStorage.removeItem(STORAGE_KEY);
-    return;
+  try {
+    window.localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors in restricted contexts
   }
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cred));
 }
 
-export function loadLocalCredential(): LocalBrowserCredential | null {
-  if (typeof window === "undefined") return null;
+/**
+ * Default posture keeps `subjectSecretHex` strictly in React Context RAM.
+ * Only when `persistInSession` is explicitly opted into does it mirror into volatile `sessionStorage`
+ * (cleared automatically when the browser tab closes), while purging any legacy `localStorage` entry.
+ */
+export function saveSessionCredential(
+  cred: LocalBrowserCredential | null,
+  persistInSession = false
+) {
+  if (typeof window === "undefined") return;
+  purgeLegacyLocalStorageCredential();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!cred || !persistInSession) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      return;
+    }
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(cred));
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function loadSessionCredential(): LocalBrowserCredential | null {
+  if (typeof window === "undefined") return null;
+  purgeLegacyLocalStorageCredential();
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as LocalBrowserCredential;
     if (!parsed?.subjectSecretHex || !parsed?.envelope?.merkle?.siblingsHex?.length) {

@@ -1,0 +1,48 @@
+{
+  "network": "testnet",
+  "executedAt": "2026-12-01T06:11:25.624Z",
+  "latestLedger": 6016367,
+  "existingControllerId": "CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG",
+  "existingPolicyRegistryId": "CA4VDAMFCOG7HDQXRB7M7ZFKZ7SGMIVFWUFWSVEPXJPVC24RDK76WW6V",
+  "marketCContractId": "CDNJHH4STHEP5CH3LJBD2TKVWKGEYWALQZQQ7NM2U5TB6FPCF3ADTTSL",
+  "marketCWasmHash": "d7377b6a4468c94fe6b6e2c4a8d3e8cb4a10bcb4ad7a90559d51e5313ee78e46",
+  "policyVersion": 1,
+  "policyHash": "2e1faa05125b5e29f343c795f9163a61d03f5cb0b15d138277accd3660f44318",
+  "provingTimeMs": 1658,
+  "loanId": "1",
+  "principal": "5000000000",
+  "collateral": "7000000000",
+  "interest": "73972603",
+  "marketCExposureDuringLoan": "5000000000",
+  "marketCExposureAfterRepay": "0",
+  "txs": {
+    "registerMarket": {
+      "status": "already_registered_prior_step"
+    },
+    "publishPolicy": {
+      "status": "already_published_prior_step"
+    },
+    "activatePolicy": {
+      "status": "already_activated_prior_step"
+    },
+    "lpDeposit": {
+      "status": "already_deposited_prior_step"
+    },
+    "borrow500MarketC": {
+      "txHash": "c65632d214e994fdafe56d4b446f9131a11db274e3a27a5fd3333c4072fc03c1",
+      "ledger": 6016364
+    },
+    "repay500MarketC": {
+      "txHash": "be4d5e830813580cb48373a23c70db7c32709d5277c3d4395d2f47b7d31754ec",
+      "ledger": 6016365
+    },
+    "lpWithdraw": {
+      "txHash": "71282bd5a8d3eb83b7b1b0aea98b8aad21d205764ac3abb3001ba40024c306f0",
+      "ledger": 6016366
+    },
+    "disableMarketAfterDemo": {
+      "txHash": "b1bc1240c06f94a4027a8f4d0da39ba63946a7b91970492fddddb4eb55e83d4b",
+      "ledger": 6016367
+    }
+  }
+}

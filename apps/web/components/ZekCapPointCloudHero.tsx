@@ -7,12 +7,15 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ArrowDown, ArrowRight, Lock, ShieldAlert } from "lucide-react";
+import { sha256HexSafe } from "../lib/crypto-safe";
 
 const TOTAL_DOTS = 66_000;
 const DUST_COUNT = 900;
 const RING_COUNT = 96;
 const RING_RADIUS_PX = 92;
 const MODEL_URL = "/models/m1_pure_crystal.glb";
+const MODEL_MANIFEST_URL = "/models/manifest.json";
+const ARTIFACTS_MANIFEST_URL = "/artifacts/manifest.json";
 const PIVOT_Y = -0.10;
 
 const SCULPT_VERTEX_SHADER = `
@@ -501,10 +504,23 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
   const [progress, setProgress] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [r1csCount, setR1csCount] = useState<number | null>(null);
 
   useEffect(() => {
     const container = stageRef.current;
     if (!container) return;
+
+    let disposed = false;
+    const abortCtrl = new AbortController();
+
+    fetch(ARTIFACTS_MANIFEST_URL, { signal: abortCtrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((artJson: { nonLinearConstraints?: number } | null) => {
+        if (!disposed && artJson && typeof artJson.nonLinearConstraints === "number") {
+          setR1csCount(artJson.nonLinearConstraints);
+        }
+      })
+      .catch(() => {});
 
     const reducedMotion =
       typeof window !== "undefined" &&
@@ -521,7 +537,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       setWebglFailed(true);
       setProgress(1);
       setPhase("ready");
-      return;
+      return () => {
+        disposed = true;
+        abortCtrl.abort();
+      };
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -666,12 +685,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     let occMesh: THREE.Mesh | null = null;
 
     let rafId = 0;
-    let disposed = false;
     let simStartMs = 0;
     let prevMs = 0;
     let glintCycleStart = 4.2;
     let phaseFlipped = reducedMotion;
-    const abortCtrl = new AbortController();
 
     const renderLoop = (nowMs: number) => {
       if (disposed) return;
@@ -769,14 +786,21 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     };
 
     // Stream M1 GLB with true byte download progress driving the 96-circle loader ring
+    // and verify its SHA-256 checksum against public model manifest.
     (async () => {
       try {
         renderer.render(scene, camera);
-        const res = await fetch(MODEL_URL, { signal: abortCtrl.signal });
+        const [modelManifestRes, res] = await Promise.all([
+          fetch(MODEL_MANIFEST_URL, { signal: abortCtrl.signal }),
+          fetch(MODEL_URL, { signal: abortCtrl.signal }),
+        ]);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!modelManifestRes.ok) throw new Error(`Model manifest HTTP ${modelManifestRes.status}`);
+
+        const modelManifest = (await modelManifestRes.json()) as { sha256?: string };
 
         const contentLen = Number(res.headers.get("content-length") || "0");
-        let arrayBuf: ArrayBuffer;
+        let combined: Uint8Array;
 
         if (res.body) {
           const reader = res.body.getReader();
@@ -791,17 +815,29 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             const pct = contentLen > 0 ? Math.min(0.95, received / contentLen) : Math.min(0.95, received / 10_000);
             setProgress(pct);
           }
-          const combined = new Uint8Array(received);
+          combined = new Uint8Array(received);
           let off = 0;
           for (const ch of chunks) {
             combined.set(ch, off);
             off += ch.byteLength;
           }
-          arrayBuf = combined.buffer;
         } else {
-          arrayBuf = await res.arrayBuffer();
+          combined = new Uint8Array(await res.arrayBuffer());
         }
         if (disposed) return;
+
+        if (modelManifest.sha256) {
+          const digest = await sha256HexSafe(combined);
+          if (digest !== modelManifest.sha256) {
+            throw new Error(`GLB integrity mismatch (${digest})`);
+          }
+        }
+        if (disposed) return;
+
+        const arrayBuf = combined.buffer.slice(
+          combined.byteOffset,
+          combined.byteOffset + combined.byteLength
+        ) as ArrayBuffer;
 
         const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) => {
           new GLTFLoader().parse(arrayBuf, "", resolve, reject);
@@ -986,7 +1022,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           <span className="text-zinc-600">•</span>
           <span>{metrics.contractCount} Contracts</span>
           <span className="text-zinc-600">•</span>
-          <span>9,351 R1CS</span>
+          <span>{r1csCount !== null ? `${r1csCount.toLocaleString("en-US")} R1CS` : "Groth16 R1CS"}</span>
         </div>
       </div>
 

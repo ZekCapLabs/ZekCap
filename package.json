@@ -9,10 +9,11 @@
     "wire:testnet": "ctg wire --network testnet --source zekcap-admin",
     "status:testnet": "ctg status --network testnet",
     "doctor": "ctg doctor --network testnet --source zekcap-deployer",
-    "test:js": "vitest run",
+    "test:js": "vitest run --no-file-parallelism",
     "test:rust": "cargo test",
     "verify:artifacts": "tsx scripts/verify-artifacts.ts",
-    "smoke:web": "tsx scripts/smoke-web.ts"
+    "smoke:web": "tsx scripts/smoke-web.ts",
+    "smoke:e2e": "tsx scripts/smoke-wallet-e2e.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.0",

@@ -28,7 +28,14 @@ import { createProtocolClients } from "../../lib/rpc";
 import { hexToBytes } from "../../lib/proof-codec";
 
 export default function PassportPage() {
-  const { manifest, passport, setPassport, ledgerEpoch } = useAppContext();
+  const {
+    manifest,
+    passport,
+    setPassport,
+    ledgerEpoch,
+    sessionPersistEnabled,
+    setSessionPersistEnabled,
+  } = useAppContext();
   const [creditIdHex, setCreditIdHex] = useState<string>("");
   const [onChainRootValid, setOnChainRootValid] = useState<boolean | null>(null);
   const [onChainExposure, setOnChainExposure] = useState<bigint | null>(null);
@@ -100,7 +107,9 @@ export default function PassportPage() {
       };
       setPassport(normalized);
       setStatusMsg(
-        "Credential stored strictly in browser localStorage. Private attributes never upload on-chain."
+        sessionPersistEnabled
+          ? "Credential loaded in memory and mirrored to volatile sessionStorage for this tab. Private attributes never upload on-chain."
+          : "Credential loaded strictly in browser RAM (not written to localStorage or disk). Private attributes never upload on-chain."
       );
       setImportText("");
     } catch (err: unknown) {
@@ -146,7 +155,9 @@ export default function PassportPage() {
       });
       setPassport(cred);
       setStatusMsg(
-        "Created local Ephemeral Lab passport in browser storage for ZK Proof Workbench testing."
+        sessionPersistEnabled
+          ? "Created Ephemeral Lab passport in browser memory and volatile sessionStorage."
+          : "Created Ephemeral Lab passport strictly in browser RAM (never written to localStorage)."
       );
     } catch (err: unknown) {
       setErrMsg(err instanceof Error ? err.message : String(err));
@@ -178,10 +189,27 @@ export default function PassportPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 hover:border-rose-500/40 bg-zinc-900 px-3 py-2 text-xs text-rose-300 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>Clear Local Passport</span>
+            <span>Clear Active Passport</span>
           </button>
         )}
       </div>
+
+      <label className="flex items-start gap-3 rounded-xl border border-zinc-800/90 bg-zinc-900/40 px-4 py-3 text-xs text-zinc-300 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={sessionPersistEnabled}
+          onChange={(e) => setSessionPersistEnabled(e.target.checked)}
+          className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-violet-500 focus:ring-violet-500"
+        />
+        <span>
+          <span className="font-medium text-zinc-100">
+            Volatile tab session storage (`sessionStorage`)
+          </span>
+          <span className="block text-zinc-400 mt-0.5">
+            Off by default: secrets live only in React RAM and vanish on reload. Enable to survive refreshes in this browser tab; private `subject_secret` is never saved to persistent `localStorage`.
+          </span>
+        </span>
+      </label>
 
       {statusMsg && (
         <div className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-950/30 text-xs text-emerald-200 flex items-center gap-2">

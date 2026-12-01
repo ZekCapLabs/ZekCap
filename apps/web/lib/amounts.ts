@@ -77,6 +77,23 @@ export function getEpochClockStatus(nowMs = Date.now()): {
   };
 }
 
+export function isLoanPastDue(dueAtSec: bigint | number, nowSec: number): boolean {
+  return BigInt(nowSec) >= BigInt(dueAtSec);
+}
+
+export function formatDueCountdown(dueAtSec: bigint | number, nowSec: number): string {
+  const rem = Number(BigInt(dueAtSec) - BigInt(nowSec));
+  if (rem <= 0) {
+    const overdueMin = Math.floor(Math.abs(rem) / 60);
+    return overdueMin > 0 ? `Overdue ${overdueMin}m` : "Past due";
+  }
+  const days = Math.floor(rem / 86_400);
+  if (days >= 1) return `Due in ${days}d`;
+  const hours = Math.floor(rem / 3600);
+  if (hours >= 1) return `Due in ${hours}h`;
+  return `Due in ${Math.max(1, Math.floor(rem / 60))}m`;
+}
+
 export function shortenHash(value: string, head = 8, tail = 6): string {
   if (!value || value.length <= head + tail + 3) return value;
   return `${value.slice(0, head)}...${value.slice(-tail)}`;

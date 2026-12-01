@@ -13,8 +13,9 @@ import {
 import { fetchAuthoritativeLedgerEpoch, fetchZusdBalance } from "../lib/rpc";
 import { getEpochClockStatus } from "../lib/amounts";
 import {
-  loadLocalCredential,
-  saveLocalCredential,
+  loadSessionCredential,
+  purgeLegacyLocalStorageCredential,
+  saveSessionCredential,
   type LocalBrowserCredential,
 } from "../lib/passport";
 
@@ -26,14 +27,17 @@ interface AppContextValue {
   walletError: string | null;
   zusdBalance: bigint | null;
   ledgerEpoch: bigint;
+  ledgerTimestampSec: number;
   ledgerSeq: number | null;
   secondsToUtcMidnight: number;
   nearEpochBoundary: boolean;
   passport: LocalBrowserCredential | null;
+  sessionPersistEnabled: boolean;
+  setSessionPersistEnabled: (enabled: boolean) => void;
   connectWallet: () => Promise<void>;
   disconnectWallet: () => void;
   refreshWalletState: () => Promise<void>;
-  setPassport: (cred: LocalBrowserCredential | null) => void;
+  setPassport: (cred: LocalBrowserCredential | null, persistSession?: boolean) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -46,19 +50,37 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [walletError, setWalletError] = useState<string | null>(null);
   const [zusdBalance, setZusdBalance] = useState<bigint | null>(null);
   const [ledgerSeq, setLedgerSeq] = useState<number | null>(null);
+  const [ledgerTimestampSec, setLedgerTimestampSec] = useState<number>(() =>
+    Math.floor(Date.now() / 1000)
+  );
   const [clock, setClock] = useState(() => getEpochClockStatus());
   const [passport, setPassportState] = useState<LocalBrowserCredential | null>(null);
+  const [sessionPersistEnabled, setSessionPersistEnabledState] = useState(false);
 
-  const setPassport = useCallback((cred: LocalBrowserCredential | null) => {
-    saveLocalCredential(cred);
-    setPassportState(cred);
-  }, []);
+  const setPassport = useCallback(
+    (cred: LocalBrowserCredential | null, persistSession?: boolean) => {
+      const keepSession = persistSession ?? sessionPersistEnabled;
+      saveSessionCredential(cred, keepSession);
+      setPassportState(cred);
+    },
+    [sessionPersistEnabled]
+  );
+
+  const setSessionPersistEnabled = useCallback(
+    (enabled: boolean) => {
+      setSessionPersistEnabledState(enabled);
+      saveSessionCredential(passport, enabled);
+    },
+    [passport]
+  );
 
   const refreshClockAndEpoch = useCallback(async () => {
     setClock(getEpochClockStatus());
+    setLedgerTimestampSec(Math.floor(Date.now() / 1000));
     try {
       const info = await fetchAuthoritativeLedgerEpoch();
       setLedgerSeq(info.ledgerSeq);
+      setLedgerTimestampSec(info.timestampSec);
       setClock((prev) => ({ ...prev, epoch: info.epoch }));
     } catch {
       // Fallback gracefully to local UTC clock if Horizon rate-limits
@@ -78,7 +100,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    setPassportState(loadLocalCredential());
+    purgeLegacyLocalStorageCredential();
+    const restored = loadSessionCredential();
+    if (restored) {
+      setPassportState(restored);
+      setSessionPersistEnabledState(true);
+    }
     let active = true;
     (async () => {
       try {
@@ -143,10 +170,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         walletError,
         zusdBalance,
         ledgerEpoch: clock.epoch,
+        ledgerTimestampSec,
         ledgerSeq,
         secondsToUtcMidnight: clock.secondsToUtcMidnight,
         nearEpochBoundary: clock.nearBoundary,
         passport,
+        sessionPersistEnabled,
+        setSessionPersistEnabled,
         connectWallet,
         disconnectWallet,
         refreshWalletState,

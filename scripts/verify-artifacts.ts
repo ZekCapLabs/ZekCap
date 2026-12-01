@@ -58,6 +58,40 @@ async function main() {
   }
   console.log("[verify] All ZK circuit WASM/zkey/VK artifacts match SHA-256 manifest.");
 
+  // Verify bundled 3D WebGL point-cloud model manifest, SHA-256 checksum, byte size & glTF magic
+  const modelManifestPath = resolve("apps/web/public/models/manifest.json");
+  if (!existsSync(modelManifestPath)) {
+    throw new Error(`Missing 3D hero model manifest: ${modelManifestPath}`);
+  }
+  const modelManifest = JSON.parse(readFileSync(modelManifestPath, "utf8")) as {
+    model: string;
+    path: string;
+    bytes: number;
+    sha256: string;
+  };
+  const modelGlbPath = join(resolve("apps/web/public/models"), modelManifest.path);
+  if (!existsSync(modelGlbPath)) {
+    throw new Error(`Missing bundled 3D model binary: ${modelGlbPath}`);
+  }
+  const glbBytes = readFileSync(modelGlbPath);
+  if (glbBytes.length !== modelManifest.bytes) {
+    throw new Error(
+      `Model byte size mismatch for ${modelGlbPath}: expected=${modelManifest.bytes}, actual=${glbBytes.length}`
+    );
+  }
+  const actualGlbSha = sha256File(modelGlbPath);
+  if (actualGlbSha !== modelManifest.sha256) {
+    throw new Error(
+      `Model SHA-256 mismatch for ${modelGlbPath}: expected=${modelManifest.sha256}, actual=${actualGlbSha}`
+    );
+  }
+  if (!glbBytes.subarray(0, 4).equals(Buffer.from("glTF", "ascii"))) {
+    throw new Error(`Invalid binary glTF magic bytes in ${modelGlbPath}`);
+  }
+  console.log(
+    `[verify] Bundled 3D model '${modelManifest.path}' (${glbBytes.length} bytes) matches SHA-256 manifest.`
+  );
+
   // Check zero hardcoded C... contract IDs in runtime scripts/ & apps/ (excluding frozen test-vector generators)
   const SKIP_HARDCODE_SCAN = new Set([
     "gen-golden-vectors.ts",

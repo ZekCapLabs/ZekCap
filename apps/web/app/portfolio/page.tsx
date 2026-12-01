@@ -12,7 +12,7 @@ import {
   type Loan,
 } from "@/lib/rpc";
 import { hexToBytes } from "@/lib/proof-codec";
-import { formatZusd, shortenHash } from "@/lib/amounts";
+import { formatDueCountdown, formatZusd, isLoanPastDue, shortenHash } from "@/lib/amounts";
 import { formatProtocolError } from "@/lib/errors";
 
 interface LoanEntry {
@@ -22,7 +22,14 @@ interface LoanEntry {
 }
 
 export default function PortfolioPage() {
-  const { manifest, wallet, passport, connectWallet, refreshWalletState } = useAppContext();
+  const {
+    manifest,
+    wallet,
+    passport,
+    ledgerTimestampSec,
+    connectWallet,
+    refreshWalletState,
+  } = useAppContext();
   const [creditIdHex, setCreditIdHex] = useState<string>("");
   const [globalExp, setGlobalExp] = useState<bigint>(0n);
   const [expA, setExpA] = useState<bigint>(0n);
@@ -105,6 +112,32 @@ export default function PortfolioPage() {
       const txHash = sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
       setStatusMsg(
         `Repaid Market ${entry.marketKey} Loan #${entry.loan.id} and released controller reservation. Tx: ${txHash}`
+      );
+      await Promise.all([refreshPortfolio(), refreshWalletState()]);
+    } catch (err: unknown) {
+      setErrMsg(formatProtocolError(err));
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleSettleDefault = async (entry: LoanEntry) => {
+    if (!manifest || !wallet) return;
+    const tag = `settle-${entry.marketKey}-${entry.loan.id}`;
+    setActionBusy(tag);
+    setErrMsg(null);
+    setStatusMsg(null);
+    try {
+      const clients = createProtocolClients(manifest, wallet.address);
+      const mClient = entry.marketKey === "A" ? clients.marketA : clients.marketB;
+      const assembled = await mClient.settle_default({
+        loan_id: entry.loan.id,
+      });
+      const sent = await submitWithRestoreCheck(assembled);
+      sent.result.unwrap();
+      const txHash = sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
+      setStatusMsg(
+        `Settled defaulted Market ${entry.marketKey} Loan #${entry.loan.id}, seized debt to LP pool, and released controller exposure. Tx: ${txHash}`
       );
       await Promise.all([refreshPortfolio(), refreshWalletState()]);
     } catch (err: unknown) {
@@ -232,6 +265,9 @@ export default function PortfolioPage() {
                       ? "Repaid"
                       : "Defaulted";
                   const tag = `${entry.marketKey}-${entry.loan.id}`;
+                  const settleTag = `settle-${tag}`;
+                  const pastDue = st === LoanStatus.Active && isLoanPastDue(entry.loan.due_at, ledgerTimestampSec);
+                  const dueText = formatDueCountdown(entry.loan.due_at, ledgerTimestampSec);
                   return (
                     <tr key={tag} className="hover:bg-zinc-900/50">
                       <td className="px-4 py-3 text-zinc-100">
@@ -246,31 +282,59 @@ export default function PortfolioPage() {
                       </td>
                       <td className="px-4 py-3">v{entry.loan.policy_version}</td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[11px] ${
-                            st === LoanStatus.Active
-                              ? "bg-violet-500/15 text-violet-300"
-                              : st === LoanStatus.Repaid
-                              ? "bg-emerald-500/15 text-emerald-300"
-                              : "bg-rose-500/15 text-rose-300"
-                          }`}
-                        >
-                          {stLabel}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[11px] ${
+                              st === LoanStatus.Active
+                                ? "bg-violet-500/15 text-violet-300"
+                                : st === LoanStatus.Repaid
+                                ? "bg-emerald-500/15 text-emerald-300"
+                                : "bg-rose-500/15 text-rose-300"
+                            }`}
+                          >
+                            {stLabel}
+                          </span>
+                          {st === LoanStatus.Active && (
+                            <span
+                              className={`px-2 py-0.5 rounded text-[11px] border ${
+                                pastDue
+                                  ? "bg-rose-500/10 text-rose-300 border-rose-500/30"
+                                  : "bg-zinc-800/80 text-zinc-400 border-zinc-700/60"
+                              }`}
+                            >
+                              {dueText}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
-                        {st === LoanStatus.Active && wallet && wallet.address === entry.loan.borrower ? (
-                          <button
-                            onClick={() => handleRepay(entry)}
-                            disabled={actionBusy === tag}
-                            className="rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-white"
-                          >
-                            {actionBusy === tag ? "Repaying..." : "Repay Full Debt"}
-                          </button>
-                        ) : st === LoanStatus.Active ? (
-                          <span className="text-zinc-500 inline-flex items-center gap-1">
-                            <ShieldAlert className="h-3 w-3" /> Borrower Signs Repay
-                          </span>
+                        {st === LoanStatus.Active ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {wallet && wallet.address === entry.loan.borrower && (
+                              <button
+                                onClick={() => handleRepay(entry)}
+                                disabled={actionBusy === tag || actionBusy === settleTag}
+                                className="rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-white"
+                              >
+                                {actionBusy === tag ? "Repaying..." : "Repay Full Debt"}
+                              </button>
+                            )}
+                            {pastDue && wallet && (
+                              <button
+                                onClick={() => handleSettleDefault(entry)}
+                                disabled={actionBusy === settleTag || actionBusy === tag}
+                                className="rounded bg-rose-600 hover:bg-rose-500 disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-white"
+                              >
+                                {actionBusy === settleTag ? "Settling..." : "Settle Default"}
+                              </button>
+                            )}
+                            {(!wallet || (!pastDue && wallet.address !== entry.loan.borrower)) && (
+                              <span className="text-zinc-500 inline-flex items-center gap-1">
+                                <ShieldAlert className="h-3 w-3" />{" "}
+                                {pastDue ? "Connect Wallet to Settle" : "Borrower Signs Repay"}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-zinc-600">Terminal</span>
                         )}

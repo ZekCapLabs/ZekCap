@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   computeDtiBps,
   formatBps,
+  formatDueCountdown,
   formatDurationDays,
   formatZusd,
   getEpochClockStatus,
+  isLoanPastDue,
   parseZusdInput,
   shortenHash,
 } from "../../apps/web/lib/amounts";
@@ -15,6 +17,9 @@ import {
   buildBrowserWitnessInput,
   createBrowserCommitmentRequest,
   createEphemeralLabCredential,
+  loadSessionCredential,
+  purgeLegacyLocalStorageCredential,
+  saveSessionCredential,
 } from "../../apps/web/lib/passport";
 import { BN254_R, encodePublicSignalsArray, hexToBytes } from "../../apps/web/lib/proof-codec";
 
@@ -132,5 +137,58 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
     const payload = new TextEncoder().encode("zekcap-http-sha256-fallback-check");
     const expected = createHash("sha256").update(payload).digest("hex");
     expect(await sha256HexSafe(payload)).toBe(expected);
+  });
+
+  it("evaluates loan due boundary and due countdown accurately", () => {
+    expect(isLoanPastDue(1_700_000_100n, 1_700_000_099)).toBe(false);
+    expect(isLoanPastDue(1_700_000_100n, 1_700_000_100)).toBe(true);
+    expect(isLoanPastDue(1_700_000_100n, 1_700_000_460)).toBe(true);
+
+    expect(formatDueCountdown(1_700_000_100n, 1_700_000_460)).toBe("Overdue 6m");
+    expect(formatDueCountdown(1_700_172_800n, 1_700_000_000)).toBe("Due in 2d");
+  });
+
+  it("never stores secrets in localStorage and mirrors into sessionStorage only on opt-in", async () => {
+    const makeStore = (initial: Record<string, string> = {}) => {
+      const data = new Map<string, string>(Object.entries(initial));
+      return {
+        getItem: (k: string) => data.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          data.set(k, v);
+        },
+        removeItem: (k: string) => {
+          data.delete(k);
+        },
+      };
+    };
+
+    const localStorage = makeStore({ zekcap_local_passport_v1: "{\"stale\":true}" });
+    const sessionStorage = makeStore();
+    vi.stubGlobal("window", { localStorage, sessionStorage });
+
+    const cred = await createEphemeralLabCredential({
+      subjectRef: "ram-only",
+      income: "10000000000",
+      monthlyDebt: "1000000000",
+      assets: "20000000000",
+      allowance: "30000000000",
+      expiryEpoch: "22000",
+    });
+
+    // RAM-only default purges stale localStorage and writes nothing to either storage
+    saveSessionCredential(cred, false);
+    expect(localStorage.getItem("zekcap_local_passport_v1")).toBeNull();
+    expect(sessionStorage.getItem("zekcap_session_passport_v1")).toBeNull();
+    expect(loadSessionCredential()).toBeNull();
+
+    // Opt-in volatile tab session mirrors only to sessionStorage and keeps localStorage empty
+    saveSessionCredential(cred, true);
+    expect(localStorage.getItem("zekcap_local_passport_v1")).toBeNull();
+    expect(sessionStorage.getItem("zekcap_session_passport_v1")).toBeTruthy();
+    expect(loadSessionCredential()?.subjectSecretHex).toBe(cred.subjectSecretHex);
+
+    purgeLegacyLocalStorageCredential();
+    saveSessionCredential(null, true);
+    expect(sessionStorage.getItem("zekcap_session_passport_v1")).toBeNull();
   });
 });

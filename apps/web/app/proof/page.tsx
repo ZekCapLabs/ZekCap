@@ -148,7 +148,7 @@ export default function ProofWorkbenchPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-sans font-semibold text-zinc-100 flex items-center gap-2">
               <FileCheck2 className="h-4 w-4 text-emerald-400" />
-              Circuit `{circuitMan.circuitName}` ({circuitMan.nonLinearConstraints.toLocaleString()} R1CS constraints, {circuitMan.nPublic} signals)
+              Circuit `{circuitMan.circuitName}` ({circuitMan.nonLinearConstraints.toLocaleString("en-US")} R1CS constraints, {circuitMan.nPublic} signals)
             </span>
             {vkMatchesOnChain && (
               <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
