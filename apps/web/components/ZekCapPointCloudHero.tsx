@@ -10,11 +10,11 @@ const DUST_COUNT = 900;
 const RING_COUNT = 96;
 const RING_RADIUS_PX = 92;
 
-const BUST_VERTEX_SHADER = `
+const SCULPT_VERTEX_SHADER = `
 attribute vec3 aNormal;
 attribute float aRand;
 attribute float aPart;
-attribute vec2 aShade;
+attribute vec2 aShade; // .x = ridge (-1..1), .y = (part >= 1.5 ? curveParam (0..1) : thin)
 
 uniform float uTime;
 uniform float uAssemble;
@@ -46,20 +46,26 @@ mat3 rotX(float a) {
 
 void main() {
   float r2 = fract(sin(aRand * 91.7) * 43758.5453);
-  float headMask = smoothstep(-1.15, -0.25, position.y);
-  mat3 m = rotY(uHead.x * (0.25 + 0.75 * headMask)) * rotX(uHead.y * headMask);
 
-  vec3 pivot = vec3(0.0, -0.55, 0.0);
+  // Outer armillary rings & core respond with slight parallax depth
+  float parallax = aPart > 2.5 ? 0.55 : 1.0;
+  float slowSpin = uTime * (aPart > 2.5 ? -0.05 : 0.08);
+  mat3 m = rotY(uHead.x * 0.58 * parallax + slowSpin) * rotX(uHead.y * 0.42 * parallax);
+
+  vec3 pivot = vec3(0.0, -0.10, 0.0);
   vec3 homePos = m * (position - pivot) + pivot;
   vec3 homeNorm = normalize(m * aNormal + vec3(0.0, 0.0, 1e-5));
 
-  vec3 breathed = homePos + homeNorm * sin(uTime * 1.4 + aRand * 60.0) * 0.006;
+  // Subtle normal harmonic breath on the braided knot
+  float breathAmp = aPart < 2.5 ? 0.006 : 0.002;
+  vec3 breathed = homePos + homeNorm * sin(uTime * 1.4 + aRand * 60.0) * breathAmp;
 
+  // Ring-to-sculpture assembly entrance
   float t = clamp((uAssemble - aRand * 0.45) / 0.55, 0.0, 1.0);
   float e = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
 
   float angle = aRand * 6.2831853 - 1.5707963;
-  float ringR = uRingRadius * (1.0 + (r2 - 0.5) * 0.06);
+  float ringR = uRingRadius * (1.0 + (r2 - 0.5) * 0.05);
   vec3 ringStart = vec3(
     uRingCenter.x + cos(angle) * ringR,
     uRingCenter.y - sin(angle) * ringR,
@@ -69,47 +75,54 @@ void main() {
   vec3 arcOffset = vec3(
     sin(aRand * 40.0 + uTime * 0.3),
     cos(aRand * 31.0),
-    0.9 + r2 * 1.4
-  ) * sin(e * 3.14159265) * 0.45;
+    0.85 + r2 * 1.25
+  ) * sin(e * 3.14159265) * 0.42;
 
   vec3 worldPos = mix(ringStart, breathed, e) + arcOffset;
 
+  // Cursor point light + sculptural top-left key + Fresnel rim
   vec3 toLight = uLight - worldPos;
   float d2 = dot(toLight, toLight);
   vec3 lDir = normalize(toLight + vec3(0.0, 0.0, 1e-5));
-  float lit = max(dot(homeNorm, lDir), 0.0) / (1.0 + d2 * 0.32);
+  float lit = max(dot(homeNorm, lDir), 0.0) / (1.0 + d2 * 0.28);
 
-  vec3 keyDir = normalize(vec3(-0.5, 0.6, 0.7));
+  vec3 keyDir = normalize(vec3(-0.55, 0.65, 0.72));
   float key = max(dot(homeNorm, keyDir), 0.0);
 
   vec3 viewNorm = normalize(normalMatrix * homeNorm + vec3(0.0, 0.0, 1e-5));
   float facing = viewNorm.z;
-  float rim = pow(clamp(1.0 - abs(facing), 0.0, 1.0), 3.0);
+  float rim = pow(clamp(1.0 - abs(facing), 0.0, 1.0), 2.6);
 
-  float b = 0.30 + key * 0.22 + lit * 1.5 + rim * 0.14;
-  b *= mix(0.55, 1.0, smoothstep(-0.3, 0.25, facing));
+  float b = 0.24 + key * 0.34 + lit * 1.65 + rim * 0.22;
+  b *= mix(0.42, 1.0, smoothstep(-0.35, 0.35, facing));
 
   float ridge = aShade.x;
-  float thin = aShade.y;
-  b *= ridge > 0.0 ? (1.0 + ridge * 0.7) : (1.0 + ridge * 0.5);
-  b += thin * (0.26 + key * 0.3);
+  b *= ridge > 0.0 ? (1.0 + ridge * 0.75) : (1.0 + ridge * 0.45);
+  b *= 0.75 + r2 * 0.45;
 
-  if (abs(aPart - 2.0) < 0.2) b *= 0.92;
-  if (aPart > 2.5) b *= 0.80;
-  if (abs(aPart - 4.0) < 0.2) b *= 0.74;
-  b *= 0.7 + r2 * 0.5;
+  // Glint sweeps parametrically around the torus strands + telemetry rings
+  float glint = 0.0;
+  if (uGlint >= 0.0) {
+    float cyc = abs(aShade.y - uGlint);
+    cyc = min(cyc, 1.0 - cyc);
+    glint = smoothstep(0.09, 0.0, cyc);
+    b += glint * (aPart > 1.5 ? 1.45 : 1.05);
+  }
 
-  float glint = aPart > 1.5 ? smoothstep(0.11, 0.0, abs(position.x - uGlint)) : 0.0;
-  b += glint * 1.25;
+  if (aPart > 2.5) {
+    b *= 0.88;
+  }
 
-  float band = homePos.y - homePos.x * 0.5 - uShine;
-  float shine = exp(-band * band * 4.0);
-  b += shine * 1.3;
+  float band = homePos.y - homePos.x * 0.55 - uShine;
+  float shine = exp(-band * band * 4.5);
+  b += shine * 1.25;
 
   vec4 mv = modelViewMatrix * vec4(worldPos, 1.0);
   float depth = max(0.35, -mv.z);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, uSize * (0.45 + r2 * r2 * 1.3) * (1.0 + shine * 0.6) / depth);
+
+  float baseScale = aPart > 2.5 ? 0.78 : (0.48 + r2 * r2 * 1.15);
+  gl_PointSize = max(1.0, uSize * baseScale * (1.0 + shine * 0.5 + glint * 0.35) / depth);
 
   vBright = b;
   vAlpha = mix(0.75, 1.0, e);
@@ -119,7 +132,7 @@ void main() {
 }
 `;
 
-const BUST_FRAGMENT_SHADER = `
+const SCULPT_FRAGMENT_SHADER = `
 uniform vec3 uInk;
 uniform vec3 uBlue;
 uniform vec3 uCream;
@@ -138,14 +151,21 @@ void main() {
 
   float alpha = exp(-16.0 * r2) * vAlpha;
   vec3 col = uInk;
-  col = mix(col, uCream, clamp(vShine * 0.6, 0.0, 1.0));
-  if (abs(vPart - 4.0) < 0.2) {
-    col = mix(col, uBlue, 0.58);
-    col = mix(col, uViolet, 0.24);
-  } else if (abs(vPart - 2.0) < 0.2) {
-    col = mix(col, uViolet, 0.22);
+  col = mix(col, uCream, clamp(vShine * 0.65, 0.0, 1.0));
+
+  if (abs(vPart - 2.0) < 0.2) {
+    // Inner complementary cryptographic braid
+    col = mix(col, uViolet, 0.42);
+    col = mix(col, uBlue, 0.32);
+  } else if (vPart > 2.5) {
+    // Precision armillary rings & signal nodes
+    col = mix(col, uBlue, 0.55);
   }
-  col = mix(col, uBlue, clamp(vGlint * 0.72, 0.0, 1.0));
+
+  // Parametric ZK proof verification glint wave
+  vec3 pulseCol = mix(uBlue, uViolet, 0.48);
+  col = mix(col, pulseCol, clamp(vGlint * 0.85, 0.0, 1.0));
+
   gl_FragColor = vec4(col * vBright * alpha, alpha);
 }
 `;
@@ -218,7 +238,17 @@ function mulberry32(seed: number) {
   };
 }
 
-function buildZekCapPointCloudBuffers() {
+/** Exact Frenet-Serret / Bishop sampling along a sculpted (p, q) torus knot curve. */
+function evalTorusKnot(u: number, p: number, q: number, majorR: number, minorR: number, zScale: number) {
+  const cu = Math.cos(u * q);
+  const su = Math.sin(u * q);
+  const cp = Math.cos(u * p);
+  const sp = Math.sin(u * p);
+  const r = majorR + minorR * cu;
+  return new THREE.Vector3(r * cp, r * sp, minorR * su * zScale);
+}
+
+function buildZekCapTorusKnotBuffers() {
   const positions = new Float32Array(TOTAL_DOTS * 3);
   const normals = new Float32Array(TOTAL_DOTS * 3);
   const rands = new Float32Array(TOTAL_DOTS);
@@ -227,8 +257,6 @@ function buildZekCapPointCloudBuffers() {
 
   const rng = mulberry32(0x5a454b43);
   let ptr = 0;
-  let minFeatureX = 99;
-  let maxFeatureX = -99;
 
   const pushDot = (
     x: number,
@@ -239,7 +267,7 @@ function buildZekCapPointCloudBuffers() {
     nz: number,
     part: number,
     ridge: number,
-    thin: number
+    param: number
   ) => {
     if (ptr >= TOTAL_DOTS) return;
     const invN = 1 / (Math.hypot(nx, ny, nz) || 1);
@@ -254,107 +282,146 @@ function buildZekCapPointCloudBuffers() {
     rands[ptr] = ptr / TOTAL_DOTS;
     parts[ptr] = part;
     shades[i2] = Math.max(-1, Math.min(1, ridge));
-    shades[i2 + 1] = Math.max(0, Math.min(1, thin));
-    if (part >= 2) {
-      if (x < minFeatureX) minFeatureX = x;
-      if (x > maxFeatureX) maxFeatureX = x;
-    }
+    shades[i2 + 1] = ((param % 1) + 1) % 1;
     ptr++;
   };
 
-  // Part 3 & 4 (20,000 dots): Wraparound Verifier Lens + Structural Keystone Frame
-  // Dense central ZK visor torus wrapping smoothly across the focal plane
-  const frameCount = 8_000;
-  const lensCount = 12_000;
-  const halfW = 1.05;
-  const baseWrap = 0.36;
+  const centerOffsetY = -0.10;
+  const centerVec = new THREE.Vector3();
+  const nextVec = new THREE.Vector3();
+  const prevVec = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+  const binormal = new THREE.Vector3();
 
-  for (let i = 0; i < frameCount; i++) {
-    const u = rng();
-    let x = 0;
-    let y = 0;
-    let z = 0;
-    let ridge = 0.65;
-    let thin = 0.15;
+  // Helper to populate a sculpted fluted torus knot strand
+  const emitKnot = (
+    count: number,
+    p: number,
+    q: number,
+    majorR: number,
+    minorR: number,
+    zScale: number,
+    tubeR: number,
+    fluteCount: number,
+    partId: number,
+    tiltEuler: THREE.Euler
+  ) => {
+    const tiltMat = new THREE.Matrix4().makeRotationFromEuler(tiltEuler);
+    const pt = new THREE.Vector3();
+    const nm = new THREE.Vector3();
+    const eps = 0.002;
 
-    if (u < 0.48) {
-      // Brighter top structural bar
-      x = (rng() * 2 - 1) * halfW;
-      const xn = x / halfW;
-      const topY = 0.28 - 0.08 * xn * xn;
-      y = topY - Math.pow(rng(), 2.1) * 0.065;
-      z = 0.72 - baseWrap * x * x + 0.025;
-      ridge = 0.85;
-    } else if (u < 0.72) {
-      // Lower curved rim with central keystone notch
-      x = (rng() * 2 - 1) * halfW;
-      const xn = x / halfW;
-      const notch = 0.11 * Math.exp(-Math.pow(x / 0.15, 2));
-      const lowY = -0.14 + notch + 0.11 * Math.pow(xn, 4);
-      y = lowY + (rng() - 0.5) * 0.024;
-      z = 0.72 - baseWrap * x * x + 0.01;
-      ridge = 0.45;
-      thin = 0.25;
-    } else {
-      // Side temples & temple arms extending toward the outer shield ribs
-      const side = rng() < 0.5 ? -1 : 1;
-      if (rng() < 0.45) {
-        x = side * halfW + (rng() - 0.5) * 0.02;
-        y = -0.02 + (rng() - 0.5) * 0.22;
-        z = 0.72 - baseWrap * x * x;
+    for (let i = 0; i < count; i++) {
+      const param = i / count + (rng() - 0.5) * (1 / count);
+      const u = param * Math.PI * 2;
+      // Bias slightly onto 8 crisp longitudinal strands so highlights & shadow depth read clearly
+      const vBase = rng() < 0.35
+        ? ((Math.floor(rng() * fluteCount) / fluteCount) * Math.PI * 2 + (rng() - 0.5) * 0.06)
+        : rng() * Math.PI * 2;
+
+      centerVec.copy(evalTorusKnot(u, p, q, majorR, minorR, zScale));
+      nextVec.copy(evalTorusKnot(u + eps, p, q, majorR, minorR, zScale));
+      prevVec.copy(evalTorusKnot(u - eps, p, q, majorR, minorR, zScale));
+
+      tangent.subVectors(nextVec, prevVec).normalize();
+      normal.copy(centerVec).normalize();
+      binormal.crossVectors(tangent, normal).normalize();
+      normal.crossVectors(binormal, tangent).normalize();
+
+      const flute = Math.cos(vBase * fluteCount);
+      const localR = tubeR * (1 + flute * 0.085);
+      const cv = Math.cos(vBase);
+      const sv = Math.sin(vBase);
+
+      nm.set(
+        normal.x * cv + binormal.x * sv,
+        normal.y * cv + binormal.y * sv,
+        normal.z * cv + binormal.z * sv
+      ).normalize();
+
+      pt.copy(centerVec).addScaledVector(nm, localR);
+      pt.applyMatrix4(tiltMat);
+      nm.applyMatrix4(tiltMat).normalize();
+
+      pushDot(
+        pt.x,
+        pt.y + centerOffsetY,
+        pt.z,
+        nm.x,
+        nm.y,
+        nm.z,
+        partId,
+        flute * 0.85,
+        param
+      );
+    }
+  };
+
+  // Part 1 (44,000 dots): Sculpted fluted (2, 3) BN254 Pairing Trefoil Braid
+  emitKnot(
+    44_000,
+    2,
+    3,
+    0.58,
+    0.25,
+    1.35,
+    0.155,
+    8,
+    1,
+    new THREE.Euler(0.38, 0.22, 0.12)
+  );
+
+  // Part 2 (10,000 dots): Inner counter-braided Merkle filament running through the knot axis
+  emitKnot(
+    10_000,
+    3,
+    5,
+    0.42,
+    0.15,
+    1.15,
+    0.048,
+    6,
+    2,
+    new THREE.Euler(-0.32, 0.45, -0.18)
+  );
+
+  // Part 3 (remaining 12,000 dots): 2 Armillary Calibration Rings + 11 Public Signal Tick Anchors + Dual Market Nodes
+  const ringConfigs = [
+    { radius: 1.08, tube: 0.012, rot: new THREE.Euler(1.12, 0.34, 0.15), dots: 5_000 },
+    { radius: 1.24, tube: 0.010, rot: new THREE.Euler(-0.78, 0.52, -0.25), dots: 4_800 },
+  ];
+
+  const ptR = new THREE.Vector3();
+  const nmR = new THREE.Vector3();
+
+  for (const cfg of ringConfigs) {
+    const mat = new THREE.Matrix4().makeRotationFromEuler(cfg.rot);
+    for (let i = 0; i < cfg.dots; i++) {
+      const isTick = i < Math.floor(cfg.dots * 0.18);
+      let param: number;
+      let r: number;
+      if (isTick) {
+        // 36 precision graduation tick marks around the calibration ring
+        const tickIdx = Math.floor(rng() * 36);
+        param = tickIdx / 36 + (rng() - 0.5) * 0.0015;
+        r = cfg.radius + (rng() - 0.5) * 0.055;
       } else {
-        const armT = rng();
-        x = side * (halfW + armT * 0.16);
-        y = 0.18 - armT * 0.05 + (rng() - 0.5) * 0.02;
-        z = 0.72 - baseWrap * halfW * halfW - armT * 0.75;
-        thin = 0.55;
+        param = rng();
+        r = cfg.radius + (rng() - 0.5) * cfg.tube * 2;
       }
-    }
-    pushDot(x, y, z, 2 * baseWrap * x, 0.12, 1, 3, ridge, thin);
-  }
-
-  for (let i = 0; i < lensCount; i++) {
-    const x = (rng() * 2 - 1) * halfW * 0.97;
-    const xn = x / halfW;
-    const topY = 0.24 - 0.08 * xn * xn;
-    const notch = 0.11 * Math.exp(-Math.pow(x / 0.15, 2));
-    const lowY = -0.13 + notch + 0.11 * Math.pow(xn, 4);
-    const y = lowY + rng() * Math.max(0.03, topY - lowY);
-    const z = 0.705 - baseWrap * x * x + (rng() - 0.5) * 0.014;
-    // Inner subtle grid ribbing inside the lens
-    const gridRidge = Math.sin(x * 24) * Math.cos(y * 24) * 0.25;
-    pushDot(x, y, z, 2 * baseWrap * x, 0, 1, 4, gridRidge, 0.1);
-  }
-
-  // Part 2 (8,000 dots): Delicate Halo Crown & Dual Orbital Market Rings
-  const crownCount = 8_000;
-  for (let i = 0; i < crownCount; i++) {
-    const bucket = rng();
-    if (bucket < 0.52) {
-      // Gossamer inclined orbital halo crowning the ZK shield crest
-      const a = rng() * Math.PI * 2;
-      const rad = 0.86 + (rng() - 0.5) * 0.045;
-      const x = Math.cos(a) * rad * 1.05;
-      const y = 0.62 + Math.sin(a) * 0.24 + (rng() - 0.5) * 0.03;
-      const z = Math.sin(a) * 0.52 - 0.08 + (rng() - 0.5) * 0.03;
-      pushDot(x, y, z, x * 0.5, 0.75, z + 0.35, 2, Math.cos(a * 8) * 0.45, 0.72);
-    } else {
-      // Twin delicate Market A & Market B orbital arcs hugging the outer vault prism
-      const side = rng() < 0.5 ? -1 : 1;
-      const a = rng() * Math.PI * 2;
-      const rx = 0.22 + (rng() - 0.5) * 0.035;
-      const ry = 0.22 + (rng() - 0.5) * 0.035;
-      const cx = side * 0.96 + Math.cos(a) * rx * 0.75;
-      const cy = -0.32 + Math.sin(a) * ry;
-      const cz = -0.18 + Math.sin(a * 2.0) * 0.14;
-      pushDot(cx, cy, cz, cx, cy, cz + 0.5, 2, Math.sin(a * 6) * 0.5, 0.78);
+      const ang = param * Math.PI * 2;
+      const zJit = (rng() - 0.5) * cfg.tube;
+      ptR.set(Math.cos(ang) * r, Math.sin(ang) * r, zJit).applyMatrix4(mat);
+      nmR.set(Math.cos(ang), Math.sin(ang), 0.35).normalize().applyMatrix4(mat);
+      pushDot(ptR.x, ptR.y + centerOffsetY, ptR.z, nmR.x, nmR.y, nmR.z, 3, isTick ? 0.9 : 0.3, param);
     }
   }
 
-  // Part 1 (remaining dots to exact 66,000): Geodesic Cryptographic Bust / Faceted Vault Core
-  const ico = new THREE.IcosahedronGeometry(1.0, 2);
-  const posAttr = ico.getAttribute("position");
-  const triCount = Math.floor(posAttr.count / 3);
+  // Twin Octahedral Market A & Market B Node Satellites + 11 Public-Signal Anchors
+  const octGeo = new THREE.OctahedronGeometry(0.115, 0);
+  const octPos = octGeo.getAttribute("position");
+  const octTris = Math.floor(octPos.count / 3);
   const vA = new THREE.Vector3();
   const vB = new THREE.Vector3();
   const vC = new THREE.Vector3();
@@ -363,75 +430,54 @@ function buildZekCapPointCloudBuffers() {
   const triN = new THREE.Vector3();
 
   const remaining = TOTAL_DOTS - ptr;
+  const matA = new THREE.Matrix4().makeRotationFromEuler(ringConfigs[1].rot);
+
   for (let i = 0; i < remaining; i++) {
-    const mode = rng();
-    if (mode < 0.84) {
-      // Faceted main cryptographic core & vault silhouette
-      const ti = Math.floor(rng() * triCount) * 3;
-      vA.fromBufferAttribute(posAttr, ti);
-      vB.fromBufferAttribute(posAttr, ti + 1);
-      vC.fromBufferAttribute(posAttr, ti + 2);
+    const side = i % 2 === 0 ? -1 : 1;
+    const ti = Math.floor(rng() * octTris) * 3;
+    vA.fromBufferAttribute(octPos, ti);
+    vB.fromBufferAttribute(octPos, ti + 1);
+    vC.fromBufferAttribute(octPos, ti + 2);
 
-      let u = rng();
-      let v = rng();
-      if (u + v > 1) {
-        u = 1 - u;
-        v = 1 - v;
-      }
-      const w = 1 - u - v;
-
-      // Distance to nearest triangle edge -> crisp edge ridge highlights!
-      const minBary = Math.min(u, v, w);
-      const isEdge = minBary < 0.045;
-      const ridge = isEdge ? 0.78 : -0.28 + rng() * 0.2;
-
-      let px = vA.x * u + vB.x * v + vC.x * w;
-      let py = vA.y * u + vB.y * v + vC.y * w;
-      let pz = vA.z * u + vB.z * v + vC.z * w;
-
-      // Sculpt proportions: poised head/crest taper top, structured shoulder/collar plinth bottom
-      const taper = 1.0 - 0.14 * Math.max(0, py);
-      px *= taper * 0.92;
-      py *= 1.18;
-      pz *= 0.76 * (1.0 - 0.08 * Math.abs(py));
-
-      // Carve subtle collar / plinth V-crease on lower torso
-      const lowerMask = Math.max(0, -0.35 - py);
-      if (lowerMask > 0) {
-        px *= 1.0 + lowerMask * 0.85;
-        pz *= 1.0 + lowerMask * 0.3;
-      }
-      py -= 0.05;
-
-      e1.subVectors(vB, vA);
-      e2.subVectors(vC, vA);
-      triN.crossVectors(e1, e2).normalize();
-      pushDot(px, py, pz, triN.x, triN.y, triN.z, 1, ridge, isEdge ? 0.22 : 0.02);
-    } else {
-      // Sweeping collar & outer gossamer strands framing the vault shoulders
-      const side = rng() < 0.5 ? -1 : 1;
-      const t = rng();
-      const x = side * (0.18 + t * 1.38) + (rng() - 0.5) * 0.06;
-      const y = -1.55 + Math.pow(1 - t, 1.35) * 0.72 + (rng() - 0.5) * 0.05;
-      const z = -0.15 + Math.sin(t * Math.PI) * 0.45 + (rng() - 0.5) * 0.06;
-      const nx = side * 0.25;
-      const ny = 0.65;
-      const nz = 0.72;
-      const collarRidge = t < 0.16 || Math.abs(t - 0.5) < 0.06 ? 0.82 : -0.15;
-      pushDot(x, y, z, nx, ny, nz, 1, collarRidge, 0.42 + t * 0.45);
+    let u = rng();
+    let v = rng();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
     }
-  }
-  ico.dispose();
+    const w = 1 - u - v;
+    const isEdge = Math.min(u, v, w) < 0.06;
 
-  return {
-    positions,
-    normals,
-    rands,
-    parts,
-    shades,
-    minFeatureX: Number.isFinite(minFeatureX) ? minFeatureX : -1.2,
-    maxFeatureX: Number.isFinite(maxFeatureX) ? maxFeatureX : 1.2,
-  };
+    const anchorAng = side === -1 ? Math.PI * 1.15 : Math.PI * 0.15;
+    const anchor = new THREE.Vector3(
+      Math.cos(anchorAng) * ringConfigs[1].radius,
+      Math.sin(anchorAng) * ringConfigs[1].radius,
+      0
+    ).applyMatrix4(matA);
+
+    const lx = vA.x * u + vB.x * v + vC.x * w;
+    const ly = vA.y * u + vB.y * v + vC.y * w;
+    const lz = vA.z * u + vB.z * v + vC.z * w;
+
+    e1.subVectors(vB, vA);
+    e2.subVectors(vC, vA);
+    triN.crossVectors(e1, e2).normalize();
+
+    pushDot(
+      anchor.x + lx,
+      anchor.y + ly + centerOffsetY,
+      anchor.z + lz,
+      triN.x,
+      triN.y,
+      triN.z,
+      2,
+      isEdge ? 0.95 : 0.15,
+      side === -1 ? 0.25 : 0.75
+    );
+  }
+  octGeo.dispose();
+
+  return { positions, normals, rands, parts, shades };
 }
 
 export interface HeroMetricsProps {
@@ -482,25 +528,25 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    const target = new THREE.Vector3(0, -0.15, 0);
+    const target = new THREE.Vector3(0, -0.10, 0);
 
-    const bustData = buildZekCapPointCloudBuffers();
-    const bustGeo = new THREE.BufferGeometry();
-    bustGeo.setAttribute("position", new THREE.BufferAttribute(bustData.positions, 3));
-    bustGeo.setAttribute("aNormal", new THREE.BufferAttribute(bustData.normals, 3));
-    bustGeo.setAttribute("aRand", new THREE.BufferAttribute(bustData.rands, 1));
-    bustGeo.setAttribute("aPart", new THREE.BufferAttribute(bustData.parts, 1));
-    bustGeo.setAttribute("aShade", new THREE.BufferAttribute(bustData.shades, 2));
+    const sculptData = buildZekCapTorusKnotBuffers();
+    const sculptGeo = new THREE.BufferGeometry();
+    sculptGeo.setAttribute("position", new THREE.BufferAttribute(sculptData.positions, 3));
+    sculptGeo.setAttribute("aNormal", new THREE.BufferAttribute(sculptData.normals, 3));
+    sculptGeo.setAttribute("aRand", new THREE.BufferAttribute(sculptData.rands, 1));
+    sculptGeo.setAttribute("aPart", new THREE.BufferAttribute(sculptData.parts, 1));
+    sculptGeo.setAttribute("aShade", new THREE.BufferAttribute(sculptData.shades, 2));
 
-    const bustUniforms = {
+    const sculptUniforms = {
       uTime: { value: 0 },
       uAssemble: { value: reducedMotion ? 1 : 0 },
-      uSize: { value: 26 * dpr },
+      uSize: { value: 24 * dpr },
       uGlint: { value: -9 },
       uShine: { value: 99 },
       uHead: { value: new THREE.Vector2(0, 0) },
-      uLight: { value: new THREE.Vector3(-1.4, 1.2, 1.6) },
-      uRingCenter: { value: new THREE.Vector2(0, -0.15) },
+      uLight: { value: new THREE.Vector3(-1.4, 1.2, 1.8) },
+      uRingCenter: { value: new THREE.Vector2(0, -0.10) },
       uRingRadius: { value: 0.4 },
       uInk: { value: new THREE.Color("#c9d4b8") },
       uBlue: { value: new THREE.Color("#7fa8a3") },
@@ -508,24 +554,24 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       uViolet: { value: new THREE.Color("#a78bfa") },
     };
 
-    const bustMat = new THREE.ShaderMaterial({
-      vertexShader: BUST_VERTEX_SHADER,
-      fragmentShader: BUST_FRAGMENT_SHADER,
-      uniforms: bustUniforms,
+    const sculptMat = new THREE.ShaderMaterial({
+      vertexShader: SCULPT_VERTEX_SHADER,
+      fragmentShader: SCULPT_FRAGMENT_SHADER,
+      uniforms: sculptUniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const bustPoints = new THREE.Points(bustGeo, bustMat);
-    bustPoints.frustumCulled = false;
-    scene.add(bustPoints);
+    const sculptPoints = new THREE.Points(sculptGeo, sculptMat);
+    sculptPoints.frustumCulled = false;
+    scene.add(sculptPoints);
 
-    // 2. Cursor light sprite
+    // Cursor light halo
     const lightGeo = new THREE.BufferGeometry();
     const lightPos = new Float32Array([-1.4, 1.2, 2.6]);
     lightGeo.setAttribute("position", new THREE.BufferAttribute(lightPos, 3));
     const lightUniforms = {
-      uSize: { value: 240 * dpr },
+      uSize: { value: 220 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
       uCream: { value: new THREE.Color("#f0e5c8") },
     };
@@ -541,7 +587,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     lightSprite.frustumCulled = false;
     scene.add(lightSprite);
 
-    // 3. Ambient rising dust
+    // Ambient upward dust
     const dustRng = mulberry32(0x44555354);
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustRand = new Float32Array(DUST_COUNT);
@@ -556,7 +602,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     dustGeo.setAttribute("aRand", new THREE.BufferAttribute(dustRand, 1));
     const dustUniforms = {
       uTime: { value: 0 },
-      uSize: { value: 22 * dpr },
+      uSize: { value: 20 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
       uInk: { value: new THREE.Color("#c9d4b8") },
     };
@@ -577,22 +623,21 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       const h = Math.max(container.clientHeight, 1);
       const aspect = w / h;
       const tanHalf = Math.tan((15 * Math.PI) / 180);
-      const dist = Math.max(2.35 / tanHalf, 1.7 / (tanHalf * aspect));
+      const dist = Math.max(2.35 / tanHalf, 1.9 / (tanHalf * aspect));
       camera.aspect = aspect;
-      camera.position.set(0, -0.15, dist);
+      camera.position.set(0, -0.10, dist);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
 
       const worldPerPx = (2 * dist * tanHalf) / h;
-      bustUniforms.uRingRadius.value = RING_RADIUS_PX * worldPerPx;
+      sculptUniforms.uRingRadius.value = RING_RADIUS_PX * worldPerPx;
     };
     updateSize();
 
     const ro = new ResizeObserver(updateSize);
     ro.observe(container);
 
-    // Pointer tracking projected onto plane z = 2.6
     let hasPointer = false;
     let lastPointerTime = 0;
     const ndc = new THREE.Vector2();
@@ -613,7 +658,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       if (raycaster.ray.intersectPlane(lightPlane, rayHit)) {
         targetLight.copy(rayHit);
       }
-      targetHead.set(0.5 * ndc.x, 0.18 * ndc.y);
+      targetHead.set(0.5 * ndc.x, 0.22 * ndc.y);
       hasPointer = true;
       lastPointerTime = performance.now();
     };
@@ -629,7 +674,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     let disposed = false;
     let simStartMs = 0;
     let prevMs = 0;
-    let glintCycleStart = 4.6;
+    let glintCycleStart = 4.0;
     let phaseFlipped = reducedMotion;
 
     const renderLoop = (nowMs: number) => {
@@ -643,20 +688,20 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       const t = (nowMs - simStartMs) / 1000;
 
       if (reducedMotion) {
-        bustUniforms.uTime.value = 0;
-        bustUniforms.uAssemble.value = 1;
-        bustUniforms.uShine.value = 99;
-        bustUniforms.uGlint.value = -9;
-        bustUniforms.uHead.value.set(0, 0);
+        sculptUniforms.uTime.value = 0;
+        sculptUniforms.uAssemble.value = 1;
+        sculptUniforms.uShine.value = 99;
+        sculptUniforms.uGlint.value = -9;
+        sculptUniforms.uHead.value.set(0, 0);
         renderer.render(scene, camera);
         return;
       }
 
-      bustUniforms.uTime.value = t;
+      sculptUniforms.uTime.value = t;
       dustUniforms.uTime.value = t;
 
       const assemble = Math.min(1, t / 2.6);
-      bustUniforms.uAssemble.value = assemble;
+      sculptUniforms.uAssemble.value = assemble;
 
       if (!phaseFlipped && assemble > 0.55) {
         phaseFlipped = true;
@@ -668,31 +713,29 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       const dEase = 1 - Math.exp(-dt * 0.8);
       dustUniforms.uOn.value += (1 - dustUniforms.uOn.value) * dEase;
 
-      // Single diagonal shine pass t = 2.34 -> 4.54
+      // Single diagonal highlight band t = 2.34 -> 4.54
       if (t >= 2.34 && t <= 4.54) {
         const s = (t - 2.34) / 2.2;
-        bustUniforms.uShine.value = 2.8 - (1 - (1 - s) * (1 - s)) * 7.4;
+        sculptUniforms.uShine.value = 2.6 - (1 - (1 - s) * (1 - s)) * 6.8;
       } else {
-        bustUniforms.uShine.value = 99;
+        sculptUniforms.uShine.value = 99;
       }
 
-      // Periodic 0.9s glint across core + orbital Market A/B rings every 4.2s
+      // Continuous cyclic proof pulse traveling around parametric curve (0..1) over 1.3s every 4.0s
       if (t >= glintCycleStart) {
-        const gs = (t - glintCycleStart) / 0.9;
+        const gs = (t - glintCycleStart) / 1.3;
         if (gs <= 1) {
-          const spanStart = bustData.minFeatureX - 0.15;
-          const spanEnd = bustData.maxFeatureX + 0.15;
-          bustUniforms.uGlint.value = spanStart + (spanEnd - spanStart) * gs;
+          sculptUniforms.uGlint.value = gs;
         } else {
-          bustUniforms.uGlint.value = -9;
-          glintCycleStart += 4.2;
+          sculptUniforms.uGlint.value = -9;
+          glintCycleStart += 4.0;
         }
       }
 
       const pointerStale = !hasPointer || nowMs - lastPointerTime > 2500;
       if (pointerStale) {
-        targetLight.set(1.9 * Math.sin(0.45 * t), 0.5 + 0.8 * Math.cos(0.33 * t), 2.6);
-        targetHead.set(0.35 * Math.sin(0.45 * t), 0.12 * Math.cos(0.33 * t));
+        targetLight.set(1.8 * Math.sin(0.45 * t), 0.4 + 0.75 * Math.cos(0.33 * t), 2.6);
+        targetHead.set(0.32 * Math.sin(0.45 * t), 0.14 * Math.cos(0.33 * t));
         const idleL = 1 - Math.exp(-dt * 1.5);
         currentLight.lerp(targetLight, idleL);
         currentHead.lerp(targetHead, idleL);
@@ -701,8 +744,8 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         currentHead.lerp(targetHead, 1 - Math.exp(-dt * 3));
       }
 
-      bustUniforms.uLight.value.copy(currentLight);
-      bustUniforms.uHead.value.set(currentHead.x, -currentHead.y);
+      sculptUniforms.uLight.value.copy(currentLight);
+      sculptUniforms.uHead.value.set(currentHead.x, -currentHead.y);
       lightPos[0] = currentLight.x;
       lightPos[1] = currentLight.y;
       lightPos[2] = currentLight.z;
@@ -717,7 +760,6 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       setPhase("ready");
       rafId = requestAnimationFrame(renderLoop);
     } else {
-      // Smooth loader ramp showing synthesis -> GPU upload before releasing ring dots
       const steps = [0.24, 0.56, 0.86, 1.0];
       let idx = 0;
       const tickLoader = () => {
@@ -732,7 +774,6 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           }, 260);
         }
       };
-      // Render initial ring frame before burst
       renderer.render(scene, camera);
       tickLoader();
     }
@@ -744,8 +785,8 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerMove);
       window.removeEventListener("pointerleave", onPointerLeave);
-      bustGeo.dispose();
-      bustMat.dispose();
+      sculptGeo.dispose();
+      sculptMat.dispose();
       lightGeo.dispose();
       lightMat.dispose();
       dustGeo.dispose();
@@ -769,7 +810,6 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       data-phase={phase}
       className="zekcap-grain relative w-full min-h-[calc(100svh-4rem)] flex flex-col justify-between overflow-hidden bg-[#090a0c] border-b border-zinc-800/80 select-none"
     >
-      {/* Interactive Three.js 66,000-Dot Canvas Stage */}
       <div
         ref={stageRef}
         aria-hidden="true"
@@ -780,17 +820,17 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         }`}
       />
 
-      {/* Subtle radial edge vignette keeping center WebGL crystal open while protecting side text contrast */}
+      {/* Side contrast protection keeping center 3D BN254 knot unobscured */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#090a0c] via-transparent to-[#090a0c]/55"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#090a0c]/90 via-[#090a0c]/20 to-[#090a0c]/85"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#090a0c]/92 via-[#090a0c]/15 to-[#090a0c]/88"
       />
 
-      {/* 96-Dot Ring Loader synced with point synthesis */}
+      {/* 96-Dot Ring Loader */}
       <div
         role="progressbar"
         aria-label="Loading the 66,000 WebGL dots"
@@ -818,20 +858,16 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
               />
             ))}
           </svg>
-          <span
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] font-mono text-[34px] tracking-[0.02em] tabular-nums text-[#f0e5c8]"
-          >
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] font-mono text-[34px] tracking-[0.02em] tabular-nums text-[#f0e5c8]">
             {roundedPct}
           </span>
-          <span
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[26px] font-mono text-[11px] uppercase tracking-[0.12em] text-[#f0e5c8]/50 whitespace-nowrap"
-          >
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[26px] font-mono text-[11px] uppercase tracking-[0.12em] text-[#f0e5c8]/50 whitespace-nowrap">
             66,000 dots
           </span>
         </div>
       </div>
 
-      {/* Top Editorial Frame inside Hero */}
+      {/* Top Editorial Bar */}
       <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-9 flex flex-wrap items-center justify-between gap-3">
         <div
           className={`transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -842,7 +878,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             ZekCap.
           </span>
           <span className="ml-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#7f8a6a]">
-            ZK Credit Architecture
+            BN254 ZK Credit
           </span>
         </div>
 
@@ -860,7 +896,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         </div>
       </div>
 
-      {/* Perimeter Editorial Copy: keeps center WebGL sculpture unobstructed on desktop & mobile */}
+      {/* Perimeter Editorial Copy */}
       <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-8 flex-1 flex flex-col justify-between lg:flex-row lg:items-center gap-6 pointer-events-none">
         <div
           className={`pointer-events-auto lg:max-w-[430px] space-y-4 rounded-2xl lg:rounded-none bg-[#090a0c]/55 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -906,8 +942,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           </div>
         </div>
 
-        {/* Mobile spacer keeps center 3D visor visible cleanly between top copy and bottom specs */}
-        <div className="h-28 lg:hidden" aria-hidden="true" />
+        <div className="h-32 lg:hidden" aria-hidden="true" />
 
         <div
           className={`pointer-events-auto lg:max-w-[290px] lg:text-right space-y-2 rounded-xl lg:rounded-none bg-[#090a0c]/60 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -934,7 +969,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         </div>
       </div>
 
-      {/* Bottom Interactive Hint & Floating Architecture Pill */}
+      {/* Bottom Interactive Hint & Pill */}
       <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/protocol"
@@ -948,7 +983,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
           }`}
         >
-          <span>Move light across the vault</span>
+          <span>Move light across the pairing knot</span>
           <span>•</span>
           <a
             href="#live-markets"
