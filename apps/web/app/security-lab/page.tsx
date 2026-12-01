@@ -30,6 +30,7 @@ import {
 } from "@/lib/passport";
 import { formatZusd, shortenHash } from "@/lib/amounts";
 import { formatProtocolError } from "@/lib/errors";
+import { safeRandomId } from "@/lib/crypto-safe";
 import type {
   ProverWorkerError,
   ProverWorkerProgress,
@@ -114,7 +115,7 @@ async function runSampleWorkerProof(
   witnessInput: Record<string, string | string[] | number[]>
 ): Promise<ProverWorkerSuccess> {
   const worker = new Worker(new URL("../../workers/prover.worker.ts", import.meta.url));
-  const reqId = crypto.randomUUID();
+  const reqId = safeRandomId();
   return new Promise<ProverWorkerSuccess>((resolve, reject) => {
     worker.onmessage = (
       e: MessageEvent<ProverWorkerProgress | ProverWorkerSuccess | ProverWorkerError>
@@ -203,7 +204,7 @@ export default function SecurityLabPage() {
         const txHash =
           sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "1. Valid Groth16 Proof -> ZkVerifier.verify()",
           mode: "ON_CHAIN",
           outcome: ok === true ? "VERIFIED_OK" : "ERROR",
@@ -218,7 +219,7 @@ export default function SecurityLabPage() {
         const ok = sim.result.unwrap();
         const stats = extractSimStats(sim);
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "1. Valid Groth16 Proof -> ZkVerifier.verify()",
           mode: "SIMULATION",
           outcome: ok === true ? "VERIFIED_OK" : "ERROR",
@@ -230,7 +231,7 @@ export default function SecurityLabPage() {
       }
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "1. Valid Groth16 Proof -> ZkVerifier.verify()",
         mode: onChain ? "ON_CHAIN" : "SIMULATION",
         outcome: "ERROR",
@@ -262,7 +263,7 @@ export default function SecurityLabPage() {
         const txHash =
           sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "2. Corrupted Groth16 Proof -> ZkVerifier.verify()",
           mode: "ON_CHAIN",
           outcome: ok === false ? "REJECTED_AS_EXPECTED" : "ERROR",
@@ -278,7 +279,7 @@ export default function SecurityLabPage() {
         const ok = sim.result.unwrap();
         const stats = extractSimStats(sim);
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "2. Corrupted Groth16 Proof -> ZkVerifier.verify()",
           mode: "SIMULATION",
           outcome: ok === false ? "REJECTED_AS_EXPECTED" : "ERROR",
@@ -291,7 +292,7 @@ export default function SecurityLabPage() {
       }
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "2. Corrupted Groth16 Proof -> ZkVerifier.verify()",
         mode: onChain ? "ON_CHAIN" : "SIMULATION",
         outcome: "ERROR",
@@ -324,7 +325,7 @@ export default function SecurityLabPage() {
         const txHash =
           sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "3. BN254 n + r Scalar Malleability (Signal #7 >= r)",
           mode: "ON_CHAIN",
           outcome: ok === false ? "REJECTED_AS_EXPECTED" : "ERROR",
@@ -340,7 +341,7 @@ export default function SecurityLabPage() {
         const ok = sim.result.unwrap();
         const stats = extractSimStats(sim);
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "3. BN254 n + r Scalar Malleability (Signal #7 >= r)",
           mode: "SIMULATION",
           outcome: ok === false ? "REJECTED_AS_EXPECTED" : "ERROR",
@@ -353,7 +354,7 @@ export default function SecurityLabPage() {
       }
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "3. BN254 n + r Scalar Malleability",
         mode: onChain ? "ON_CHAIN" : "SIMULATION",
         outcome: "ERROR",
@@ -424,7 +425,7 @@ export default function SecurityLabPage() {
       const matched = simErr.includes(`Error(Contract, ${expectedCode})`);
 
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: label,
         mode: "SIMULATION",
         outcome: matched ? "REJECTED_AS_EXPECTED" : "ERROR",
@@ -440,7 +441,7 @@ export default function SecurityLabPage() {
       });
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: `Simulation Probe (${scenario})`,
         mode: "SIMULATION",
         outcome: "ERROR",
@@ -466,7 +467,7 @@ export default function SecurityLabPage() {
       const realEnabled = realASim.result;
       const stats = extractSimStats(bogusSim);
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "7. Unauthorized Market Gate -> CreditController",
         mode: "SIMULATION",
         outcome: bogusEnabled === false && realEnabled === true ? "REJECTED_AS_EXPECTED" : "ERROR",
@@ -478,7 +479,7 @@ export default function SecurityLabPage() {
       });
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "7. Unauthorized Market Gate",
         mode: "SIMULATION",
         outcome: "ERROR",
@@ -504,7 +505,7 @@ export default function SecurityLabPage() {
         const evSteps = (evidence?.steps ?? {}) as Record<string, Record<string, unknown>>;
         const hasRecordedReplay = Boolean(evSteps.replayRejection);
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "8. Replay Prevention -> CreditController Nullifier Registry",
           mode: "SIMULATION",
           outcome: sim.result === false ? "VERIFIED_OK" : "ERROR",
@@ -530,7 +531,7 @@ export default function SecurityLabPage() {
           allowanceNote = `${formatZusd(passport.envelope.attributes.allowance)} passport allowance`;
         }
         appendLog({
-          id: crypto.randomUUID(),
+          id: safeRandomId(),
           title: "9. Aggregate Cross-Market Exposure Cap Audit",
           mode: "SIMULATION",
           outcome: "VERIFIED_OK",
@@ -541,7 +542,7 @@ export default function SecurityLabPage() {
       }
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: kind === "replay" ? "8. Replay Audit" : "9. Exposure Audit",
         mode: "SIMULATION",
         outcome: "ERROR",
@@ -578,7 +579,7 @@ export default function SecurityLabPage() {
       const ok = sacA >= reqA && sacB >= reqB && domMatch;
 
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "10. Live Custody & Domain Parity Audit (Invariant #8)",
         mode: "SIMULATION",
         outcome: ok ? "VERIFIED_OK" : "ERROR",
@@ -587,7 +588,7 @@ export default function SecurityLabPage() {
       });
     } catch (err: unknown) {
       appendLog({
-        id: crypto.randomUUID(),
+        id: safeRandomId(),
         title: "10. Live Custody & Domain Parity Audit",
         mode: "SIMULATION",
         outcome: "ERROR",

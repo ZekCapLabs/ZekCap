@@ -14,6 +14,7 @@ import {
 } from "@/lib/passport";
 import { createProtocolClients } from "@/lib/rpc";
 import { shortenHash } from "@/lib/amounts";
+import { safeRandomId } from "@/lib/crypto-safe";
 import type {
   ProverWorkerError,
   ProverWorkerProgress,
@@ -102,7 +103,7 @@ export default function ProofWorkbenchPage() {
       });
 
       const worker = new Worker(new URL("../../workers/prover.worker.ts", import.meta.url));
-      const reqId = crypto.randomUUID();
+      const reqId = safeRandomId();
       const res = await new Promise<ProverWorkerSuccess>((resolve, reject) => {
         worker.onmessage = (e: MessageEvent<ProverWorkerProgress | ProverWorkerSuccess | ProverWorkerError>) => {
           if (e.data.requestId !== reqId) return;

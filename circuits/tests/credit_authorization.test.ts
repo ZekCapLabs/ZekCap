@@ -100,7 +100,15 @@ afterAll(() => {
 
 async function expectWitnessOrProveFailure(witness: Record<string, unknown>) {
   await expect(
-    snarkjs.groth16.fullProve(witness as never, WASM_PATH, ZKEY_PATH)
+    (
+      snarkjs.groth16.fullProve as unknown as (
+        input: unknown,
+        wasm: string,
+        zkey: string,
+        logger?: unknown,
+        opts?: { singleThread?: boolean }
+      ) => Promise<unknown>
+    )(witness, WASM_PATH, ZKEY_PATH, undefined, { singleThread: true })
   ).rejects.toThrow();
 }
 

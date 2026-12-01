@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   computeDtiBps,
   formatBps,
@@ -9,12 +9,18 @@ import {
   shortenHash,
 } from "../../apps/web/lib/amounts";
 import { formatProtocolError, ZEKCAP_ERROR_MESSAGES } from "../../apps/web/lib/errors";
+import { safeRandomId, sha256HexSafe } from "../../apps/web/lib/crypto-safe";
+import { createHash } from "crypto";
 import {
   buildBrowserWitnessInput,
   createBrowserCommitmentRequest,
   createEphemeralLabCredential,
 } from "../../apps/web/lib/passport";
 import { BN254_R, encodePublicSignalsArray, hexToBytes } from "../../apps/web/lib/proof-codec";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
   it("parses and formats 7-decimal ZUSD values accurately without float drift", () => {
@@ -114,5 +120,17 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
     }
 
     expect(() => encodePublicSignalsArray([...pubSignals.slice(0, 7), BN254_R.toString(), ...pubSignals.slice(8)])).toThrow();
+  });
+
+  it("generates UUIDs and SHA-256 hex cleanly even without secure-context WebCrypto", async () => {
+    const getRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
+    vi.stubGlobal("crypto", { getRandomValues });
+
+    const id = safeRandomId();
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
+    const payload = new TextEncoder().encode("zekcap-http-sha256-fallback-check");
+    const expected = createHash("sha256").update(payload).digest("hex");
+    expect(await sha256HexSafe(payload)).toBe(expected);
   });
 });

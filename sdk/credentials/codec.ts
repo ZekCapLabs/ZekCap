@@ -1,4 +1,5 @@
-import { Address, xdr } from "@stellar/stellar-sdk";
+import { Address, hash, xdr } from "@stellar/stellar-sdk";
+import { Buffer } from "buffer";
 import { buildPoseidon } from "circomlibjs";
 
 /** Exact BN254 scalar field modulus `r`. */
@@ -108,13 +109,19 @@ export function bytesToHex(bytes: Uint8Array): string {
   return out;
 }
 
-/** Browser & Node compatible SHA-256 over Uint8Array. */
+/** Browser (HTTP & HTTPS) + Node compatible SHA-256 over Uint8Array. */
 export async function sha256Bytes(data: Uint8Array): Promise<Uint8Array> {
-  const digest = await globalThis.crypto.subtle.digest(
-    "SHA-256",
-    data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle && typeof subtle.digest === "function") {
+    const digest = await subtle.digest(
+      "SHA-256",
+      data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    );
+    return new Uint8Array(digest);
+  }
+  return new Uint8Array(
+    hash(Buffer.from(data.buffer, data.byteOffset, data.byteLength))
   );
-  return new Uint8Array(digest);
 }
 
 export async function sha256ToFr(data: Uint8Array): Promise<bigint> {

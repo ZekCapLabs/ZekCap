@@ -4,6 +4,7 @@ import {
   encodeSnarkjsProofToHex,
   type SnarkjsProofJson,
 } from "../../../sdk/credentials/codec";
+import { sha256HexSafe } from "../lib/crypto-safe";
 
 export interface ProverWorkerRequest {
   requestId: string;
@@ -43,12 +44,7 @@ let cachedVerifiedArtifacts: {
 } | null = null;
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  const digest = await crypto.subtle.digest("SHA-256", copy.buffer);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return sha256HexSafe(bytes);
 }
 
 async function fetchVerifiedBytes(
