@@ -27,7 +27,7 @@
 
 - **Date checked:** 2026-12-01
 - **Checked tools:**
-  - `rustc`: `rustc 1.98.0 (88d9e12ae 2026-08-18)` (`C:\Users\xrawi\.cargo\bin\rustc.exe`)
+  - `rustc`: `rustc 1.98.0 (88d9e12ae 2026-08-18)`
   - `rustup` targets: `wasm32-unknown-unknown`, `wasm32v1-none`, `x86_64-pc-windows-msvc`
   - `stellar`: `30.0.1` (`stellar-xdr 30.0.0`)
   - `ctg` (`@caatinga/cli`): `3.14.0`
@@ -86,7 +86,7 @@
 - Implemented Next.js App Router application (`apps/web`) covering all `9` canonical routes (`/`, `/passport`, `/markets`, `/markets/[id]`, `/borrow`, `/portfolio`, `/proof`, `/security-lab`, `/protocol`) plus `/loans`, `/demo`, `/explorer` aliases, Freighter v6 wallet connect/disconnect guards, `<ErrorBoundary>`, UTC midnight epoch boundary warnings, Stellar Expert Testnet links, `{ singleThread: true }` Web Worker prover, and interactive 10-probe P0 Security Lab.
 
 ### M9 — Benchmarks, CI, Smoke Suite & Submission Readiness (`DONE`)
-- Captured real measured browser proving (`p50=467ms`, `p95=515ms` in Node; `1,547ms` Chromium worker), WASM sizes, Soroban budgets, and Testnet latency in [benchmarks/latest.json](./benchmarks/latest.json) and [docs/BENCHMARKS.md](./docs/BENCHMARKS.md).
+- Captured real measured browser proving (`p50=1,853ms`, `p95=1,947ms` single-thread in Node, re-measured 2026-12-01; `1,547ms` Chromium worker), WASM sizes, Soroban budgets, and Testnet latency in [benchmarks/latest.json](./benchmarks/latest.json) and [docs/BENCHMARKS.md](./docs/BENCHMARKS.md).
 - Added [tests/frontend/web-utils.test.ts](./tests/frontend/web-utils.test.ts), automated Chromium CDP browser smoke script [scripts/smoke-web.ts](./scripts/smoke-web.ts), [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), `<= 3:00` demo walkthrough [docs/DEMO.md](./docs/DEMO.md), and reproducible [README.md](./README.md).
 
 ### Post-M9 Hardening, Live Market C Composable Demo & Production HTTPS (`DONE`)
@@ -95,3 +95,11 @@
 - Replaced `mock_all_auths` after setup in `tests/protocol-suite/tests/integration.rs` with explicit nested `MockAuth` invocations and zero-auth permissionless `settle_default`.
 - Deployed and proved a 3rd independent `lending-market` instance (`Market C`: `CDNJHH4STHEP5CH3LJBD2TKVWKGEYWALQZQQ7NM2U5TB6FPCF3ADTTSL`, [deployments/testnet/market-c-evidence.json](./deployments/testnet/market-c-evidence.json)) plugged into the existing `CreditController` (`CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG`), completing live policy activation, Groth16 borrow, exposure tracking, repay, LP withdraw, and clean disable.
 - Added Chromium connected-wallet Freighter E2E automation ([scripts/smoke-wallet-e2e.ts](./scripts/smoke-wallet-e2e.ts)) covering `/` M1 readiness, `/passport` vault security, `/proof` Web Worker, `/markets/A`, live `/borrow`, and `/portfolio` repay, and published live HTTPS at `https://zekcap.79-137-204-191.nip.io`.
+
+### Clean-Clone Reproducibility & Prover Fixes (2026-12-01, `DONE`)
+- `package-lock.json` was missing `buffer`, `base64-js` and `ieee754`, so `npm ci` failed on a fresh clone. Lock file resynced.
+- Added `.gitattributes` (LF everywhere). With `core.autocrlf=true` the `verification_key.json` checksum did not match its manifest.
+- Added [sdk/prover/options.ts](./sdk/prover/options.ts). `circom_runtime` allocated an unused 2 GiB memory per witness, which crashed the circuit suite (3 of 4 full runs failed on the Windows host). `singleThread` was also passed in the wrong `fullProve` argument.
+- Negative circuit tests now require `Assert Failed`. The previous bare `toThrow()` passed 22/22 even when the witness calculator was forced to fail before evaluating any constraint.
+- Results: `npm run test:js` 10/10 runs green (37 tests each). Fresh copies: Windows with `core.autocrlf=true` (Node 22.13.1) and Ubuntu 26.04 (Node 20.20.2) both pass `npm ci`, `tsc`, vitest 37/37, web typecheck, lint and build, offline artifact check, `cargo fmt --check` and `cargo test` 26/26. Clippy and `smoke-web` (13 routes) were run on Windows only. Wallet E2E passed with `--dry-run` on Windows.
+- Added MIT [LICENSE](./LICENSE). GitHub Actions has not been run yet because no remote is configured.

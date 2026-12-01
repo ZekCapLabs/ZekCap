@@ -63,7 +63,7 @@ Runtime calls form a **strictly acyclic DAG** with Soroban `Persistent` TTL stat
 #    are already committed to match the live Testnet zkVerifier. Only run build-circuit.mjs +
 #    gen-vk.mjs if performing a fresh clean deployment (build-circuit.mjs auto-downloads & verifies
 #    ppot_0080_14.ptau if missing).
-npm install
+npm ci
 node circuits/scripts/build-circuit.mjs --check-ptau
 
 # 2. Run Rust, Circuit, Golden-Vector, Auth-Tree & 10,000-Step Invariant Tests
@@ -82,7 +82,7 @@ npx tsx scripts/verify-artifacts.ts
 
 # 4. Run benchmarks, verify browser smoke suite & launch Next.js Frontend
 npx tsx scripts/benchmark.ts
-npm --prefix apps/web install
+npm --prefix apps/web ci
 npm --prefix apps/web run typecheck
 npm --prefix apps/web run lint
 npm --prefix apps/web run build
@@ -131,3 +131,9 @@ npm --prefix apps/web run start
   - **Confidential Allowance V2 Circuit:** Replace public `allowance` with private witness check against `CreditController` `(current_exposure, exposure_version)`.
   - **Independent `advance-market` Adapter:** Standalone 6th contract codebase integrating fixed-fee advances into `CreditController`.
   - **Production Hardening:** Multi-party Phase 2 trusted setup ceremony, institutional KYC/OpenBanking issuer attestations, multi-asset collateralization, and automated issuer key-rotation tooling.
+
+---
+
+## 8. License
+
+ZekCap source code is released under the [MIT License](./LICENSE). Third-party dependencies keep their own licenses; `snarkjs` and `circomlib` are GPL-3.0.

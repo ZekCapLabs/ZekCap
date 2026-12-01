@@ -6,6 +6,7 @@ import {
   type EncodedSorobanProofHex,
   type SnarkjsProofJson,
 } from "../credentials/codec.js";
+import { SINGLE_THREAD_PROVER_OPTIONS, WITNESS_CALC_OPTIONS } from "./options.js";
 import { buildCreditAuthV1Witness, type BuildWitnessParams } from "./witness.js";
 
 export * from "./witness.js";
@@ -31,14 +32,14 @@ export async function proveCreditAuthorizationV1(
   const start = performance.now();
   const witnessInput = await buildCreditAuthV1Witness(params);
 
-  // snarkjs@0.7.6 supports optional { singleThread: true } for environments without COOP/COEP
   const groth16Any = snarkjs.groth16 as unknown as {
     fullProve: (
       input: Record<string, unknown>,
       wasmFile: string | Uint8Array,
       zkeyFile: string | Uint8Array,
       logger?: unknown,
-      wtnsCalcOptions?: { singleThread?: boolean }
+      wtnsCalcOptions?: { memorySize?: number },
+      proverOptions?: { singleThread?: boolean }
     ) => Promise<{ proof: SnarkjsProofJson; publicSignals: string[] }>;
     verify: (
       vkey: Record<string, unknown>,
@@ -52,7 +53,8 @@ export async function proveCreditAuthorizationV1(
     options.wasm,
     options.zkey,
     undefined,
-    options.singleThread ? { singleThread: true } : undefined
+    WITNESS_CALC_OPTIONS,
+    options.singleThread ? SINGLE_THREAD_PROVER_OPTIONS : undefined
   );
 
   const vKeyObj =

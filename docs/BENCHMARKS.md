@@ -1,6 +1,6 @@
 # ZekCap — Measured Performance & Resource Benchmarks
 
-> All figures below were directly measured on `2026-11-30` from `scripts/benchmark.ts`, `deployments/testnet/manifest.json`, and `deployments/testnet/demo-evidence.json` ([benchmarks/latest.json](../benchmarks/latest.json)). No simulated estimates or extrapolated figures are included.
+> Proving times were measured on `2026-12-01` and Testnet transactions on `2026-11-30`, from `scripts/benchmark.ts`, `deployments/testnet/manifest.json`, and `deployments/testnet/demo-evidence.json` ([benchmarks/latest.json](../benchmarks/latest.json)). No simulated estimates or extrapolated figures are included.
 
 ---
 
@@ -28,11 +28,13 @@
   - `verification_key.json`: `5,110` bytes (`4.99 KiB`)
 
 ### Single-Thread Proving Timings (`snarkjs 0.7.6`, `{ singleThread: true }`)
-- **Warmup Run (includes WASM/ZKEY parse):** `1,248 ms`
-- **5 Measured Subsequent Runs:** `[515, 488, 459, 459, 467] ms`
-  - **Min:** `459 ms`
-  - **Median (`p50`):** `467 ms`
-  - **95th Percentile (`p95`):** `515 ms`
+- **Warmup Run (includes WASM/ZKEY parse):** `2,755 ms`
+- **5 Measured Subsequent Runs:** `[1808, 1809, 1853, 1947, 1930] ms`
+  - **Min:** `1,808 ms`
+  - **Median (`p50`):** `1,853 ms`
+  - **95th Percentile (`p95`):** `1,947 ms`
+
+> **Correction:** earlier revisions listed `p50 = 467 ms` as single-thread. `singleThread` was passed in the wrong `fullProve` argument at that time, so snarkjs ran multi-threaded. `provingTimeMs` in `deployments/testnet/*-evidence.json` predates the fix and is multi-threaded too.
 
 ---
 

@@ -20,11 +20,11 @@
 
 ## 2. Clean-Room Deployment Procedure
 
-Run steps in order from `E:\Zakcap` (or via `Makefile` targets):
+Run steps in order from the repository root (or via `Makefile` targets):
 
 ```powershell
 # 1. Install workspace dependencies
-npm install
+npm ci
 
 # 2. Optional when testing against the committed Testnet deployment; required for a brand-new ceremony.
 #    build-circuit.mjs automatically downloads and SHA-256 verifies PSE ppot_0080_14.ptau if missing,

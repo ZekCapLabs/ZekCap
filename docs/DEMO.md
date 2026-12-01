@@ -29,7 +29,7 @@
 - **Narration:** "No contract IDs were manually copy-pasted. `caatinga.config.ts` resolves constructors, runs `ctg wire` hooks, and generates typed bindings across `Market A`, `Market B`, `CreditController`, `CredentialRegistry`, `PolicyRegistry`, and `ZkVerifier`."
 
 ### `0:50 – 1:25` | Track B: Client-Side ZK Passport & Browser Proving (`/passport` + `/proof`)
-- **Screen:** Show `/passport` (`Income 8,000 / Debt 960 / DTI 12% / Global Allowance 10,000 ZUSD`) and click into `/proof` -> run **Sample Proof in Browser Worker**. Show SHA-256 WASM/ZKEY verification matching on-chain `vk_metadata()` and sub-second Web Worker proof output (`11` canonical BN254 `Fr` signals).
+- **Screen:** Show `/passport` (`Income 8,000 / Debt 960 / DTI 12% / Global Allowance 10,000 ZUSD`) and click into `/proof` -> run **Sample Proof in Browser Worker**. Show SHA-256 WASM/ZKEY verification matching on-chain `vk_metadata()` and Web Worker proof output in about two seconds (`11` canonical BN254 `Fr` signals).
 - **Narration:** "Our custom `CreditAuthorizationV1` Circom circuit (`9,351` constraints) runs inside a single-thread Web Worker. Raw income, debt, assets, and the borrower's `subject_secret` never leave the browser."
 
 ### `1:25 – 2:10` | Shared Cross-Market Allowance, Borrow, Repay & Cap Rejection (`/borrow`, `/portfolio`, Testnet Evidence)

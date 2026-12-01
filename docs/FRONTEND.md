@@ -21,7 +21,7 @@
 ## 2. Client Security & Browser Proving Guarantees
 
 1. **Web Worker Isolation (`apps/web/workers/prover.worker.ts`):**
-   - Runs `snarkjs.groth16.fullProve` with `{ singleThread: true }` off the main UI thread (zero `SharedArrayBuffer` / COOP-COEP dependency).
+   - Runs `snarkjs.groth16.fullProve` with `{ singleThread: true }` off the main UI thread (zero `SharedArrayBuffer` / COOP-COEP dependency) and a 32 MiB witness placeholder memory instead of the 2 GiB `circom_runtime` default.
    - Verifies HTTP `200`, `0x0061736d` WASM magic bytes, and exact WebCrypto `SHA-256` checksums against `/artifacts/manifest.json` before proving.
    - Never logs private witness values (`subject_secret`, `income`, `monthly_debt`, `assets`, `salt`, or Merkle paths).
 2. **Freighter / Varial Wallet Guards (`apps/web/lib/wallet.ts`):**

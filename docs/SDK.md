@@ -26,6 +26,7 @@
 - **`proveCreditAuthorizationV1(request, options)`** (`sdk/prover/witness.ts` / `index.ts`):
   - Computes canonical `marketBinding`, `borrowerBinding`, `creditId`, `proofDomain`, `policyHash`, `nullifier`, and exact 24-input circuit witness.
   - Supports `{ singleThread: true }` for reliable browser Web Worker execution (`apps/web/workers/prover.worker.ts`) without `SharedArrayBuffer` / COOP-COEP requirements.
+  - Sets `WITNESS_CALC_OPTIONS` (`sdk/prover/options.ts`), because `circom_runtime` otherwise allocates an unused 2 GiB placeholder memory per witness calculation.
   - Self-verifies generated Groth16 proofs against `verification_key.json` locally before encoding Soroban payloads.
 
 ---

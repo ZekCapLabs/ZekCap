@@ -15,7 +15,8 @@ declare module "snarkjs" {
       wasmFile: string | Uint8Array,
       zkeyFile: string | Uint8Array,
       logger?: unknown,
-      wtnsCalcOptions?: { singleThread?: boolean }
+      wtnsCalcOptions?: { memorySize?: number },
+      proverOptions?: { singleThread?: boolean }
     ): Promise<{
       proof: {
         pi_a: [string, string, ...string[]];

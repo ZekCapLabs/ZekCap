@@ -21,6 +21,7 @@ witness.wtns
 **/.next/
 **/*.tsbuildinfo
 /apps/web/out/
+/out/
 /dist/
 **/.artifacts/zk/*/*.ptau
 **/.artifacts/zk/*/*.zkey

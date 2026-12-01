@@ -1,0 +1,9 @@
+# Artifact manifests pin SHA-256 over exact bytes, so text must stay LF on every platform.
+* text=auto eol=lf
+
+*.wasm binary
+*.zkey binary
+*.ptau binary
+*.glb binary
+*.png binary
+*.mp4 binary

@@ -14,7 +14,7 @@ declare module "snarkjs" {
       wasmFile: unknown,
       zkeyFile: unknown,
       logger?: unknown,
-      wtnsCalcOptions?: unknown,
+      wtnsCalcOptions?: { memorySize?: number },
       proverOptions?: { singleThread?: boolean }
     ): Promise<{ proof: unknown; publicSignals: string[] }>;
     verify(vkey: unknown, publicSignals: string[], proof: unknown): Promise<boolean>;

@@ -4,7 +4,7 @@
 
 > **Document Authority:** This file is the **single source of truth** for the orchestrator and all specialized sub-agents/streams building **ZekCap** (project rename from earlier draft codename *VEIL* to avoid collision with existing crypto projects/wallets; *Freighter* refers strictly to the Stellar browser wallet SDK, never the project name).
 >
-> **Status:** Proposed architecture — **NOT yet implemented or audited**. Start from an empty repository (`ZekCap/`). Normative requirements use **MUST**; optional P1 enhancements must **NOT** block P0. Do **NOT** assume any code, contract, circuit, or deployment already exists. This document is normative unless a verified toolchain limitation requires a formal Architecture Decision Record (`docs/adr/NNNN-title.md`).
+> **Status:** Implemented and deployed on Stellar Testnet, **not audited**. Current state is tracked in `PROGRESS.md`. This file is the original specification and describes the starting point. Normative requirements use **MUST**; optional P1 enhancements must **NOT** block P0. This document is normative unless a verified toolchain limitation requires a formal Architecture Decision Record (`docs/adr/NNNN-title.md`).
 
 ---
 

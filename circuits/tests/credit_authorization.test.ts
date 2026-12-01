@@ -24,6 +24,7 @@ import {
   proveCreditAuthorizationV1,
   type ProvingPolicyParams,
 } from "../../sdk/prover/index.js";
+import { SINGLE_THREAD_PROVER_OPTIONS, WITNESS_CALC_OPTIONS } from "../../sdk/prover/options.js";
 
 import vectors from "../../tests/encoding/golden-vectors.json" with { type: "json" };
 
@@ -106,10 +107,19 @@ async function expectWitnessOrProveFailure(witness: Record<string, unknown>) {
         wasm: string,
         zkey: string,
         logger?: unknown,
-        opts?: { singleThread?: boolean }
+        wtnsCalcOptions?: { memorySize?: number },
+        proverOptions?: { singleThread?: boolean }
       ) => Promise<unknown>
-    )(witness, WASM_PATH, ZKEY_PATH, undefined, { singleThread: true })
-  ).rejects.toThrow();
+    )(
+      witness,
+      WASM_PATH,
+      ZKEY_PATH,
+      undefined,
+      WITNESS_CALC_OPTIONS,
+      SINGLE_THREAD_PROVER_OPTIONS
+    )
+    // A bare toThrow() would also accept an out-of-memory error as a "rejected" witness.
+  ).rejects.toThrow(/Assert Failed/);
 }
 
 describe("CreditAuthorizationV1 Circuit Security & Boundary Suite", () => {

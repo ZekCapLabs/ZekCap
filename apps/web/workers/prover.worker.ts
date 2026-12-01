@@ -4,6 +4,10 @@ import {
   encodeSnarkjsProofToHex,
   type SnarkjsProofJson,
 } from "../../../sdk/credentials/codec";
+import {
+  SINGLE_THREAD_PROVER_OPTIONS,
+  WITNESS_CALC_OPTIONS,
+} from "../../../sdk/prover/options";
 import { sha256HexSafe } from "../lib/crypto-safe";
 
 export interface ProverWorkerRequest {
@@ -158,8 +162,8 @@ self.onmessage = async (event: MessageEvent<ProverWorkerRequest>) => {
       artifacts.wasmBytes as unknown as string,
       artifacts.zkeyBytes as unknown as string,
       undefined,
-      undefined,
-      { singleThread: true }
+      WITNESS_CALC_OPTIONS,
+      SINGLE_THREAD_PROVER_OPTIONS
     );
     const provingTimeMs = Math.round(performance.now() - t0);
 

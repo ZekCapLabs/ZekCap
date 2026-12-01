@@ -1,7 +1,7 @@
 # ZekCap Security Audit & Verification Report
 
 **Audit Date:** 2026-12-01  
-**Target Workspace:** `E:\Zakcap` (`crates/*`, `contracts/*`, `circuits/*`, `sdk/*`, `tests/protocol-suite/*`)  
+**Target Workspace:** repository root (`crates/*`, `contracts/*`, `circuits/*`, `sdk/*`, `tests/protocol-suite/*`)  
 **Soroban SDK / Target:** `soroban-sdk 28.0.0`, `wasm32v1-none`, Protocol 30 Testnet  
 
 ---
@@ -13,7 +13,7 @@
 | `cargo fmt --check` | Entire Rust workspace (`crates/*`, `contracts/*`, `tests/*`) | `PASS` | Clean formatting across all crates |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Production + test targets across all crates | `PASS (0 errors, 0 warnings)` | Strict lint gate enforced |
 | `cargo test --workspace` | Unit tests, `ttl_persistence`, `authorization`, `integration`, `invariants` (`10,000`-step model + `60`-op live Soroban fuzz) | `PASS` | Zero skipped tests |
-| `npx vitest run` | `golden-vectors` (`Circom <-> TS <-> Rust`), `apps/issuer`, `circuits/tests/credit_authorization.test.ts`, `tests/frontend/web-utils.test.ts` | `PASS` | Mutates all 11 signals, tests `64/80`-bit DTI boundary, wraparound, past-due boundary, and zero-`localStorage` passport storage |
+| `npx vitest run` | `golden-vectors` (`Circom <-> TS <-> Rust`), `apps/issuer`, `circuits/tests/credit_authorization.test.ts`, `tests/frontend/web-utils.test.ts` | `PASS` | Mutates all 11 signals, tests `64/80`-bit DTI boundary, wraparound, past-due boundary, and zero-`localStorage` passport storage. Re-verified 2026-12-01 after the negative tests were tightened to require a circuit constraint failure (`Assert Failed`); results before that date could not distinguish it from a runtime error |
 | `npx tsc --noEmit` | Root TypeScript SDK, scripts, issuer, tests | `PASS` | Exit code 0 |
 | `npx tsx scripts/verify-artifacts.ts` | SHA-256 checksums (WASM, zkey, VK, `m1_pure_crystal.glb`), WASM/GLB magic bytes, zero hardcoded contract IDs, live Testnet `vk_metadata` | `PASS` | Matches embedded VK hash `e1c3c52b5e33...` |
 | `npx tsx scripts/smoke-wallet-e2e.ts` | Headless Chromium connected Freighter E2E (`/`, `/passport`, `/proof`, `/markets/A`, `/borrow`, `/portfolio`) | `PASS` | Verifies WebGL M1, RAM/volatile-session credential vault (`localStorage === null`), Web Worker Groth16 proof, Freighter XDR signing, and live Testnet Borrow/Repay |
