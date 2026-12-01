@@ -15,6 +15,34 @@
 
 ---
 
+## What the Proof Guarantees
+
+A valid `CreditAuthorizationV1` proof accepted by `CreditController` means that the prover knows a witness for which all of the following hold:
+
+| # | Guarantee | Enforced by |
+|---|---|---|
+| G1 | A credential with these hidden attributes is a leaf of the Merkle tree with the public `root` | Circuit, depth-16 Poseidon inclusion |
+| G2 | The prover knows the `subject_secret` committed in that leaf | Circuit |
+| G3 | `income >= min_income`, `assets >= min_assets` and `debt * 10000 <= income * max_dti_bps` for the policy with the public `policy_hash` | Circuit, 64-bit operands and 80-bit products |
+| G4 | The public `allowance` is the one the issuer put in the credential | Circuit |
+| G5 | `0 < amount <= allowance`, `amount <= max_principal`, credential not expired in `epoch` | Circuit |
+| G6 | `credit_id` and `nullifier` derive from the same secret, so one credential cannot produce two credit identities in one `credit_domain` | Circuit |
+| G7 | The proof is bound to one market, borrower address, amount, nonce, policy, day and controller | Circuit and controller |
+| G8 | The root and the policy are active, the nullifier is unused and total exposure stays within `allowance` | Controller. The circuit cannot see ledger state |
+
+## What the Proof Does Not Guarantee
+
+- That the attributes are true. The issuer is trusted, and in this demo it is synthetic.
+- That one person holds only one credential. Uniqueness is checked off-chain by the issuer.
+- That the borrower will repay, or has no debt outside ZekCap.
+- That the prover is the person the credential was issued to. A shared secret and envelope can be used by anyone.
+- Unlinkability. `credit_id`, `allowance`, `amount` and the wallet address are public, and loans of one credential are linkable across markets.
+- Soundness against whoever ran the trusted setup. Phase 2 was a single-party demo ceremony.
+
+Every rejection path is covered by automated tests and by [six transactions rejected on Testnet](../deployments/testnet/rejection-evidence.json).
+
+---
+
 ## 2. Trust Boundaries & Assumptions
 
 | Boundary | Trusted For | Untrusted / Constrained By |

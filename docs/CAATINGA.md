@@ -24,6 +24,7 @@ Instead of copying contract addresses manually between deploy commands:
   - `credentialRegistry.set_issuer`
   - `creditController.register_market` (`marketA`, `marketB`)
   - `policyRegistry.register_market_owner` (`marketA`, `marketB`)
+- Link read-back (`postDeployRead`, part of `ctg wire`) checks `is_issuer`, `is_market_enabled` and `get_market_owner` on-chain and fails the wire if one is wrong. Transcript: [evidence/caatinga-status.md](./evidence/caatinga-status.md).
 - Read-only smoke assertions (`smoke.reads`, executed via `ctg smoke`) assert `is_issuer == true`, `is_market_enabled(marketA) == true`, `is_market_enabled(marketB) == true`, plus `zkVerifier.vk_metadata()` and `marketA/B.get_pool()`.
 
 ---

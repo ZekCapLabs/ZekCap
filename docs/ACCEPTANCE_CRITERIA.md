@@ -1,34 +1,42 @@
-# ZekCap — Hackathon & Engineering Acceptance Criteria
+# Requirements and Evidence
 
----
+Each row quotes one rule or deliverable of the bounty and points to the evidence. Status is "Met", "Partial" or "Open".
 
-## Track A — Multi-Contract & Composable DeFi Checklist
+## Multi-Contract & Composable DeFi
 
-| Requirement | Proof Artifact / Verification Location |
+| Requirement | Evidence | Status |
+|---|---|---|
+| Implement at least three smart contracts with real cross-contract calls | 5 contracts, 6 instances. `lending-market` calls `policy-registry`, `credit-controller` and the SAC. `credit-controller` calls `credential-registry`, `policy-registry` and `zk-verifier`. See [loans.rs](../contracts/lending-market/src/loans.rs) and [authorization.rs](../contracts/credit-controller/src/authorization.rs) | Met |
+| Define deployment order and contract wiring in the Caatinga configuration | [caatinga.config.ts](../caatinga.config.ts): `dependsOn`, `${contracts.*.contractId}` constructor arguments, `postDeploy`, `postDeployRead` | Partial: `configure_domains` runs from `scripts/deploy.ts` |
+| Use Caatinga's multi-contract deployment and ctg wire functionality | `ctg deploy` and `ctg wire` in [scripts/deploy.ts](../scripts/deploy.ts), transcript in [caatinga-status.md](./evidence/caatinga-status.md) | Met |
+| Include tests covering cross-contract authorization | [authorization.rs](../tests/protocol-suite/tests/authorization.rs) and [integration.rs](../tests/protocol-suite/tests/integration.rs) with explicit nested `MockAuth` trees, negative cases in [credit-controller tests](../contracts/credit-controller/src/tests.rs) | Met |
+| Document composability risks, including dependency upgrades and reentrancy considerations | [COMPOSABILITY.md](./COMPOSABILITY.md): reentrancy in section 2, upgrades in section 4, open risks in section 5 | Met |
+| Public GitHub repository | https://github.com/integral-830/ZekCap | Met |
+| Smart contract architecture diagram | [README section 3](../README.md), [ARCHITECTURE.md](./ARCHITECTURE.md) | Met |
+| caatinga.config.ts and generated deployment artifacts | [caatinga.config.ts](../caatinga.config.ts), [caatinga.artifacts.json](../caatinga.artifacts.json), [manifest.json](../deployments/testnet/manifest.json), `sdk/bindings/*` | Met |
+| Reproducible clean deployment procedure | [DEPLOYMENT.md](./DEPLOYMENT.md), `scripts/deploy.ts --clean`. Last full run 2026-11-30 | Met |
+| Testnet demonstration with consistent ctg status output | [caatinga-status.md](./evidence/caatinga-status.md), [demo-evidence.json](../deployments/testnet/demo-evidence.json) | Met |
+| Demo video (maximum 3 minutes) | Script in [DEMO.md](./DEMO.md) | Open |
+| Caatinga friction log | [CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md), 9 entries | Met |
+
+## Zero-Knowledge & Privacy
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Use Caatinga's ZK workflow (ctg zk init, ctg zk build) or justify an alternative | Alternative justified in [ADR 0001](./adr/0001-bn254-and-caatinga-orchestration.md), both commands executed in [ctg-zk-transcript.md](./evidence/ctg-zk-transcript.md) | Met |
+| Implement an original circuit, not just the default template example | [credit_authorization.circom](../circuits/credit_authorization.circom), 9,351 constraints, 11 public signals | Met |
+| Deploy a proof verifier to Stellar testnet using Caatinga | `zkVerifier` in [caatinga.artifacts.json](../caatinga.artifacts.json), [verifier source](../contracts/zk-verifier/src/lib.rs) | Met |
+| Demonstrate a valid proof being accepted and an invalid proof being rejected on-chain | Accepted: borrows in [demo-evidence.json](../deployments/testnet/demo-evidence.json). Rejected: six FAILED transactions in [rejection-evidence.json](../deployments/testnet/rejection-evidence.json) | Met |
+| Document the threat model, including what the proof guarantees and its limitations | [THREAT_MODEL.md](./THREAT_MODEL.md): guarantees G1 to G8, what is not guaranteed, residual risks | Met |
+| Public GitHub repository containing the circuit, verifier contract and proof generation scripts | [circuits](../circuits), [contracts/zk-verifier](../contracts/zk-verifier), [sdk/prover](../sdk/prover) | Met |
+| Reproducible deployment instructions | [DEPLOYMENT.md](./DEPLOYMENT.md) | Met |
+| Automated test demonstrating invalid-proof rejection | [circuit tests](../circuits/tests/credit_authorization.test.ts) and [verifier tests](../contracts/zk-verifier/src/tests.rs), run in CI | Met |
+| Demo video (maximum 3 minutes) | Script in [DEMO.md](./DEMO.md) | Open |
+| Caatinga friction log | [CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md) | Met |
+
+## Required Links
+
+| Link | Value |
 |---|---|
-| Implement `>= 3` smart contracts with real cross-contract calls | `5` Soroban crates (`6` deployed instances: `credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`); `LendingMarket -> PolicyRegistry + SAC + CreditController -> CredentialRegistry + PolicyRegistry + ZkVerifier` |
-| Define deployment order and contract wiring in Caatinga config | [caatinga.config.ts](../caatinga.config.ts) (`dependsOn`, `${contracts.<name>.contractId}`, `postDeploy`, `smoke.reads`) |
-| Use Caatinga multi-contract deployment & `ctg wire` functionality | `scripts/deploy.ts` invokes `ctg build`, `ctg deploy`, `ctg wire`, `ctg generate`, `ctg status --strict`, `ctg smoke` |
-| Include tests covering cross-contract authorization | `tests/protocol-suite/tests/authorization.rs` (strict nested `MockAuth` auth trees without `mock_all_auths`, borrower auth mismatch, market spoofing, wrong controller auth) |
-| Document composability risks (dependency upgrades, reentrancy) | [docs/COMPOSABILITY.md](./COMPOSABILITY.md) + atomic rollback & policy upgrade tests |
-| Smart contract architecture diagram | [docs/ARCHITECTURE.md](./ARCHITECTURE.md) |
-| `caatinga.config.ts` & generated deployment artifacts | `caatinga.config.ts`, `caatinga.artifacts.json`, `sdk/bindings/*`, `deployments/testnet/manifest.json` |
-| Reproducible clean deployment procedure | [docs/DEPLOYMENT.md](./DEPLOYMENT.md), `Makefile`, `scripts/bootstrap.ts`, `scripts/deploy.ts --clean`, `scripts/seed.ts` |
-| Testnet demonstration with consistent `ctg status` output | `ctg status --network testnet --strict` (`✓` deployed + `fresh` bindings for all 6 instances) |
-| Demo video script (`<= 3 minutes`) | [docs/DEMO.md](./DEMO.md) |
-| Caatinga friction log | [docs/CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md) |
-
----
-
-## Track B — Zero-Knowledge & Privacy Checklist
-
-| Requirement | Proof Artifact / Verification Location |
-|---|---|
-| Use Caatinga ZK workflow or justify alternative | [docs/adr/0001-bn254-and-caatinga-orchestration.md](./adr/0001-bn254-and-caatinga-orchestration.md) & `FL-001` in [CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md) |
-| Implement an original circuit (not default template) | `circuits/credit_authorization.circom` (`CreditAuthorizationV1(16)`, `9,351` constraints, custom eligibility/DTI/Merkle/nullifier/domain separation) |
-| Deploy proof verifier to Stellar Testnet using Caatinga | `zkVerifier` deployed & tracked via `caatinga.artifacts.json` + `vk_metadata()` verification |
-| Demonstrate valid proof accepted & invalid proof rejected on-chain | `scripts/demo.ts` (`deployments/testnet/demo-evidence.json`), `scripts/demo-rejections.ts` (`deployments/testnet/rejection-evidence.json`) + `zk-verifier` unit tests + `/security-lab` |
-| Document threat model (guarantees & limitations) | [docs/THREAT_MODEL.md](./THREAT_MODEL.md) |
-| Public repository with circuit, verifier contract, and proof scripts | `circuits/`, `contracts/zk-verifier/`, `sdk/prover/`, `apps/issuer/` |
-| Automated test demonstrating invalid-proof rejection | `circuits/tests/credit_authorization.test.ts`, `contracts/zk-verifier/src/tests.rs` (including corrupted proofs and `n + r` non-canonical rejection) |
-| Reproducible deployment instructions & Caatinga friction log | [docs/DEPLOYMENT.md](./DEPLOYMENT.md), [docs/CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md) |
+| Repository | https://github.com/integral-830/ZekCap |
+| Video demo | Open |

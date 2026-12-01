@@ -70,3 +70,17 @@ If two transactions by the same borrower land in the same ledger concurrently, s
 | **`ZkVerifier` Circuit Upgrade (`V1 -> V2`)** | Existing `CreditAuthorizationV1` reservations untouched | `ZkVerifier` allows admin WASM upgrade (`admin.require_auth()`), verified against published `vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC`). `proof_domain` hashes `(TAG_PROOF_DOMAIN, circuit_version_num, credit_domain)`, separating V1 vs V2 nullifier spaces while keeping `credit_domain` (and thus `credit_id` exposure continuity) stable across circuit versions. |
 | **`LendingMarket` `disable_market` / `set_controller`** | Borrowers retain repayment & collateral exit paths | `CreditController.disable_market` halts new reservations (`UnknownMarket`) while explicitly permitting `release` for active loans. `LendingMarket.set_controller` rejects updates (`InvalidState`) whenever `outstanding_principal > 0`. |
 | **Caatinga Orchestration & Desync Prevention** | Zero manual address errors across 6 deployments | `caatinga.config.ts` resolves dependencies topologically (`${contracts.<name>.contractId}`). Post-deploy wiring (`ctg wire`) and `scripts/verify-artifacts.ts` validate deployed WASM hashes and on-chain `zkVerifier.vk_metadata()` against `circuits/artifacts/manifest.json`. |
+
+---
+
+## 5. Known Open Composability Risks
+
+These are not mitigated in the deployed version.
+
+| Risk | Why it matters | Current mitigation |
+|---|---|---|
+| `ZkVerifier.upgrade` replaces code under the same address | `CreditController` stores only the verifier address. A compromised admin key could install a verifier that accepts any proof, and the controller would not notice | Admin key custody, off-chain `vk_metadata()` check in `scripts/verify-artifacts.ts` |
+| `register_market` always sets the market to enabled | `ctg wire` runs it on every full deploy, so a market disabled in an incident would be enabled again | Remove the market from `postDeploy` before running `ctg wire` after an incident |
+| `configure_domains` runs from `scripts/deploy.ts`, not from `ctg wire` | One setup step is outside the Caatinga dependency graph. The controller rejects borrows until it is done (`NotInitialized`) | One-shot call, checked against the expected value on every deploy |
+| `ctg status --strict` checks binding freshness and does not read the chain | It stays green after an out-of-band upgrade | `postDeployRead`, `ctg smoke` and `verify-artifacts.ts` read the chain |
+| Registered markets are trusted to report `release` honestly | A malicious registered market could free exposure without repayment | Registration is admin-only |

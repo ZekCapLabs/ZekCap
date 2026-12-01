@@ -6,6 +6,8 @@
 
 ---
 
+Live demo: https://zekcap.79-137-204-191.nip.io. Requirement-by-requirement evidence: [docs/ACCEPTANCE_CRITERIA.md](./docs/ACCEPTANCE_CRITERIA.md).
+
 ## 1. Overview & Motivation
 
 ZekCap solves the core privacy-vs-solvency trilemma in decentralized lending:
@@ -35,6 +37,25 @@ Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg d
 ---
 
 ## 3. Architecture & Cross-Contract Call Flow
+
+```mermaid
+flowchart LR
+  U["Borrower wallet"] -->|borrow, repay| MA["marketA"]
+  U -->|borrow, repay| MB["marketB"]
+  W["Browser prover"] -->|proof and 11 public signals| U
+  MA -->|authorize_and_reserve, release| CC["creditController"]
+  MB -->|authorize_and_reserve, release| CC
+  MA -->|get_active_policy| PR["policyRegistry"]
+  MB -->|get_active_policy| PR
+  CC -->|is_active, get_root| CR["credentialRegistry"]
+  CC -->|get_active_policy| PR
+  CC -->|verify| ZV["zkVerifier"]
+  MA -->|transfer| T["ZUSD SAC"]
+  MB -->|transfer| T
+  I["Issuer CLI"] -->|publish_root| CR
+```
+
+Call order and authorization inside one borrow:
 
 ```text
 Borrower Signature (root SorobanAuthEntry)

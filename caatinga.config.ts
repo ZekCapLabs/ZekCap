@@ -143,6 +143,32 @@ export default defineConfig({
       source: "zekcap-admin",
     },
   ],
+  // Read back from the chain after every wire. `ctg wire` fails if a link is missing.
+  postDeployRead: [
+    {
+      contract: "credentialRegistry",
+      method: "is_issuer",
+      args: { issuer: ISSUER_ADDRESS },
+      source: "zekcap-deployer",
+      expect: "true",
+    },
+    ...(["marketA", "marketB"] as const).flatMap((market) => [
+      {
+        contract: "creditController",
+        method: "is_market_enabled",
+        args: { market: "\\\\${contracts." + market + ".contractId}" },
+        source: "zekcap-deployer",
+        expect: "true",
+      },
+      {
+        contract: "policyRegistry",
+        method: "get_market_owner",
+        args: { market: "\\\\${contracts." + market + ".contractId}" },
+        source: "zekcap-deployer",
+        expect: { matcher: "contains" as const, value: ADMIN_ADDRESS },
+      },
+    ]),
+  ],
   smoke: {
     reads: [
       {

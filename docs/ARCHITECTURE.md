@@ -70,7 +70,7 @@ flowchart TD
    - `LendingMarket` verifies pool liquidity, pause state, active policy solvency (`collateral >= principal + interest`), slippage bounds (`max_collateral`, `max_interest`), calls `CreditController.authorize_and_reserve`, pulls ZUSD collateral, transfers ZUSD principal to the borrower, and snapshots immutable loan terms in `Persistent` storage.
 4. **Repayment & Default Release (`LendingMarket.repay` / `settle_default`):**
    - Upon full `principal + interest` repayment, `LendingMarket` refunds locked collateral to the borrower and calls `CreditController.release(market, loan_id)` to decrement `global_exposure[credit_id]`.
-   - Upon expiration after `due_at`, `settle_default` locks/claims collateral to the pool (`available_liquidity += collateral`) and calls `CreditController.release_default(market, loan_id)`, freeing reservation bookkeeping while keeping the defaulted record frozen (`credit_id` exposure behavior enforced explicitly).
+   - Upon expiration after `due_at`, `settle_default` moves `min(collateral, principal + interest)` into the pool, returns the surplus to the borrower and calls `CreditController.release_default(market, loan_id)`, freeing reservation bookkeeping while keeping the defaulted record frozen (`credit_id` exposure behavior enforced explicitly).
 
 ---
 

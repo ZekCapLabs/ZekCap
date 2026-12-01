@@ -93,7 +93,8 @@ async function main() {
     for (const r of ROUTES_TO_CHECK) {
       await cdp.send("Page.navigate", { url: `${baseUrl}${r.path}` });
       let bodyText = "";
-      for (let attempt = 0; attempt < 25; attempt++) {
+      // Pages read live Testnet state, so allow for a slow public RPC.
+      for (let attempt = 0; attempt < 160; attempt++) {
         bodyText = await cdp.evaluate<string>("document.body ? document.body.innerText : ''");
         if (bodyText && bodyText.includes(r.mustMatch)) break;
         await new Promise((res) => setTimeout(res, 250));
@@ -123,5 +124,10 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
+  if (process.env.GITHUB_ACTIONS) {
+    // Workflow logs need a login, annotations do not.
+    const message = String(err).replaceAll("%", "%25").replaceAll("\n", "%0A");
+    console.log(`::error title=smoke-web::${message}`);
+  }
   process.exit(1);
 });

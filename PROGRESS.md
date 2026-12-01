@@ -111,3 +111,9 @@
 - `smoke-web.ts` fails in CI when no browser is found. It used to pass after the HTTP checks only.
 - Fixed two races in the browser test harness (evaluation during reload, timers left after close). `smoke-wallet-e2e.ts --dry-run` failed in 4 of 5 runs before and passed 8 of 8 after.
 - Vitest suite now has 41 tests (4 new in `tests/encoding/rejections.test.ts`), 3 of 3 runs green. Rust 26/26.
+
+### Requirement Audit Against the Official Bounty Text (2026-12-01, `DONE`)
+- Rewrote [docs/ACCEPTANCE_CRITERIA.md](./docs/ACCEPTANCE_CRITERIA.md) with one row per official rule and deliverable. Open: demo video. Partial: `configure_domains` runs outside `ctg wire`.
+- Added `postDeployRead` to `caatinga.config.ts`. `ctg wire` now reads five links back from Testnet. Verified both ways: exit 0 on the real deployment, exit 1 (`CAATINGA_POST_DEPLOY_VERIFY_FAILED`) with a wrong expected owner.
+- Added explicit proof guarantees and non-guarantees to the threat model, open risks to `COMPOSABILITY.md`, a rendered diagram to the README and [docs/evidence/caatinga-status.md](./docs/evidence/caatinga-status.md).
+- Fixed `ARCHITECTURE.md`: `settle_default` moves `min(collateral, debt)` and returns the surplus, it does not claim the whole collateral.
