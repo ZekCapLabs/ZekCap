@@ -14,7 +14,9 @@ import { dirname, resolve } from "path";
 import {
   BN254_R,
   MERKLE_DEPTH,
-  SCHEMA_VERSION_V1,
+  SCHEMA_VERSION,
+  UNBOUND_OWNER,
+  addressBinding,
   assertCanonicalScalar,
   computeLeaf,
   computeSecretCommitment,
@@ -33,13 +35,16 @@ export interface RosterMember {
   allowance: string;
   expiryEpoch: string;
   schemaVersion: string;
+  /** Main wallet (G... or C...), null for an unbound demo passport. */
+  ownerAddress: string | null;
+  ownerHex: string;
   leafHex: string;
   revoked: boolean;
   updatedAt: string;
 }
 
 export interface IssuerRosterState {
-  version: 1;
+  version: 2;
   rootVersion: number;
   currentRootHex: string;
   merkleDepth: number;
@@ -60,6 +65,8 @@ export interface IssuerCredentialEnvelope {
   leafIndex: number;
   secretCommitmentHex: string;
   saltHex: string;
+  /** Wallet the passport is bound to (ADR 0003). bindingHex is all zeros when unbound. */
+  owner: { address: string | null; bindingHex: string };
   attributes: {
     income: string;
     monthlyDebt: string;
@@ -171,7 +178,7 @@ export function loadOrInitRoster(rosterPath: string, issuerAddress: string): Iss
   const abs = resolve(rosterPath);
   if (!existsSync(abs)) {
     return {
-      version: 1,
+      version: 2,
       rootVersion: 0,
       currentRootHex: "",
       merkleDepth: MERKLE_DEPTH,
@@ -181,8 +188,9 @@ export function loadOrInitRoster(rosterPath: string, issuerAddress: string): Iss
     };
   }
   const parsed = JSON.parse(readFileSync(abs, "utf8")) as IssuerRosterState;
-  if (parsed.version !== 1 || parsed.merkleDepth !== MERKLE_DEPTH) {
-    throw new Error(`Unsupported roster schema in ${abs}`);
+  if (parsed.version !== 2 || parsed.merkleDepth !== MERKLE_DEPTH) {
+    // Version 1 leaves have no owner and cannot be proven with the current circuit.
+    throw new Error(`Unsupported roster schema in ${abs} (need version 2, see ADR 0003)`);
   }
   return parsed;
 }
@@ -195,6 +203,12 @@ export interface IssueCredentialInput {
   assets: string;
   allowance: string;
   expiryEpoch: string;
+  /** Main wallet address. Omit only for public demo passports, which stay unbound. */
+  ownerAddress?: string | null;
+}
+
+async function ownerBindingOf(ownerAddress: string | null | undefined): Promise<bigint> {
+  return ownerAddress ? addressBinding(ownerAddress) : UNBOUND_OWNER;
 }
 
 async function buildTree(state: IssuerRosterState): Promise<SparsePoseidonMerkleTree> {
@@ -237,6 +251,7 @@ export async function exportCurrentEnvelopes(
       leafIndex: m.leafIndex,
       secretCommitmentHex: m.secretCommitmentHex,
       saltHex: m.saltHex,
+      owner: { address: m.ownerAddress, bindingHex: m.ownerHex },
       attributes: {
         income: m.income,
         monthlyDebt: m.monthlyDebt,
@@ -308,6 +323,9 @@ export async function issueOrRenewCredential(
       );
     }
 
+    const ownerAddress = input.ownerAddress ?? null;
+    const ownerBinding = await ownerBindingOf(ownerAddress);
+    const ownerHex = hex32FromScalar(ownerBinding);
     const salt = generateCanonicalNonZeroSecret();
     const leaf = await computeLeaf({
       secretCommitment: commitment,
@@ -317,7 +335,8 @@ export async function issueOrRenewCredential(
       assets,
       allowance,
       expiryEpoch,
-      schemaVersion: SCHEMA_VERSION_V1,
+      owner: ownerBinding,
+      schemaVersion: SCHEMA_VERSION,
     });
     const saltHex = hex32FromScalar(salt);
     const leafHex = hex32FromScalar(leaf);
@@ -333,6 +352,10 @@ export async function issueOrRenewCredential(
       bySubject.assets = assets.toString();
       bySubject.allowance = allowance.toString();
       bySubject.expiryEpoch = expiryEpoch.toString();
+      // Renewal may move the passport to a new main wallet; secret and credit_id stay the same.
+      bySubject.ownerAddress = ownerAddress;
+      bySubject.ownerHex = ownerHex;
+      bySubject.schemaVersion = SCHEMA_VERSION.toString();
       bySubject.leafHex = leafHex;
       bySubject.revoked = false;
       bySubject.updatedAt = now;
@@ -352,7 +375,9 @@ export async function issueOrRenewCredential(
         assets: assets.toString(),
         allowance: allowance.toString(),
         expiryEpoch: expiryEpoch.toString(),
-        schemaVersion: SCHEMA_VERSION_V1.toString(),
+        schemaVersion: SCHEMA_VERSION.toString(),
+        ownerAddress,
+        ownerHex,
         leafHex,
         revoked: false,
         updatedAt: now,
@@ -372,7 +397,7 @@ export async function issueOrRenewCredential(
 
     const envelope: IssuerCredentialEnvelope = {
       schema: "zekcap.credential-envelope.v1",
-      schemaVersion: SCHEMA_VERSION_V1.toString(),
+      schemaVersion: SCHEMA_VERSION.toString(),
       subjectRef: input.subjectRef,
       issuerAddress,
       rootVersion: state.rootVersion,
@@ -381,6 +406,7 @@ export async function issueOrRenewCredential(
       leafIndex,
       secretCommitmentHex: normCommitmentHex,
       saltHex,
+      owner: { address: ownerAddress, bindingHex: ownerHex },
       attributes: {
         income: income.toString(),
         monthlyDebt: monthlyDebt.toString(),
@@ -468,6 +494,7 @@ export async function recombineEnvelopeWithSecret(
     assets: BigInt(envelope.attributes.assets),
     allowance: BigInt(envelope.attributes.allowance),
     expiryEpoch: BigInt(envelope.attributes.expiryEpoch),
+    owner: BigInt("0x" + envelope.owner.bindingHex),
     schemaVersion: BigInt(envelope.schemaVersion),
   });
 

@@ -59,6 +59,7 @@ describe("ZekCap Canonical Encoding & Cross-Language Golden Vectors", () => {
         assets: BigInt(l.assets),
         allowance: BigInt(l.allowance),
         expiryEpoch: BigInt(l.expiryEpoch),
+        owner: BigInt("0x" + l.ownerHex),
         schemaVersion: BigInt(l.schemaVersion),
       });
       expect(hex32FromScalar(got)).toBe(l.leafHex);
@@ -142,11 +143,11 @@ describe("ZekCap Canonical Encoding & Cross-Language Golden Vectors", () => {
     );
     expect(encoded.c).toBe("0".repeat(63) + "3" + "0".repeat(63) + "4");
 
-    // 11-signal strict length & canonical guard
+    // 12-signal strict length & canonical guard
     expect(() => encodePublicSignalsArray([1n, 2n])).toThrow();
     expect(() =>
-      encodePublicSignalsArray([1, 2, 3, 4, 5, 6, 7, 8, BN254_R + 1n, 10, 11])
+      encodePublicSignalsArray([1, 2, 3, 4, 5, 6, 7, 8, BN254_R + 1n, 10, 11, 12])
     ).toThrow();
-    expect(encodePublicSignalsArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toHaveLength(11);
+    expect(encodePublicSignalsArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toHaveLength(12);
   });
 });

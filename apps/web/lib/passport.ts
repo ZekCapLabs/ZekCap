@@ -2,7 +2,8 @@ import {
   BN254_R,
   CIRCUIT_VERSION_V1_NUM,
   MERKLE_DEPTH,
-  SCHEMA_VERSION_V1,
+  SCHEMA_VERSION,
+  UNBOUND_OWNER,
   addressBinding,
   computeCreditId,
   computeEmptyLeaf,
@@ -26,6 +27,8 @@ export interface LocalBrowserCredential {
     rootHex: string;
     saltHex: string;
     schemaVersion: string;
+    /** Wallet the passport is bound to (ADR 0003). Zero bindingHex means unbound. */
+    owner: { address: string | null; bindingHex: string };
     attributes: {
       income: string;
       monthlyDebt: string;
@@ -124,12 +127,49 @@ function assertU64Decimal(raw: unknown, label: string, positive = false): string
   return v.toString();
 }
 
+/** Detects Step 1 backups/requests or raw Step 2 envelopes pasted into the wrong passport box. */
+function describeMisplacedPassportPayload(
+  rec: Record<string, unknown>,
+  expected: "envelope" | "credential"
+): string | null {
+  const hasEnvelopeShape =
+    Boolean(rec.attributes && typeof rec.attributes === "object") &&
+    Boolean(rec.merkle && typeof rec.merkle === "object") &&
+    typeof rec.rootHex === "string";
+
+  if (expected === "credential" && hasEnvelopeShape && typeof rec.subjectSecretHex !== "string") {
+    return "This looks like a Step 2 IssuerEnvelope without your private secret. Switch to 'Create a new passport (3 steps)' and paste it in Step 3 so it combines with your secret.";
+  }
+
+  const targetObj =
+    rec.envelope && typeof rec.envelope === "object"
+      ? (rec.envelope as Record<string, unknown>)
+      : rec;
+  const targetHasEnvelope =
+    Boolean(targetObj.attributes && typeof targetObj.attributes === "object") &&
+    Boolean(targetObj.merkle && typeof targetObj.merkle === "object");
+
+  if (!targetHasEnvelope && typeof rec.subjectSecretHex === "string") {
+    return expected === "envelope"
+      ? "You uploaded your Step 1 Private Secret Backup (`subjectSecretHex`), not a signed Step 2 IssuerEnvelope. Load your secret in the lower 'Load secret backup file' control, and paste the IssuerEnvelope returned by an issuer above."
+      : "This is only your Step 1 Private Secret Backup (`subjectSecretHex`), not a complete LocalBorrowerCredential passport file.";
+  }
+  if (!targetHasEnvelope && typeof targetObj.secretCommitmentHex === "string" && typeof targetObj.rootHex !== "string") {
+    return "This is your outgoing Step 1 Issuer Request (blinded commitment only), not the signed IssuerEnvelope returned by a credit issuer in Step 2.";
+  }
+  return null;
+}
+
 /** Validates untrusted JSON/session passport payloads before storing in RAM vault or calling prover. */
 export function validateBrowserCredential(raw: unknown): LocalBrowserCredential {
   if (!raw || typeof raw !== "object") {
     throw new Error("Invalid ZekCap credential JSON: expected object.");
   }
   const obj = raw as Partial<LocalBrowserCredential>;
+  const misplaced = describeMisplacedPassportPayload(raw as Record<string, unknown>, "credential");
+  if (misplaced) {
+    throw new Error(misplaced);
+  }
   const subjectSecretHex = assertCanonicalHex32(obj.subjectSecretHex, "subjectSecretHex", true);
   const env = obj.envelope;
   if (!env || typeof env !== "object") {
@@ -177,12 +217,25 @@ export function validateBrowserCredential(raw: unknown): LocalBrowserCredential 
   const allowance = assertU64Decimal(attrs.allowance, "allowance", false);
   const expiryEpoch = assertU64Decimal(attrs.expiryEpoch, "expiryEpoch", false);
   const schemaVer = String(env.schemaVersion ?? "1");
-  if (schemaVer !== "1") {
-    throw new Error(`Unsupported credential schemaVersion: ${schemaVer}`);
+  if (schemaVer !== SCHEMA_VERSION.toString()) {
+    throw new Error(
+      schemaVer === "1"
+        ? "This passport has the old format without a wallet owner. Ask the issuer for a new one."
+        : `Unsupported credential schemaVersion: ${schemaVer}`
+    );
+  }
+  const rawOwner = (envRec.owner ?? {}) as { address?: unknown; bindingHex?: unknown };
+  const ownerBindingHex = assertCanonicalHex32(rawOwner.bindingHex, "envelope.owner.bindingHex", false);
+  const ownerAddress =
+    typeof rawOwner.address === "string" && /^[GC][A-Z2-7]{55}$/.test(rawOwner.address)
+      ? rawOwner.address
+      : null;
+  if (BigInt("0x" + ownerBindingHex) !== UNBOUND_OWNER && !ownerAddress) {
+    throw new Error("Invalid envelope.owner: a bound passport must name its owner address.");
   }
 
   return {
-    schemaVersion: "1",
+    schemaVersion: SCHEMA_VERSION.toString(),
     subjectSecretHex,
     mode: env.issuerAddress === "LOCAL_EPHEMERAL_LAB" ? "ephemeral_lab" : "issuer_imported",
     envelope: {
@@ -192,6 +245,7 @@ export function validateBrowserCredential(raw: unknown): LocalBrowserCredential 
       rootHex,
       saltHex,
       schemaVersion: schemaVer,
+      owner: { address: ownerAddress, bindingHex: ownerBindingHex },
       attributes: {
         income,
         monthlyDebt,
@@ -222,7 +276,10 @@ export function loadSessionCredential(): LocalBrowserCredential | null {
   }
 }
 
-export async function createBrowserCommitmentRequest(subjectRef: string) {
+export async function createBrowserCommitmentRequest(
+  subjectRef: string,
+  ownerAddress?: string | null
+) {
   const subjectSecretHex = randomFieldHex32();
   const secretCommitment = await computeSecretCommitment(BigInt("0x" + subjectSecretHex));
   return {
@@ -230,8 +287,86 @@ export async function createBrowserCommitmentRequest(subjectRef: string) {
     issuerRequest: {
       subjectRef,
       secretCommitmentHex: hex32FromScalar(secretCommitment),
+      ...(ownerAddress ? { ownerAddress } : {}),
     },
   };
+}
+
+/**
+ * Accepts either a raw `IssuerCredentialEnvelope` JSON from an issuer or a `{ envelope, subjectSecretHex? }`
+ * payload, cryptographically verifies that `subjectSecretHex` matches the envelope commitment, leaf hash,
+ * and depth-16 Merkle proof up to `rootHex`, and returns a normalized `LocalBrowserCredential`.
+ */
+export async function recombineEnvelopeInBrowser(
+  rawInput: unknown,
+  explicitSecretHex?: string
+): Promise<LocalBrowserCredential> {
+  if (!rawInput || typeof rawInput !== "object") {
+    throw new Error("Expected an Issuer Envelope JSON object.");
+  }
+  const rec = rawInput as Record<string, unknown>;
+  const misplaced = describeMisplacedPassportPayload(rec, "envelope");
+  if (misplaced) {
+    throw new Error(misplaced);
+  }
+  const rawEnvelope =
+    rec.envelope && typeof rec.envelope === "object"
+      ? (rec.envelope as Record<string, unknown>)
+      : rec;
+  const candidateSecret =
+    explicitSecretHex?.trim() ||
+    (typeof rec.subjectSecretHex === "string" ? rec.subjectSecretHex : "");
+  const normalizedSecretHex = assertCanonicalHex32(candidateSecret, "subjectSecretHex", true);
+
+  const normalized = validateBrowserCredential({
+    subjectSecretHex: normalizedSecretHex,
+    envelope: rawEnvelope,
+  });
+
+  const secretScalar = BigInt("0x" + normalized.subjectSecretHex);
+  const expectedCommitment = await computeSecretCommitment(secretScalar);
+  if (typeof rawEnvelope.secretCommitmentHex === "string") {
+    const claimedCommitmentHex = assertCanonicalHex32(
+      rawEnvelope.secretCommitmentHex,
+      "envelope.secretCommitmentHex",
+      true
+    );
+    if (hex32FromScalar(expectedCommitment) !== claimedCommitmentHex) {
+      throw new Error(
+        "Your private secret does not match this issuer envelope (`secretCommitmentHex` mismatch). Make sure you use the secret created for this request."
+      );
+    }
+  }
+
+  const attrs = normalized.envelope.attributes;
+  const recomputedLeaf = await computeLeaf({
+    secretCommitment: expectedCommitment,
+    salt: BigInt("0x" + normalized.envelope.saltHex),
+    income: BigInt(attrs.income),
+    monthlyDebt: BigInt(attrs.monthlyDebt),
+    assets: BigInt(attrs.assets),
+    allowance: BigInt(attrs.allowance),
+    expiryEpoch: BigInt(attrs.expiryEpoch),
+    owner: BigInt("0x" + normalized.envelope.owner.bindingHex),
+    schemaVersion: BigInt(normalized.envelope.schemaVersion),
+  });
+  if (hex32FromScalar(recomputedLeaf) !== normalized.envelope.merkle.leafHex) {
+    throw new Error("Issuer envelope leaf hash mismatch against passport attributes.");
+  }
+
+  let cur = recomputedLeaf;
+  for (let i = 0; i < MERKLE_DEPTH; i++) {
+    const sibling = BigInt("0x" + normalized.envelope.merkle.siblingsHex[i]);
+    const isRightChild = normalized.envelope.merkle.pathIndices[i] === 1;
+    cur = isRightChild
+      ? await computeMerkleNode(sibling, cur)
+      : await computeMerkleNode(cur, sibling);
+  }
+  if (hex32FromScalar(cur) !== normalized.envelope.rootHex) {
+    throw new Error("Issuer envelope Merkle proof does not reconstruct `rootHex`.");
+  }
+
+  return normalized;
 }
 
 /**
@@ -258,7 +393,9 @@ export async function createEphemeralLabCredential(params: {
     assets: BigInt(params.assets),
     allowance: BigInt(params.allowance),
     expiryEpoch: BigInt(params.expiryEpoch),
-    schemaVersion: SCHEMA_VERSION_V1,
+    // Lab passports are never in an on-chain root, so they stay unbound.
+    owner: UNBOUND_OWNER,
+    schemaVersion: SCHEMA_VERSION,
   });
 
   // Compute canonical depth-16 single-leaf tree at index 0
@@ -280,7 +417,7 @@ export async function createEphemeralLabCredential(params: {
   }
 
   return {
-    schemaVersion: "1",
+    schemaVersion: SCHEMA_VERSION.toString(),
     subjectSecretHex,
     mode: "ephemeral_lab",
     envelope: {
@@ -289,7 +426,8 @@ export async function createEphemeralLabCredential(params: {
       rootVersion: 0,
       rootHex: hex32FromScalar(curHash),
       saltHex,
-      schemaVersion: "1",
+      schemaVersion: SCHEMA_VERSION.toString(),
+      owner: { address: null, bindingHex: hex32FromScalar(UNBOUND_OWNER) },
       attributes: {
         income: params.income,
         monthlyDebt: params.monthlyDebt,
@@ -340,6 +478,11 @@ export async function buildBrowserWitnessInput(params: {
 }): Promise<Record<string, string | string[] | number[]>> {
   const { cred, creditDomainHex, borrowerAddress, policy, amount, nonce, epoch } = params;
   const env = cred.envelope;
+  if (!env.owner?.bindingHex) {
+    throw new Error(
+      "This passport uses an older schema (v1) without a wallet owner field. Please obtain an updated v2 passport from the issuer or Testnet demo refresh."
+    );
+  }
   const creditDomain = BigInt("0x" + creditDomainHex);
   const marketBinding = await addressBinding(policy.marketAddress);
   const borrowerBinding = await addressBinding(borrowerAddress);
@@ -382,6 +525,7 @@ export async function buildBrowserWitnessInput(params: {
     nullifier: nullifier.toString(),
     epoch: epoch.toString(),
     domain: proofDomain.toString(),
+    owner: BigInt("0x" + env.owner.bindingHex).toString(),
     subject_secret: subjectSecret.toString(),
     salt: BigInt("0x" + env.saltHex).toString(),
     income: env.attributes.income,

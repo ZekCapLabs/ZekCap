@@ -30,6 +30,10 @@ async function main() {
   const cred = JSON.parse(
     readFileSync(resolve(".local/demo-borrower-credential.json"), "utf8")
   ) as LocalBorrowerCredential;
+  // The LP wallet has its own bound passport (ADR 0003) and plays the thief below.
+  const lpCred = JSON.parse(
+    readFileSync(resolve(".local/demo-lp-credential.json"), "utf8")
+  ) as LocalBorrowerCredential;
   const server = new rpc.Server(manifest.rpcUrl);
   const net = await server.getNetwork();
   if (net.passphrase !== EXPECTED_PASSPHRASE || manifest.networkPassphrase !== net.passphrase) {
@@ -78,11 +82,16 @@ async function main() {
   };
 
   /** Generates a valid proof and the matching `borrow` arguments. */
-  const prepare = async (who: Keypair, policy: ProvingPolicyParams, amountZusd: bigint) => {
+  const prepare = async (
+    who: Keypair,
+    policy: ProvingPolicyParams,
+    amountZusd: bigint,
+    credential: LocalBorrowerCredential = cred
+  ) => {
     const amount = amountZusd * ZUSD;
     const res = await proveCreditAuthorizationV1(
       {
-        credential: cred,
+        credential,
         creditDomain,
         borrowerAddress: who.publicKey(),
         policy,
@@ -122,6 +131,7 @@ async function main() {
           nullifier: b(s[8]),
           epoch: BigInt(res.publicSignals[9]),
           domain: b(s[10]),
+          owner: b(s[11]),
         },
       },
       rawSignals: s.map(b),
@@ -169,7 +179,8 @@ async function main() {
     m: MarketKey,
     who: Keypair,
     control: BorrowArgs,
-    attack: BorrowArgs
+    attack: BorrowArgs,
+    extraReadOnly: xdr.LedgerKey[] = []
   ) => {
     const client = market(who, m);
     const controlTx = await client.borrow(control);
@@ -210,6 +221,7 @@ async function main() {
         control: control.signals.nullifier.toString("hex"),
         attack: attack.signals.nullifier.toString("hex"),
       },
+      extraReadOnly,
     });
     const onChain = await submitExpectingFailure(server, tx, expectedCode);
     const after = await snapshot(m, who, attack.signals.credit_id, attack.signals.nullifier);
@@ -297,7 +309,17 @@ async function main() {
     }
   );
 
-  const lpOwn = (await prepare(lp, policyA, 500n)).args;
+  const lpOwn = (await prepare(lp, policyA, 500n, lpCred)).args;
+  const borrowerFrozenKey = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: Address.fromString(controllerId).toScAddress(),
+      key: xdr.ScVal.scvVec([
+        xdr.ScVal.scvSymbol("Frozen"),
+        xdr.ScVal.scvBytes(valid500.signals.credit_id),
+      ]),
+      durability: xdr.ContractDataDurability.persistent,
+    })
+  );
   await reject(
     "stolenProof",
     "Another account submits the borrower's valid, unused proof as its own.",
@@ -305,7 +327,67 @@ async function main() {
     "A",
     lp,
     lpOwn,
-    { ...valid500, borrower: lp.publicKey() }
+    { ...valid500, borrower: lp.publicKey() },
+    [borrowerFrozenKey]
+  );
+
+  // The thief holds the borrower's passport file and proves for his own wallet. The proof is
+  // valid, but the passport's owner is the borrower and the thief's wallet is not linked.
+  const stolen = await prepare(lp, policyA, 500n, cred);
+  const stolenIsValid = (
+    await verifier.verify({ proof: stolen.args.proof, pub_signals: stolen.rawSignals })
+  ).result.unwrap();
+  if (stolenIsValid !== true) throw new Error("The stolen-passport proof must be cryptographically valid");
+  await reject(
+    "stolenPassport",
+    "Another account holds the borrower's passport file and proves for its own wallet. The proof is valid, but that wallet is neither the passport's owner nor linked to it.",
+    23,
+    "A",
+    lp,
+    lpOwn,
+    stolen.args,
+    // The controller looks up Frozen(credit_id) and LinkedWallet(owner, wallet); control never did.
+    [
+      borrowerFrozenKey,
+      xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: Address.fromString(controllerId).toScAddress(),
+          key: xdr.ScVal.scvVec([
+            xdr.ScVal.scvSymbol("LinkedWallet"),
+            xdr.ScVal.scvMap([
+              new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("owner"), val: xdr.ScVal.scvBytes(stolen.args.signals.owner) }),
+              new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("wallet"), val: Address.fromString(lp.publicKey()).toScVal() }),
+            ]),
+          ]),
+          durability: xdr.ContractDataDurability.persistent,
+        })
+      ),
+    ]
+  );
+
+  // The owner links the same wallet (both sign); it can then borrow on the passport. Unlinking
+  // stops new loans again.
+  const ctrlAs = (kp: Keypair) => new CreditControllerClient(optsFor(kp, controllerId));
+  const linkTx = await ctrlAs(lp).link_wallet({ owner: borrower.publicKey(), wallet: lp.publicKey() });
+  await linkTx.signAuthEntries({
+    address: borrower.publicKey(),
+    signAuthEntry: basicNodeSigner(borrower, net.passphrase).signAuthEntry,
+  });
+  await send("linkLpToBorrowerPassport", linkTx);
+  const linkedLoan = (await prepare(lp, policyA, 300n, cred)).args;
+  await send("linkedWalletBorrow300A", await market(lp, "A").borrow(linkedLoan));
+  const linkedLoanId = BigInt((await market(lp, "A").next_loan_id()).result) - 1n;
+  await send(
+    "linkedWalletRepay300A",
+    await market(lp, "A").repay({ borrower: lp.publicKey(), loan_id: linkedLoanId })
+  );
+  await send(
+    "unlinkLpFromBorrowerPassport",
+    await ctrlAs(borrower).unlink_wallet({
+      by: borrower.publicKey(),
+      owner: borrower.publicKey(),
+      wallet: lp.publicKey(),
+    })
   );
 
   const loan3000 = (await prepare(borrower, policyA, 3000n)).args;

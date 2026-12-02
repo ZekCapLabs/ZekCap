@@ -10,7 +10,7 @@ Live demo: https://zekcap.79-137-204-191.nip.io. Requirement-by-requirement evid
 
 ### Try it in a minute
 
-1. Install [Freighter](https://www.freighter.app/) and switch it to Testnet.
+1. Install [Varial](https://varialwallet.com) and switch it to Testnet.
 2. Open https://zekcap.79-137-204-191.nip.io/passport and go through the checklist. One button is active at a time: connect, get test XLM, get test ZUSD, use a demo passport.
 3. Continue to borrow, press "Prove that I qualify", sign, then repay on the next screen.
 
@@ -20,7 +20,7 @@ Demo passports are public synthetic data, see [ADR 0002](./docs/adr/0002-public-
 
 ZekCap solves the core privacy-vs-solvency trilemma in decentralized lending:
 
-1. **Zero-Knowledge Financial Privacy:** Borrowers keep raw income, monthly debt, liquid assets, and client-owned `subject_secret` private inside their browser/local CLI. Inside an isolated single-thread Web Worker, the `CreditAuthorizationV1(16)` Groth16 circuit (`9,351` R1CS constraints) proves:
+1. **Zero-Knowledge Financial Privacy:** Borrowers keep raw income, monthly debt, liquid assets, and client-owned `subject_secret` private inside their browser/local CLI. Inside an isolated single-thread Web Worker, the `CreditAuthorizationV1(16)` Groth16 circuit (`9,387` R1CS constraints, `12` public signals including ADR 0003 wallet `owner`) proves:
    - Merkle membership under an Issuer-published root in `CredentialRegistry`
    - Exact debt-to-income (`DTI`) ratio & asset/income thresholds against the market's active immutable `policy_hash` (with 80-bit range checks preventing 64-bit wraparound)
    - Binding to the canonical `CreditController` `proof_domain`, target market XDR address, borrower address, non-zero nonce, and UTC day epoch
@@ -35,12 +35,12 @@ Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg d
 | Component | Testnet Contract ID | WASM SHA-256 (Prefix) | Role |
 |---|---|---|---|
 | `ZUSD` SAC (`7` decimals) | `CAJ4FL2URH2AUFGJZPBV375HPOHLN57NFEKOLRMFQCWCAOWGXTCLA5CR` | Stellar Asset Contract | Settlement & escrow asset |
-| `credentialRegistry` | `CBIJFC2OUHROI332RORBDQ2252KKFBMRDDXYYSAYZMEZCFOZFRAAWWK7` | `ce41acbd` | Issuer allowlist, monotonic Merkle roots (`Retired`/`Revoked` locks) |
-| `policyRegistry` | `CCB76F77FBCSFQTMA5D4V4MEUTGLEGRTV25FOLU73DREYRV7NEQ66E2L` | `4cc2c9e5` | Versioned immutable per-market terms (`collateral_bps >= 10,000`) & 2-layer Poseidon policy hashes |
-| `zkVerifier` | `CALI4THYYDRIXJIPJCW4W23H6HHG6P3SYS524MBQS6JE3JWEHYW4GZOG` | `6cf76f3c` | BN254 Groth16 pairing verifier (`nPublic = 11`, `< BN254_R` canonical check) |
-| `creditController` | `CDZY6YEHSBJVRZIM4BB3K45BMX25VLGQNCXMUSHBXIVP5VMZ7YENR34O` | `7f58d073` | Global shared `credit_id` exposure ledger, canonical allowance check & nullifier registry |
-| `marketA` (`lending-market`) | `CDXYPNKPPSTDBWJWW42QF7KMP2G7Q6TNYZTXZJOVSCHW7D3WJ6I5KAP2` | `96c00458` | Conservative Pool (`5.00% APR`, `130% Collat`, `<= 20% DTI`, `90d`, pull-surplus liquidation) |
-| `marketB` (`lending-market`) | `CB53PI6HUZELVQ2ZHFDCLJZDWEVDVZ6PZCUQN4N2B735FIN4ZPAYVOYH` | `96c00458` | Flexible Pool (`8.00% APR`, `150% Collat`, `<= 35% DTI`, `180d`, pull-surplus liquidation) |
+| `credentialRegistry` | `CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI` | `f17d3beb` | Issuer allowlist, monotonic Merkle roots (`Retired`/`Revoked` locks) |
+| `policyRegistry` | `CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U` | `0f691633` | Versioned immutable per-market terms (`collateral_bps >= 10,000`) & 2-layer Poseidon policy hashes |
+| `zkVerifier` | `CAPITEYDPZ5BQW2KB2XPAT462UDTGAO37YGLOZXXTEUWAM53XO3R2OMD` | `86ccefe3` | BN254 Groth16 pairing verifier (`nPublic = 12`, `< BN254_R` canonical check) |
+| `creditController` | `CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS` | `3773f325` | Global shared `credit_id` exposure ledger, ADR 0003 wallet links, canonical allowance check & nullifier registry |
+| `marketA` (`lending-market`) | `CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO` | `f4a1d555` | Conservative Pool (`5.00% APR`, `130% Collat`, `<= 20% DTI`, `90d`, pull-surplus liquidation) |
+| `marketB` (`lending-market`) | `CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ` | `f4a1d555` | Flexible Pool (`8.00% APR`, `150% Collat`, `<= 35% DTI`, `180d`, pull-surplus liquidation) |
 
 ---
 
@@ -50,7 +50,7 @@ Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg d
 flowchart LR
   U["Borrower wallet"] -->|borrow, repay| MA["marketA"]
   U -->|borrow, repay| MB["marketB"]
-  W["Browser prover"] -->|proof and 11 public signals| U
+  W["Browser prover"] -->|proof and 12 public signals| U
   MA -->|authorize_and_reserve, release| CC["creditController"]
   MB -->|authorize_and_reserve, release| CC
   MA -->|get_active_policy| PR["policyRegistry"]
@@ -87,12 +87,13 @@ These are not RPC simulations. `scripts/demo-rejections.ts` reuses the footprint
 
 | Attack | Contract error | Ledger | Transaction |
 |---|---|---|---|
-| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6035302 | [`730700e7`](https://stellar.expert/explorer/testnet/tx/730700e7a12770a09f85786a0fd06392a922372e2564800304c2d68c2426adb2) |
-| Nullifier replaced with nullifier + r, the same BN254 field element in different bytes | `#6 InvalidEncoding` | 6035304 | [`1a368099`](https://stellar.expert/explorer/testnet/tx/1a368099ae9524e7a44744e1a827ac0c7eb37489ec52b09e000f3062c545ab6b) |
-| Another account submits the borrower's valid, unused proof as its own | `#5 InvalidProof` | 6035306 | [`f16e685b`](https://stellar.expert/explorer/testnet/tx/f16e685b557d423a0b3ff97b117e55ab32bef97def76a0b15b4beb8495e60b54) |
-| The proof that opened the 3,000 ZUSD loan on Market A is submitted again | `#10 Replay` | 6035310 | [`1e6527a1`](https://stellar.expert/explorer/testnet/tx/1e6527a11c7e6b2ab238f567fb1c0d9b1dab4f8cf74dd67e6cbfb4abbfbf8e36) |
-| Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use | `#11 AllowanceExceeded` | 6035315 | [`b8326c83`](https://stellar.expert/explorer/testnet/tx/b8326c8343e09df62aaa5bd07b719689c6da6b2af1fc1c6f43cd41ae84a169db) |
-| Valid, unused proof for policy version 3 submitted after version 4 became active | `#9 InactivePolicy` | 6035320 | [`37e73de5`](https://stellar.expert/explorer/testnet/tx/37e73de508a8467f377c8b9eac8301e0c53e642f2d766de55259ddb7f6c676bd) |
+| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6040406 | [`46e154f1`](https://stellar.expert/explorer/testnet/tx/46e154f1e0a83476cc096ca489b237bc0d0adbda8c0a41f878064c144f5ac931) |
+| Nullifier replaced with nullifier + r, the same BN254 field element in different bytes | `#6 InvalidEncoding` | 6040408 | [`b07593e6`](https://stellar.expert/explorer/testnet/tx/b07593e6dd66f49bad95ca55eaeee0c45d48b089e3370290b54dec91cb38a0e4) |
+| Another account submits the borrower's valid, unused proof as its own | `#5 InvalidProof` | 6040411 | [`107f7c34`](https://stellar.expert/explorer/testnet/tx/107f7c34f3929214c47b9fd43276513a3f0a898e2924501ef98cd547792a7d27) |
+| Another account uses a stolen passport file with its own unlinked wallet | `#23 WalletNotLinked` | 6040414 | [`441b4f16`](https://stellar.expert/explorer/testnet/tx/441b4f16f560571924a0ecee60b6c151d9302515fd41baac9ca0936a95975830) |
+| The proof that opened the 3,000 ZUSD loan on Market A is submitted again | `#10 Replay` | 6040421 | [`eb8b89bf`](https://stellar.expert/explorer/testnet/tx/eb8b89bfc7b6e16ad105867d76c72f65a6bebff80a058e88dea6f02a3b24d61c) |
+| Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use | `#11 AllowanceExceeded` | 6040426 | [`94108ea8`](https://stellar.expert/explorer/testnet/tx/94108ea8713af957026c08953874a39f0eb83362e62cc511b4a0bf86fb150238) |
+| Valid, unused proof for policy version 3 submitted after version 4 became active | `#9 InactivePolicy` | 6040431 | [`f2657f84`](https://stellar.expert/explorer/testnet/tx/f2657f84fcc5775203b5b28007e044f46cf59f0fbd95d09cccc581b52ac90585) |
 
 Details and state snapshots: [rejection-evidence.json](./deployments/testnet/rejection-evidence.json).
 
@@ -149,7 +150,7 @@ npm --prefix apps/web run start
 | Cross-contract authorization tests | Track A | [tests/protocol-suite/tests/authorization.rs](./tests/protocol-suite/tests/authorization.rs) |
 | Composability, reentrancy & upgrade risk analysis | Track A | [docs/COMPOSABILITY.md](./docs/COMPOSABILITY.md) |
 | Original ZK circuit (`CreditAuthorizationV1`) & prover scripts | Track B | [circuits/credit_authorization.circom](./circuits/credit_authorization.circom), `sdk/prover/*`, `apps/issuer/*` |
-| Automated + On-Chain Invalid Proof Rejection | Track B | `contracts/zk-verifier/src/tests.rs`, `circuits/tests/credit_authorization.test.ts`, [demo-evidence.json](./deployments/testnet/demo-evidence.json) (`verify -> false`), [rejection-evidence.json](./deployments/testnet/rejection-evidence.json) (6 FAILED transactions), `/security-lab` |
+| Automated + On-Chain Invalid Proof Rejection | Track B | `contracts/zk-verifier/src/tests.rs`, `circuits/tests/credit_authorization.test.ts`, [demo-evidence.json](./deployments/testnet/demo-evidence.json) (`verify -> false`), [rejection-evidence.json](./deployments/testnet/rejection-evidence.json) (7 FAILED transactions), `/security-lab` |
 | ZK Threat Model (guarantees & residual risks) | Track B | [docs/THREAT_MODEL.md](./docs/THREAT_MODEL.md) |
 | Measured Performance Benchmarks | Both | [docs/BENCHMARKS.md](./docs/BENCHMARKS.md), [benchmarks/latest.json](./benchmarks/latest.json) |
 | Security Audit & TTL Persistence Tests | Both | [security/reports/SECURITY_AUDIT.md](./security/reports/SECURITY_AUDIT.md), [tests/protocol-suite/tests/ttl_persistence.rs](./tests/protocol-suite/tests/ttl_persistence.rs) |
@@ -170,11 +171,11 @@ npm --prefix apps/web run start
 ## 7. Completed Scope (P0) vs Roadmap (P1 / Future)
 
 - **Completed (P0, `M0`–`M9` on Stellar Testnet):**
-  - Original BN254 Groth16 circuit `CreditAuthorizationV1(16)` (`9,351` R1CS constraints, 11 canonical public signals, SHA-256 verified artifacts & Web Worker single-thread browser prover)
+  - Original BN254 Groth16 circuit `CreditAuthorizationV1(16)` (`9,387` R1CS constraints, `12` canonical public signals incl. ADR 0003 `owner`, SHA-256 verified artifacts & Web Worker single-thread browser prover)
   - 5 Soroban contract crates deployed across 6 wired Testnet instances (`credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`) + `ZUSD` SAC
   - Unified cross-market shared exposure accounting, replay nullifiers, non-canonical `< BN254_R` guards, strict nested `MockAuth` auth trees, persistent TTL extensions, atomic SAC rollback, `V1 -> V2` policy upgrades
   - Live Testnet evidence for valid proofs, split-borrow `AllowanceExceeded` (`#11`), on-chain invalid-proof rejection (`verify == false`), repay release, and policy upgrade safety
-  - Next.js App Router UI (`9` canonical routes + aliases) with Freighter wallet guard, `/security-lab` interactive P0 probes, `/protocol` Caatinga & Stellar Expert explorer, and automated Chromium smoke suite
+  - Next.js App Router UI (`9` canonical routes + aliases) with Varial wallet guard, `/security-lab` interactive P0 probes, `/protocol` Caatinga & Stellar Expert explorer, and automated Chromium smoke suite
 - **Post-Submission Roadmap (Optional P1 / Future Extensions — Not Deployed in MVP):**
   - **Confidential Allowance V2 Circuit:** Replace public `allowance` with private witness check against `CreditController` `(current_exposure, exposure_version)`.
   - **Independent `advance-market` Adapter:** Standalone 6th contract codebase integrating fixed-fee advances into `CreditController`.

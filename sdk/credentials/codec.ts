@@ -24,9 +24,14 @@ export const TAG_POLICY_3 = 11n;
 export const TAG_POLICY_FINAL = 12n;
 export const TAG_PROOF_DOMAIN = 13n;
 
-export const SCHEMA_VERSION_V1 = 1n;
+/** Leaf schema 2 adds the owner wallet binding (ADR 0003). */
+export const SCHEMA_VERSION = 2n;
+/** Owner value of a passport that is not bound to any wallet (public demo passports only). */
+export const UNBOUND_OWNER = 0n;
 export const CIRCUIT_VERSION_V1_NUM = 1n;
 export const MERKLE_DEPTH = 16;
+/** root, credit_id, allowance, policy_hash, amount, market_binding, borrower_binding, nonce, nullifier, epoch, domain, owner */
+export const N_PUBLIC_SIGNALS = 12;
 export const CREDIT_AUTH_V1_CIRCUIT_VERSION = "CreditAuthorizationV1";
 export const SECONDS_PER_EPOCH = 86400n;
 
@@ -194,6 +199,8 @@ export interface CredentialLeafInput {
   assets: bigint;
   allowance: bigint;
   expiryEpoch: bigint;
+  /** address_binding of the main wallet, or UNBOUND_OWNER. */
+  owner: bigint;
   schemaVersion?: bigint;
 }
 
@@ -210,9 +217,9 @@ export async function computeLeaf(input: CredentialLeafInput): Promise<bigint> {
     input.assets,
     input.allowance,
     input.expiryEpoch,
-    input.schemaVersion ?? SCHEMA_VERSION_V1,
+    input.schemaVersion ?? SCHEMA_VERSION,
   ]);
-  return poseidonHash([TAG_LEAF_FINAL, left, right]);
+  return poseidonHash([TAG_LEAF_FINAL, left, right, assertCanonicalScalar(input.owner, "owner")]);
 }
 
 export async function computeMerkleNode(left: bigint, right: bigint): Promise<bigint> {
@@ -320,8 +327,8 @@ export function encodeSnarkjsProofToHex(proof: SnarkjsProofJson): EncodedSoroban
 }
 
 export function encodePublicSignalsArray(signals: readonly (bigint | number | string)[]): string[] {
-  if (signals.length !== 11) {
-    throw new Error(`Expected 11 public signals for CreditAuthorizationV1, got ${signals.length}`);
+  if (signals.length !== N_PUBLIC_SIGNALS) {
+    throw new Error(`Expected ${N_PUBLIC_SIGNALS} public signals for CreditAuthorizationV1, got ${signals.length}`);
   }
   return signals.map((s, idx) => {
     assertCanonicalScalar(s, `pubSignals[${idx}]`);

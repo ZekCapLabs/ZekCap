@@ -9,12 +9,13 @@ import {
   killProcessTree,
   spawnHeadlessBrowser,
   spawnNextStart,
+  waitForCdpPageWsUrl,
   waitForHttpReady,
 } from "./lib/cdp-browser.js";
 
 const ROUTES_TO_CHECK = [
   { path: "/", mustMatch: "ZekCap" },
-  { path: "/passport", mustMatch: "Get ready to borrow" },
+  { path: "/passport", mustMatch: "Step 1 · Your ZK Passport" },
   { path: "/markets", mustMatch: "Pool of lender A" },
   { path: "/markets/A", mustMatch: "Pool of lender A" },
   { path: "/markets/B", mustMatch: "Pool of lender B" },
@@ -80,17 +81,9 @@ async function main() {
 
     const cdpPort = await findFreePort();
     browserProc = spawnHeadlessBrowser(browserExe, cdpPort, userDataDir);
-    await waitForHttpReady(`http://127.0.0.1:${cdpPort}/json/version`, 15_000);
-    const listRes = await fetch(`http://127.0.0.1:${cdpPort}/json/list`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    const targets = (await listRes.json()) as { type: string; webSocketDebuggerUrl?: string }[];
-    const pageTarget = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-    if (!pageTarget?.webSocketDebuggerUrl) {
-      throw new Error("No CDP page target found in headless Chromium.");
-    }
+    const pageWsUrl = await waitForCdpPageWsUrl(cdpPort, 15_000);
 
-    cdp = await CdpSession.connect(pageTarget.webSocketDebuggerUrl);
+    cdp = await CdpSession.connect(pageWsUrl);
     for (const r of ROUTES_TO_CHECK) {
       await cdp.send("Page.navigate", { url: `${baseUrl}${r.path}` });
       let bodyText = "";
@@ -112,7 +105,15 @@ async function main() {
       let box: { right: number; scroll: number } | null = null;
       for (let attempt = 0; attempt < 80 && !box; attempt++) {
         box = await cdp.evaluate<{ right: number; scroll: number } | null>(
-          `(() => { const b = document.querySelector('button[aria-label="Toggle navigation"]'); return b && document.body.innerText.includes(${JSON.stringify(r.mustMatch)}) ? { right: b.getBoundingClientRect().right, scroll: document.documentElement.scrollWidth } : null; })()`
+          `(() => {
+            if (location.pathname !== ${JSON.stringify(r.path)} || document.readyState !== "complete") return null;
+            const b = document.querySelector('button[aria-label="Toggle navigation"]');
+            if (!b || !document.body.innerText.includes(${JSON.stringify(r.mustMatch)})) return null;
+            const rBox = b.getBoundingClientRect();
+            const hdr = b.closest("header");
+            if (rBox.width === 0 || !hdr || getComputedStyle(hdr).position !== "sticky") return null;
+            return { right: rBox.right, scroll: document.documentElement.scrollWidth };
+          })()`
         );
         if (!box) await new Promise((res) => setTimeout(res, 250));
       }

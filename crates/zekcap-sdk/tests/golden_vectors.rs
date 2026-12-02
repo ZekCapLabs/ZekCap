@@ -4,7 +4,7 @@ use zekcap_protocol_types::{is_canonical_bn254_fr, PolicyTerms, PublicSignals, Z
 use zekcap_sdk::{
     address_binding, compute_credit_id, compute_leaf, compute_merkle_node, compute_nullifier,
     compute_policy_hash, compute_secret_commitment, credit_domain, empty_leaf, proof_domain,
-    SCHEMA_VERSION_V1,
+    SCHEMA_VERSION,
 };
 
 fn hex32(h: &str) -> [u8; 32] {
@@ -143,6 +143,10 @@ fn golden_poseidon_commitments_leaves_merkle_credit_ids_policies_and_nullifiers(
             &env,
             &hex32("00000000000000000000000000000000000000000000000607851afc94c9f559"),
         );
+        let owner = BytesN::from_array(
+            &env,
+            &hex32("2af31fd5145fee3847806e9f4f905fd28969264610bf0dcb82ca863d362f96e2"),
+        );
         let got = compute_leaf(
             &env,
             &com,
@@ -152,12 +156,13 @@ fn golden_poseidon_commitments_leaves_merkle_credit_ids_policies_and_nullifiers(
             500000000000i128,
             100000000000i128,
             21000u64,
-            SCHEMA_VERSION_V1,
+            SCHEMA_VERSION,
+            &owner,
         )
         .unwrap();
         assert_eq!(
             got.to_array(),
-            hex32("107b4ccac709216d4c32519fc11b3130494875ff92865af5fc1cd72bf7150a77"),
+            hex32("0b4b64780daaa97f7cbed16a50fe47b467ccb375e34f5416533e9e130876ddca"),
             "demo_borrower_v1"
         );
     }
@@ -170,6 +175,10 @@ fn golden_poseidon_commitments_leaves_merkle_credit_ids_policies_and_nullifiers(
             &env,
             &hex32("30644e72e131a029b85045b68181585d2833e84879b9709143e1f593effffcf8"),
         );
+        let owner = BytesN::from_array(
+            &env,
+            &hex32("0000000000000000000000000000000000000000000000000000000000000000"),
+        );
         let got = compute_leaf(
             &env,
             &com,
@@ -179,12 +188,13 @@ fn golden_poseidon_commitments_leaves_merkle_credit_ids_policies_and_nullifiers(
             0i128,
             18446744073709551615i128,
             18446744073709551615u64,
-            SCHEMA_VERSION_V1,
+            SCHEMA_VERSION,
+            &owner,
         )
         .unwrap();
         assert_eq!(
             got.to_array(),
-            hex32("0717add232e245c02003e74b286c4a4c4ee2fdf6cad242fddafc6d6d4daa722e"),
+            hex32("0cff34310eb7fc27df14572e966a33b2d06b0861405bfbfd87719278512b70a6"),
             "edge_u64_max"
         );
     }
@@ -192,7 +202,7 @@ fn golden_poseidon_commitments_leaves_merkle_credit_ids_policies_and_nullifiers(
     {
         let l = BytesN::from_array(
             &env,
-            &hex32("107b4ccac709216d4c32519fc11b3130494875ff92865af5fc1cd72bf7150a77"),
+            &hex32("0b4b64780daaa97f7cbed16a50fe47b467ccb375e34f5416533e9e130876ddca"),
         );
         let r = BytesN::from_array(
             &env,
@@ -201,7 +211,7 @@ fn golden_poseidon_commitments_leaves_merkle_credit_ids_policies_and_nullifiers(
         let got = compute_merkle_node(&env, &l, &r).unwrap();
         assert_eq!(
             got.to_array(),
-            hex32("1591d7d5854c3df69f53a8373a14ed35bfa76c9c443eddde000d65d073de53a7")
+            hex32("2a5cd46254f3ff88023f2849213f0babc3b05bf5d930424c6913cad301fa9085")
         );
     }
 
@@ -418,7 +428,8 @@ fn rejects_non_canonical_scalars_and_malformed_public_signals() {
         nonce: zero.clone(),
         nullifier: r_exact.clone(),
         epoch: 1,
-        domain: zero,
+        domain: zero.clone(),
+        owner: zero,
     };
     assert_eq!(
         bad_signals.to_raw_signals(&env),
@@ -434,5 +445,5 @@ fn rejects_non_canonical_scalars_and_malformed_public_signals() {
 
     bad_signals.amount = 50;
     let raw = bad_signals.to_raw_signals(&env).unwrap();
-    assert_eq!(raw.len(), 11);
+    assert_eq!(raw.len(), 12);
 }

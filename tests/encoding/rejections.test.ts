@@ -41,6 +41,7 @@ describe("Rejection evidence helpers", () => {
       ["corruptedProof", 5],
       ["nonCanonicalNullifier", 6],
       ["stolenProof", 5],
+      ["stolenPassport", 23],
       ["replayedProof", 10],
       ["sharedAllowanceExceeded", 11],
       ["staleProofAfterPolicyUpgrade", 9],

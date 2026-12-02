@@ -20,6 +20,14 @@ pub struct MarketLoanKey {
     pub loan_id: u64,
 }
 
+/// `owner` is the address binding of the main wallet, as it appears in the passport leaf.
+#[derive(Clone)]
+#[contracttype]
+pub struct WalletLinkKey {
+    pub owner: BytesN<32>,
+    pub wallet: Address,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[contracttype]
 pub struct AllowanceRecord {
@@ -44,6 +52,7 @@ pub enum DataKey {
     ConsumedNullifier(BytesN<32>),
     CanonicalAllowance(BytesN<32>),
     Frozen(BytesN<32>),
+    LinkedWallet(WalletLinkKey),
 }
 
 pub fn extend_instance(env: &Env) {
@@ -140,6 +149,32 @@ pub fn set_frozen(env: &Env, credit_id: &BytesN<32>, frozen: bool) {
     let key = DataKey::Frozen(credit_id.clone());
     env.storage().persistent().set(&key, &frozen);
     extend_persistent(env, &key);
+    extend_instance(env);
+}
+
+pub fn is_wallet_linked(env: &Env, owner: &BytesN<32>, wallet: &Address) -> bool {
+    let key = DataKey::LinkedWallet(WalletLinkKey {
+        owner: owner.clone(),
+        wallet: wallet.clone(),
+    });
+    let linked = env.storage().persistent().get(&key).unwrap_or(false);
+    if linked {
+        extend_persistent(env, &key);
+    }
+    linked
+}
+
+pub fn set_wallet_linked(env: &Env, owner: &BytesN<32>, wallet: &Address, linked: bool) {
+    let key = DataKey::LinkedWallet(WalletLinkKey {
+        owner: owner.clone(),
+        wallet: wallet.clone(),
+    });
+    if linked {
+        env.storage().persistent().set(&key, &true);
+        extend_persistent(env, &key);
+    } else {
+        env.storage().persistent().remove(&key);
+    }
     extend_instance(env);
 }
 

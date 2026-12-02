@@ -31,6 +31,8 @@ const EXPECTED_PASSPHRASE = "Test SDF Network ; September 2015";
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const ROSTER = resolve(".local/roster.local.json");
 const OPERATOR_CREDENTIAL = resolve(".local/demo-borrower-credential.json");
+// Bound operator passports (ADR 0003) whose Merkle paths must follow every new root.
+const OPERATOR_FILES = [OPERATOR_CREDENTIAL, resolve(".local/demo-lp-credential.json")];
 const PENDING_SECRETS = resolve(".local/demo-passport-secrets.json");
 const PUBLIC_FILE = "deployments/testnet/demo-passports.json";
 const WEB_FILE = "apps/web/public/deployments/demo-passports.json";
@@ -84,6 +86,9 @@ async function issuePassports(manifest: {
     throw new Error("Run scripts/seed.ts first.");
   }
   const operator = JSON.parse(readFileSync(OPERATOR_CREDENTIAL, "utf8")) as LocalBorrowerCredential;
+  const operators = OPERATOR_FILES.filter((f) => existsSync(f)).map(
+    (file) => ({ file, cred: JSON.parse(readFileSync(file, "utf8")) as LocalBorrowerCredential })
+  );
   const published: PublicDemoPassports | null = existsSync(resolve(PUBLIC_FILE))
     ? JSON.parse(readFileSync(resolve(PUBLIC_FILE), "utf8"))
     : null;
@@ -111,19 +116,20 @@ async function issuePassports(manifest: {
       ...init.issuerRequest,
       ...ATTRIBUTES,
       expiryEpoch,
+      // Public demo passports are deliberately unbound so any visitor wallet can use them.
+      ownerAddress: null,
     });
   }
 
-  const operatorRef = operator.envelope.subjectRef;
-  const { state, envelopes } = await exportCurrentEnvelopes(ROSTER, [operatorRef, ...refs]);
-  const [operatorCredential, ...passports] = await Promise.all(
+  const operatorSecrets = new Map(operators.map((o) => [o.cred.envelope.subjectRef, o.cred.subjectSecretHex]));
+  const { state, envelopes } = await exportCurrentEnvelopes(ROSTER, [...operatorSecrets.keys(), ...refs]);
+  const refreshed = await Promise.all(
     envelopes.map((e) =>
-      recombineEnvelopeWithSecret(
-        e,
-        e.subjectRef === operatorRef ? operator.subjectSecretHex : secrets.get(e.subjectRef)!
-      )
+      recombineEnvelopeWithSecret(e, operatorSecrets.get(e.subjectRef) ?? secrets.get(e.subjectRef)!)
     )
   );
+  const operatorCredentials = refreshed.slice(0, operators.length);
+  const passports = refreshed.slice(operators.length);
 
   const out: PublicDemoPassports = {
     schema: "zekcap.public-demo-passports.v1",
@@ -137,7 +143,9 @@ async function issuePassports(manifest: {
   mkdirSync(resolve("apps/web/public/deployments"), { recursive: true });
   writeFileSync(resolve(PUBLIC_FILE), json);
   writeFileSync(resolve(WEB_FILE), json);
-  writeFileSync(OPERATOR_CREDENTIAL, JSON.stringify(operatorCredential, null, 2), { mode: 0o600 });
+  for (const [i, o] of operators.entries()) {
+    writeFileSync(o.file, JSON.stringify(operatorCredentials[i], null, 2), { mode: 0o600 });
+  }
 
   const current = (await registry.active_root()).result;
   const active = current.isOk() ? current.unwrap() : null;

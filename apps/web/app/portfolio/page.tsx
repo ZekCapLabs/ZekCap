@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, ExternalLink, History, RefreshCw, ShieldAlert } from "lucide-react";
 import { Disclosure, FunnelSteps } from "@/components/FunnelSteps";
 import { useAppContext } from "@/components/WalletContext";
+import { fetchWalletProtocolHistory, type WalletActivityItem } from "@/lib/activity";
 import { deriveCreditIdHex } from "@/lib/passport";
 import {
   createProtocolClients,
@@ -37,6 +38,9 @@ export default function PortfolioPage() {
   const [expA, setExpA] = useState<bigint>(0n);
   const [expB, setExpB] = useState<bigint>(0n);
   const [loans, setLoans] = useState<LoanEntry[]>([]);
+  const [activity, setActivity] = useState<WalletActivityItem[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityErr, setActivityErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ text: string; txHash: string } | null>(null);
@@ -102,6 +106,18 @@ export default function PortfolioPage() {
       setLoans(gathered);
       if (wallet) {
         setActiveLoanCount(gathered.filter((e) => Number(e.loan.status) === LoanStatus.Active).length);
+      }
+
+      if (wallet) {
+        setActivityLoading(true);
+        setActivityErr(null);
+        fetchWalletProtocolHistory(manifest, wallet.address)
+          .then((items) => setActivity(items))
+          .catch((e: unknown) => setActivityErr(e instanceof Error ? e.message : String(e)))
+          .finally(() => setActivityLoading(false));
+      } else {
+        setActivity([]);
+        setActivityErr(null);
       }
     } catch (err: unknown) {
       setErrMsg(formatProtocolError(err));
@@ -373,6 +389,105 @@ export default function PortfolioPage() {
             Lender A {formatZusd(expA, { maxFractionDigits: 0 })}, lender B {formatZusd(expB, { maxFractionDigits: 0 })}. Credit ID{" "}
             <span className="font-mono">{creditIdHex ? shortenHash(creditIdHex, 8, 6) : "..."}</span>
           </p>
+        </section>
+      )}
+
+      {wallet && (
+        <section aria-labelledby="activity-title" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 id="activity-title" className="font-display text-base font-semibold text-[#DCD8B1] flex items-center gap-2">
+                <History className="h-4 w-4 text-[#86E8B7]" />
+                <span>On-chain wallet activity</span>
+              </h2>
+              <p className="text-xs text-[#8a8569] mt-0.5">
+                Loaded directly from Stellar Horizon for{" "}
+                <span className="font-mono text-[#b5b08f]">{shortenHash(wallet.address, 6, 6)}</span> — persists permanently on-chain even after clearing browser memory.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono text-[#8a8569]">
+              {activityLoading ? "Syncing..." : `${activity.length} protocol tx${activity.length === 1 ? "" : "s"}`}
+            </span>
+          </div>
+
+          {activityErr && (
+            <div className="p-2.5 rounded-lg border border-[#DCD8B1]/30 bg-[#4D1212]/30 text-xs text-[#DCD8B1]">
+              Could not sync Horizon history right now: {activityErr}
+            </div>
+          )}
+
+          {activityLoading && activity.length === 0 ? (
+            <p className="text-xs text-[#8a8569]">Loading transactions from Horizon...</p>
+          ) : activity.length === 0 ? (
+            <p className="text-xs text-[#8a8569]">
+              No ZekCap protocol transactions found yet for this wallet. Borrows, repayments, and LP pool transfers appear here automatically.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#321a1c]">
+              {activity.map((item) => {
+                const ts = new Date(item.createdAt).toLocaleString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                });
+                const explorerBase =
+                  manifest?.network === "mainnet"
+                    ? "https://stellar.expert/explorer/public/tx"
+                    : "https://stellar.expert/explorer/testnet/tx";
+                return (
+                  <li key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display font-medium text-[#DCD8B1]">{item.actionLabel}</span>
+                        <span className="px-2 py-0.5 rounded border border-[#321a1c] bg-[#0b0809] font-mono text-[11px] text-[#b5b08f]">
+                          {item.targetLabel}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded font-mono text-[11px] ${
+                            item.successful
+                              ? "bg-[#86E8B7]/15 text-[#86E8B7]"
+                              : "bg-[#4D1212]/70 text-[#f5d0cc]"
+                          }`}
+                        >
+                          {item.successful ? "Confirmed" : "Failed"}
+                        </span>
+                      </div>
+                      {item.transfers.length > 0 && (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-[#b5b08f]">
+                          {item.transfers.map((tr, idx) => (
+                            <span key={idx} className="inline-flex items-center gap-1">
+                              {tr.direction === "in" ? (
+                                <ArrowDownLeft className="h-3 w-3 text-[#86E8B7]" />
+                              ) : (
+                                <ArrowUpRight className="h-3 w-3 text-[#DCD8B1]" />
+                              )}
+                              <span>
+                                {tr.direction === "in" ? "+" : "-"}
+                                {tr.amountFormatted} {tr.assetCode} ({tr.counterparty})
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0 font-mono text-[11px] text-[#8a8569]">
+                      <span>{ts}</span>
+                      <a
+                        href={`${explorerBase}/${item.txHash}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#86E8B7] hover:underline"
+                      >
+                        <span>{shortenHash(item.txHash, 6, 4)}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       )}
 

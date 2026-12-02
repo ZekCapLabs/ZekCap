@@ -6,8 +6,10 @@ import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
+  Wallet,
 } from "lucide-react";
 import { Disclosure, FunnelSteps } from "@/components/FunnelSteps";
+import { TestnetQuickstart } from "@/components/TestnetQuickstart";
 import { useAppContext } from "@/components/WalletContext";
 import { missingForLoan, quoteLoan } from "@/lib/funnel";
 import {
@@ -60,6 +62,8 @@ export default function BorrowPage() {
     appMode,
     manifest,
     wallet,
+    walletBusy,
+    connectWallet,
     passport,
     zusdBalance,
     ledgerEpoch,
@@ -269,7 +273,7 @@ export default function BorrowPage() {
   };
 
   const missing = missingForLoan({ wallet, zusdBalance, passport });
-  const blockedBySetup = missing.filter((m) => m !== "zusd");
+  const needsPassport = missing.includes("passport");
   const failed = eligibilityChecks.filter((c) => !c.ok);
   const shortOfCollateral = quote !== null && zusdBalance !== null && zusdBalance < quote.collateral;
   const shortOfLiquidity = parsedAmount !== null && policy !== null && parsedAmount > availLiquidity;
@@ -345,23 +349,38 @@ export default function BorrowPage() {
         </p>
       </div>
 
-      {blockedBySetup.length > 0 && (
+      {needsPassport && (
         <section className="rounded-xl border border-[#4D1212] bg-[#4D1212]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-sm text-[#DCD8B1]">
-            {missing.includes("wallet") && missing.includes("passport")
-              ? "Finish step 1 first: connect a wallet and load a passport."
-              : missing.includes("wallet")
-                ? "Finish step 1 first: connect a wallet."
-                : "Finish step 1 first: load a passport."}
+            Complete Step 1 first: get or import a ZK Credit Passport before proving a loan.
           </p>
           <Link
             href="/passport"
             className="shrink-0 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-4 py-2.5 text-sm font-semibold text-[#140708] text-center"
           >
-            Go to step 1
+            Go to Step 1: Passport
           </Link>
         </section>
       )}
+
+      {!isProd ? (
+        <TestnetQuickstart />
+      ) : !wallet ? (
+        <section className="rounded-xl border border-[#4D1212] bg-[#4D1212]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-[#DCD8B1]">
+            Connect your Stellar wallet to generate a wallet-bound proof and receive funds.
+          </p>
+          <button
+            type="button"
+            onClick={connectWallet}
+            disabled={walletBusy || !manifest}
+            className="shrink-0 inline-flex items-center justify-center gap-2 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-4 py-2.5 text-sm font-semibold text-[#140708]"
+          >
+            <Wallet className="h-4 w-4" />
+            <span>{walletBusy ? "Connecting..." : "Connect wallet"}</span>
+          </button>
+        </section>
+      ) : null}
 
       {errMsg && (
         <div role="alert" className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-sm text-[#f5d0cc] break-words">
@@ -463,9 +482,7 @@ export default function BorrowPage() {
         {shortOfCollateral && quote && zusdBalance !== null && (
           <div className="rounded-lg border border-[#DCD8B1]/35 bg-[#4D1212]/30 p-3 text-sm text-[#DCD8B1]">
             You have {formatZusd(zusdBalance)} and need {formatZusd(quote.collateral)} as collateral.{" "}
-            <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4">
-              Get more test ZUSD
-            </Link>
+            {!isProd && "Use Get 10,000 ZUSD in the panel above to add collateral."}
           </div>
         )}
         {rootActive === false && (
@@ -505,7 +522,7 @@ export default function BorrowPage() {
             <div className="space-y-3">
               <button
                 onClick={handleGenerateProof}
-                disabled={!canProve || blockedBySetup.length > 0}
+                disabled={!canProve || !wallet || needsPassport}
                 className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-5 py-3.5 text-base font-semibold text-[#140708]"
               >
                 {proving ? "Proving..." : "Prove that I qualify"}

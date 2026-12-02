@@ -147,8 +147,8 @@ export default function HomePage() {
           </ol>
           <p className="mt-8 text-sm text-[#8a8569]">
             {isProd
-              ? "Runs natively on Stellar Soroban with Freighter or hardware signer support. "
-              : "Runs on Stellar Testnet with free test money. You need the Freighter browser extension. "}
+              ? "Runs natively on Stellar Soroban with Varial Wallet or hardware signer support. "
+              : "Runs on Stellar Testnet with free test money. You need the Varial browser extension. "}
             <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]">
               {isProd ? "Open borrower onboarding" : "Start with step 1"}
             </Link>
@@ -303,7 +303,7 @@ export default function HomePage() {
                   <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Income, Debt &amp; Asset Privacy</td>
                   <td className="py-3.5 px-4">Public or wallet-linked</td>
                   <td className="py-3.5 px-4">Private in browser</td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">0 bytes leaked (11 Fr signals)</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">0 bytes leaked (12 Fr signals)</td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Cross-Market Sybil Protection</td>
@@ -337,7 +337,7 @@ export default function HomePage() {
               },
               {
                 q: "Does borrower financial data leave the browser or touch a server?",
-                a: "No. All CreditAuthorizationV1 witness inputs (income, debt, liquid assets, Merkle siblings, and subject_secret) run locally inside a single-thread Web Worker in ~1.95 seconds. Only the BN254 Groth16 proof and 11 public field elements are sent on-chain; localStorage is never written.",
+                a: "No. All CreditAuthorizationV1 witness inputs (income, debt, liquid assets, Merkle siblings, and subject_secret) run locally inside a single-thread Web Worker in ~1.95 seconds. Only the BN254 Groth16 proof and 12 public field elements are sent on-chain; localStorage is never written.",
               },
               {
                 q: "How does ZekCap prevent Sybil borrowing across multiple lending pools?",

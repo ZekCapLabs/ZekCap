@@ -33,6 +33,7 @@ const PUBLIC_SIGNAL_LABELS = [
   "8: nullifier (Replay prevention)",
   "9: epoch (UTC day index)",
   "10: domain (Poseidon3 proof_domain)",
+  "11: owner (Main wallet address binding or 0 unbound)",
 ];
 
 export default function ProofWorkbenchPage() {
@@ -139,7 +140,7 @@ export default function ProofWorkbenchPage() {
         <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#DCD8B1]">ZK Proof Workbench</h1>
         <p className="text-sm text-[#b5b08f] mt-1">
           Inspect WASM/ZKEY SHA-256 verification against on-chain `zk-verifier.vk_metadata()` and
-          examine the 11 canonical BN254 `Fr` public signals generated inside the browser Web Worker.
+          examine the 12 canonical BN254 `Fr` public signals generated inside the browser Web Worker.
         </p>
       </div>
 

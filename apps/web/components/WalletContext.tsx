@@ -6,7 +6,7 @@ import {
   type DeploymentManifest,
 } from "../lib/manifest";
 import {
-  connectFreighterTestnet,
+  connectVarialTestnet,
   readActiveWalletIfAuthorized,
   type WalletConnection,
 } from "../lib/wallet";
@@ -181,7 +181,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setWalletBusy(true);
     setWalletError(null);
     try {
-      const conn = await connectFreighterTestnet(manifest.networkPassphrase);
+      const conn = await connectVarialTestnet(manifest.networkPassphrase);
       setWallet(conn);
       await refreshBalance(manifest, conn.address);
     } catch (err: unknown) {

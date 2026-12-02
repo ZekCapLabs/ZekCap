@@ -27,4 +27,6 @@ pub enum ZekCapError {
     InvalidSignalCount = 20,
     SlippageExceeded = 21,
     CreditFrozen = 22,
+    /// The borrower is neither the passport's main wallet nor linked to it (ADR 0003).
+    WalletNotLinked = 23,
 }

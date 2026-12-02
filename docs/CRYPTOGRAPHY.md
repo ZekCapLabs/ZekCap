@@ -8,7 +8,7 @@ ZekCap uses **BN254 (`bn128`)** Groth16 proofs (`circomlibjs` + `snarkjs` + Soro
 
 - **Base Field Prime $F_p$** (G1 / G2 curve coordinates `pi_a`, `pi_b`, `pi_c`):  
   `21888242871839275222246405745257275088696311157297823662689037894645226208583`
-- **Scalar Field Order $F_r$** (all R1CS witnesses, Poseidon field elements, and 11 public signals):  
+- **Scalar Field Order $F_r$** (all R1CS witnesses, Poseidon field elements, and 12 public signals):  
   `21888242871839275222246405745257275088548364400416034343698204186575808495617`
 
 ### Critical Distinction: $F_p$ vs $F_r$ and $n$ vs $n + r$
@@ -29,7 +29,7 @@ ZekCap uses **BN254 (`bn128`)** Groth16 proofs (`circomlibjs` + `snarkjs` + Soro
 | `TAG_SECRET` | `1` | `secret_commitment = Poseidon2(1, subject_secret)` |
 | `TAG_LEAF_1` | `2` | `left = Poseidon5(2, secret_commitment, salt, income, monthly_debt)` |
 | `TAG_LEAF_2` | `3` | `right = Poseidon5(3, assets, allowance, expiry_epoch, schema_version)` |
-| `TAG_LEAF_FINAL` | `4` | `leaf = Poseidon3(4, left, right)` |
+| `TAG_LEAF_FINAL` | `4` | `leaf = Poseidon4(4, left, right, owner)` |
 | `TAG_CREDIT` | `5` | `credit_id = Poseidon3(5, subject_secret, credit_domain)` |
 | `TAG_NULL_1` | `6` | `null_l = Poseidon5(6, subject_secret, domain, market_binding, nonce)` |
 | `TAG_NULL_2` | `7` | `null_r = Poseidon5(7, borrower_binding, amount, policy_hash, epoch)` |

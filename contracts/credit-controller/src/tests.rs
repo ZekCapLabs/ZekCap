@@ -8,11 +8,12 @@ use soroban_sdk::{
     Address, BytesN, Env, IntoVal, Symbol,
 };
 use zekcap_protocol_types::{LoanStatus, ZekCapError};
-use zekcap_sdk::{credit_domain, proof_domain, CIRCUIT_VERSION_V1_NUM};
+use zekcap_sdk::{address_binding, credit_domain, proof_domain, CIRCUIT_VERSION_V1_NUM};
 use zekcap_test_utils::{
     borrower_contract_address, canonical_addresses, policy_a_v1_terms, policy_b_v1_terms,
     vector_borrow_2500_b, vector_borrow_3000_a, vector_borrow_5000_b, vector_borrow_5000_b_fresh,
-    vector_borrow_c_3000_a, DEMO_EXPIRY_EPOCH, DEMO_LEDGER_TS, DEMO_PASSPHRASE, R_PLUS_NONCE_HEX,
+    vector_borrow_c_3000_a, vector_borrow_linked_c_3000_a, DEMO_EXPIRY_EPOCH, DEMO_LEDGER_TS,
+    DEMO_PASSPHRASE, R_PLUS_NONCE_HEX,
 };
 use zk_verifier::ZkVerifier;
 
@@ -741,4 +742,108 @@ fn enforces_canonical_allowance_consistency_and_root_version_monotonicity() {
         ctrl.try_authorize_and_reserve(&market_b, &2, &borrower, &sig_b.amount, &proof_b, &sig_b),
         Err(Ok(ZekCapError::InactiveRoot))
     );
+}
+
+#[test]
+fn stolen_passport_needs_a_linked_wallet_and_unlinking_stops_new_loans() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    let wallet_c = borrower_contract_address(&f.env);
+    // Wallet C proves with the passport whose main wallet is f.borrower (ADR 0003)
+    let (proof, sig, _) = vector_borrow_linked_c_3000_a(&f.env);
+    assert_eq!(sig.owner, address_binding(&f.env, &f.borrower));
+
+    // 1. The proof is valid, but C is not the owner and not linked: refused, nothing consumed
+    f.env.mock_all_auths();
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(&f.market_a, &1, &wallet_c, &30_000_000_000, &proof, &sig),
+        Err(Ok(ZekCapError::WalletNotLinked))
+    );
+    assert!(!ctrl.is_nullifier_used(&sig.nullifier));
+    assert_eq!(ctrl.get_exposure(&sig.credit_id), 0);
+
+    // 2. Linking needs the owner
+    f.env.set_auths(&[]);
+    // The wallet alone cannot link itself to someone else's passport. That both signatures are
+    // required is checked through env.auths() in link_and_unlink_need_the_right_signatures.
+    assert!(ctrl
+        .mock_auths(&[MockAuth {
+            address: &wallet_c,
+            invoke: &MockAuthInvoke {
+                contract: &f.controller_id,
+                fn_name: "link_wallet",
+                args: (&f.borrower, &wallet_c).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .try_link_wallet(&f.borrower, &wallet_c)
+        .is_err());
+    assert!(!ctrl.is_wallet_linked(&f.borrower, &wallet_c));
+
+    f.env.mock_all_auths();
+    assert_eq!(
+        ctrl.try_link_wallet(&f.borrower, &f.borrower),
+        Err(Ok(ZekCapError::InvalidState))
+    );
+    ctrl.link_wallet(&f.borrower, &wallet_c);
+    assert!(ctrl.is_wallet_linked(&f.borrower, &wallet_c));
+    // The link is per owner: C is not linked to anyone else
+    assert!(!ctrl.is_wallet_linked(&f.issuer, &wallet_c));
+
+    // 3. Linked wallet borrows under the passport
+    ctrl.authorize_and_reserve(&f.market_a, &1, &wallet_c, &30_000_000_000, &proof, &sig);
+    assert_eq!(ctrl.get_exposure(&sig.credit_id), 30_000_000_000);
+
+    // 4. Only the owner or the wallet itself may unlink
+    let stranger = Address::generate(&f.env);
+    assert_eq!(
+        ctrl.try_unlink_wallet(&stranger, &f.borrower, &wallet_c),
+        Err(Ok(ZekCapError::Unauthorized))
+    );
+
+    // 5. The wallet leaves on its own; its open loan still counts and can be released
+    ctrl.unlink_wallet(&wallet_c, &f.borrower, &wallet_c);
+    assert!(!ctrl.is_wallet_linked(&f.borrower, &wallet_c));
+    assert_eq!(ctrl.get_exposure(&sig.credit_id), 30_000_000_000);
+    assert_eq!(
+        ctrl.try_unlink_wallet(&f.borrower, &f.borrower, &wallet_c),
+        Err(Ok(ZekCapError::InvalidState))
+    );
+
+    // 6. New loans from C are refused again, before the nullifier is even looked at
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(&f.market_a, &2, &wallet_c, &30_000_000_000, &proof, &sig),
+        Err(Ok(ZekCapError::WalletNotLinked))
+    );
+    ctrl.release(&f.market_a, &1, &false);
+    assert_eq!(ctrl.get_exposure(&sig.credit_id), 0);
+}
+
+#[test]
+fn link_and_unlink_need_the_right_signatures() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    let wallet_c = borrower_contract_address(&f.env);
+    f.env.mock_all_auths();
+    ctrl.link_wallet(&f.borrower, &wallet_c);
+
+    // Owner unlinks; exactly the owner is asked to sign
+    ctrl.unlink_wallet(&f.borrower, &f.borrower, &wallet_c);
+    let auths = f.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, f.borrower);
+    assert_eq!(
+        auths[0].1.function,
+        AuthorizedFunction::Contract((
+            f.controller_id.clone(),
+            Symbol::new(&f.env, "unlink_wallet"),
+            (&f.borrower, &f.borrower, &wallet_c).into_val(&f.env),
+        ))
+    );
+
+    // Linking asks both the owner and the wallet
+    ctrl.link_wallet(&f.borrower, &wallet_c);
+    let signers: std::vec::Vec<Address> = f.env.auths().iter().map(|a| a.0.clone()).collect();
+    assert_eq!(signers.len(), 2);
+    assert!(signers.contains(&f.borrower) && signers.contains(&wallet_c));
 }

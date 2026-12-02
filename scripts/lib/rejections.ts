@@ -51,6 +51,8 @@ export interface TamperedCall {
   subInvocationArgs: xdr.ScVal[][];
   /** Replaces the control nullifier in the footprint (32-byte hex). */
   nullifier: { control: string; attack: string };
+  /** Entries the attack path reads but the control did not, such as a wallet link. */
+  extraReadOnly?: xdr.LedgerKey[];
 }
 
 function withArgs(
@@ -108,7 +110,7 @@ export async function buildTamperedTransaction(call: TamperedCall): Promise<Tran
     ext: data.ext,
     resources: new xdr.SorobanResources({
       footprint: new xdr.LedgerFootprint({
-        readOnly: resources.footprint.readOnly.map(swapKey),
+        readOnly: [...resources.footprint.readOnly.map(swapKey), ...(call.extraReadOnly ?? [])],
         readWrite: resources.footprint.readWrite.map(swapKey),
       }),
       instructions: Math.ceil(resources.instructions * 1.2),

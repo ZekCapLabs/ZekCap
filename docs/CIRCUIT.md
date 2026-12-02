@@ -14,17 +14,17 @@
   - [circuits/components/nullifier.circom](../../circuits/components/nullifier.circom)
 - **Compiler & Curve:** `circom 2.2.3 -p bn128 --O2`, Groth16 (`snarkjs 0.7.6`)
 - **Compiled Metrics:**
-  - Non-linear R1CS constraints: `9,351`
+  - Non-linear R1CS constraints: `9,387`
   - Linear R1CS constraints: `0`
-  - Wires: `9,357`
-  - Public inputs (`nPublic`): `11`
-  - Embedded On-Chain VK Hash (`verification_key.json` SHA-256): `e1c3c52b5e33ec8b94891bca133031049a977cc4520731248e36a5514d66e943`
+  - Wires: `9,394`
+  - Public inputs (`nPublic`): `12`
+  - Embedded On-Chain VK Hash (`verification_key.json` SHA-256): `8f4dc23a95389e5d7746ab8f5d7f2fb91d7198fb68c4c05f4489769afa316d3e`
 
 ---
 
-## 2. Public Signal Ordering (`[0..10]`)
+## 2. Public Signal Ordering (`[0..11]`)
 
-Every component — Circom (`public [...]`), TypeScript (`sdk/credentials/codec.ts`), Rust (`PublicSignals` in `crates/protocol-types`), and Soroban (`zk-verifier` / `credit-controller`) — locks the **exact 11-element public signal layout**:
+Every component — Circom (`public [...]`), TypeScript (`sdk/credentials/codec.ts`), Rust (`PublicSignals` in `crates/protocol-types`), and Soroban (`zk-verifier` / `credit-controller`) — locks the **exact 12-element public signal layout**:
 
 | Index | Signal Name | Meaning | Soroban Rust Field Type |
 |---|---|---|---|
@@ -39,6 +39,7 @@ Every component — Circom (`public [...]`), TypeScript (`sdk/credentials/codec.
 | `8` | `nullifier` | Replay-prevention tag binding `subject_secret`, `domain`, market, borrower, amount, policy, nonce, epoch | `BytesN<32>` |
 | `9` | `epoch` | UTC day index (`floor(ledger_timestamp / 86400)`) | `u64` (serialized BE `Fr` 32B) |
 | `10` | `domain` | `proof_domain = Poseidon3(13, 1, credit_domain)` pinned on-chain | `BytesN<32>` |
+| `11` | `owner` | Main wallet binding (`address_binding(main_wallet)` or `0` for public demo, ADR 0003) | `BytesN<32>` |
 
 ---
 
@@ -68,9 +69,9 @@ Every component — Circom (`public [...]`), TypeScript (`sdk/credentials/codec.
 
 | Artifact | File Size | SHA-256 |
 |---|---|---|
-| `credit_authorization.r1cs` | `4,968,304` bytes | `7daa630fe6d40e2a346e0706ea9be77052f18ace6157cdbe9bf75dac8f693aa4` |
-| `credit_authorization.wasm` | `3,641,734` bytes | `cb6167b8ed657f0d1e216d1455e934669b6bed48b6c746543a229794167e8db9` |
-| `credit_authorization_final.zkey` | `7,625,093` bytes | `796cbe2d6c4b492f9883572da170920cf4537728b10e45d80f34d615066529ab` |
-| `verification_key.json` | `5,110` bytes | `e1c3c52b5e33ec8b94891bca133031049a977cc4520731248e36a5514d66e943` |
+| `credit_authorization.r1cs` | `5,118,972` bytes | `0faf7bb25997ee90f0cda56f843ee92e5e99344fbab5a7ef3ca6ce735bd0ae30` |
+| `credit_authorization.wasm` | `3,642,048` bytes | `fc572e2299d759f0a95d6d7e7538aa76115ae7d751293a694b5b47a4304fc58b` |
+| `credit_authorization_final.zkey` | `7,882,233` bytes | `f9e0b8f534b521afb2cceb6406b5aac86994a3e742c0a39977569ac9b608324f` |
+| `verification_key.json` | `5,309` bytes | `8f4dc23a95389e5d7746ab8f5d7f2fb91d7198fb68c4c05f4489769afa316d3e` |
 
-Run `npx vitest run circuits/tests/credit_authorization.test.ts` to verify all `22` circuit soundness tests (including single-bit mutations across all `11` signals, `0x00` vs `+1` DTI boundaries, expiry boundaries, Merkle tampering, and wraparound rejection).
+Run `npx vitest run circuits/tests/credit_authorization.test.ts` to verify all circuit soundness tests (including single-bit mutations across all `12` signals, `0x00` vs `+1` DTI boundaries, expiry boundaries, Merkle tampering, and wraparound rejection).

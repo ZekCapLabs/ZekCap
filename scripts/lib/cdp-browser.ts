@@ -85,6 +85,39 @@ export async function waitForHttpReady(url: string, timeoutMs = 25_000): Promise
   throw new Error(`Timed out waiting for ${url} after ${timeoutMs}ms`);
 }
 
+/**
+ * Waits for headless Chromium's DevTools endpoint and resolves the first `page` target WS URL.
+ * Headless Chrome can expose `/json/version` briefly before the initial tab registers in `/json/list`.
+ */
+export async function waitForCdpPageWsUrl(cdpPort: number, timeoutMs = 15_000): Promise<string> {
+  await waitForHttpReady(`http://127.0.0.1:${cdpPort}/json/version`, timeoutMs);
+  const start = Date.now();
+  let triedCreate = false;
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const targets = (await res.json()) as { type: string; webSocketDebuggerUrl?: string }[];
+        const page = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+        if (page?.webSocketDebuggerUrl) return page.webSocketDebuggerUrl;
+        if (!triedCreate && Date.now() - start > 1500) {
+          triedCreate = true;
+          await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, {
+            method: "PUT",
+            signal: AbortSignal.timeout(3000),
+          }).catch(() => {});
+        }
+      }
+    } catch {
+      // Retry until page target is registered
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error("No CDP page target found in headless Chromium.");
+}
+
 export function spawnNextStart(port: number): ChildProcess {
   const nextCli = resolve("apps/web/node_modules/next/dist/bin/next");
   const proc = spawn(process.execPath, [nextCli, "start", "-H", "127.0.0.1", "-p", String(port)], {

@@ -85,32 +85,32 @@ void main() {
   float facing = viewNorm.z;
   float rim = pow(clamp(1.0 - abs(facing), 0.0, 1.0), 2.8);
 
-  float b = 0.40 + key * 0.40 + lit * 1.45 + rim * 0.34;
-  b *= mix(0.55, 1.0, smoothstep(-0.25, 0.35, facing));
+  float b = 0.55 + key * 0.48 + lit * 1.85 + rim * 0.46;
+  b *= mix(0.62, 1.0, smoothstep(-0.25, 0.35, facing));
 
   // Real hash-grid curvature shading (brighter beveled edges, recessed crevices darker)
   float ridge = aShade.x;
   float thin = aShade.y;
-  b *= ridge > 0.0 ? (1.0 + ridge * 0.90) : (1.0 + ridge * 0.48);
-  b += thin * (0.25 + key * 0.30);
+  b *= ridge > 0.0 ? (1.0 + ridge * 0.95) : (1.0 + ridge * 0.42);
+  b += thin * (0.28 + key * 0.32);
 
   // Glint pulses cleanly across the central Witness core and monolith seam
   float glint = 0.0;
   if (aPart > 3.5) {
-    b *= 1.32;
-    glint = uGlint > -2.0 ? smoothstep(0.32, 0.0, abs(homePos.y - (uGlint * 0.4 - 0.3))) * 0.75 + 0.55 : 0.65;
-    b += glint * 0.45;
+    b *= 1.55;
+    glint = uGlint > -2.0 ? smoothstep(0.32, 0.0, abs(homePos.y - (uGlint * 0.4 - 0.3))) * 0.75 + 0.55 : 0.75;
+    b += glint * 0.55;
   } else if (uGlint > -2.0) {
     float bandG = smoothstep(0.14, 0.0, abs((homePos.x - homePos.y * 0.25) - uGlint));
-    glint = bandG * 0.7;
-    b += bandG * 0.65;
+    glint = bandG * 0.78;
+    b += bandG * 0.85;
   }
-  b *= 0.76 + r2 * 0.50;
+  b *= 0.82 + r2 * 0.52;
 
   // Initial diagonal shine wave across the assembled monolith
   float band = homePos.y - homePos.x * 0.55 - uShine;
   float shine = exp(-band * band * 4.5);
-  b += shine * 1.15;
+  b += shine * 1.35;
 
   vec4 mv = modelViewMatrix * vec4(worldPos, 1.0);
   float depth = max(0.35, -mv.z);
@@ -149,13 +149,12 @@ void main() {
   col = mix(col, uCream, clamp((vBright - 0.82) * 0.45 + vShine * 0.5, 0.0, 0.72));
 
   if (vPart > 3.5) {
-    // WitnessCore diamond inside the split gap
-    col = mix(uViolet, uBlue, 0.45);
-    col = mix(col, uCream, 0.25);
+    // WitnessCore diamond inside the split gap glows vivid Mint -> warm white
+    col = mix(uBlue, vec3(1.0), 0.32);
   }
 
-  vec3 pulseCol = mix(uBlue, uViolet, 0.45);
-  col = mix(col, pulseCol, clamp(vGlint * 0.55, 0.0, 0.85));
+  vec3 pulseCol = mix(uBlue, uCream, 0.35);
+  col = mix(col, pulseCol, clamp(vGlint * 0.65, 0.0, 0.90));
 
   gl_FragColor = vec4(col * vBright * alpha, alpha);
 }
@@ -202,8 +201,8 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float depth = max(0.5, -mv.z);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, uSize * (0.5 + aRand) / depth);
-  vBright = (0.09 + aRand * 0.16) * uOn;
+  gl_PointSize = max(1.2, uSize * (0.55 + aRand) / depth);
+  vBright = (0.22 + aRand * 0.34) * uOn;
 }
 `;
 
@@ -593,7 +592,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       renderer = new THREE.WebGLRenderer({
         antialias: false,
         powerPreference: "high-performance",
-        alpha: false,
+        alpha: true,
       });
     } catch {
       setWebglFailed(true);
@@ -607,7 +606,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
-    renderer.setClearColor(0x0b0809, 1);
+    renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -621,26 +620,26 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     const sculptUniforms = {
       uTime: { value: 0 },
       uAssemble: { value: reducedMotion ? 1 : 0 },
-      uSize: { value: 26 * dpr },
+      uSize: { value: 28 * dpr },
       uGlint: { value: -9 },
       uShine: { value: 99 },
       uRotMat: { value: new THREE.Matrix3() },
       uLight: { value: new THREE.Vector3(-1.1, 1.35, 2.5) },
       uRingCenter: { value: new THREE.Vector2(0, PIVOT_Y) },
       uRingRadius: { value: 0.4 },
-      uInk: { value: new THREE.Color("#dcd8b1") },
+      uInk: { value: new THREE.Color("#e8e4c5") },
       uBlue: { value: new THREE.Color("#86e8b7") },
-      uCream: { value: new THREE.Color("#dcd8b1") },
-      uViolet: { value: new THREE.Color("#4d1212") },
+      uCream: { value: new THREE.Color("#fffbe6") },
+      uViolet: { value: new THREE.Color("#86e8b7") },
     };
 
     const lightGeo = new THREE.BufferGeometry();
     const lightPos = new Float32Array([-1.1, 1.35, 2.5]);
     lightGeo.setAttribute("position", new THREE.BufferAttribute(lightPos, 3));
     const lightUniforms = {
-      uSize: { value: 210 * dpr },
+      uSize: { value: 230 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
-      uCream: { value: new THREE.Color("#dcd8b1") },
+      uCream: { value: new THREE.Color("#fff8dc") },
     };
     const lightMat = new THREE.ShaderMaterial({
       vertexShader: LIGHT_VERTEX_SHADER,
@@ -1070,30 +1069,26 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
   return (
     <section
       data-phase={phase}
-      className="zekcap-grain relative w-full min-h-[calc(100svh-4rem)] flex flex-col justify-between overflow-hidden bg-[#0b0809] border-b border-[#321a1c] select-none"
+      className="relative w-full min-h-[calc(100svh-4rem)] flex flex-col justify-between overflow-hidden bg-[#0b0809] border-b border-[#321a1c] select-none"
     >
+      {/* Background stage + grain + burgundy spotlight STRICTLY BEHIND (z-0 / z-[1]) the transparent WebGL canvas so particles stay 100% un-dimmed */}
+      <div
+        aria-hidden="true"
+        className="zekcap-grain pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_62%,rgba(77,18,18,0.42)_0%,transparent_54%)] lg:bg-[radial-gradient(circle_at_69%_48%,rgba(77,18,18,0.50)_0%,#0b0809_58%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden lg:block absolute inset-y-0 left-0 w-[44%] z-[1] bg-gradient-to-r from-[#0b0809]/80 to-transparent"
+      />
+
       <div
         ref={stageRef}
         aria-hidden="true"
-        className={`absolute inset-0 z-0 ${
+        className={`absolute inset-0 z-[3] ${
           webglFailed
             ? "bg-[radial-gradient(circle_at_60%_50%,rgba(77,18,18,0.45)_0%,#0b0809_65%)]"
             : ""
         }`}
-      />
-
-      {/* Deep burgundy ambient focal halo + perimeter contrast scrim framing right-aligned M1 proof monolith */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_50%_62%,rgba(77,18,18,0.34)_0%,transparent_54%)] lg:bg-[radial-gradient(circle_at_69%_48%,rgba(77,18,18,0.42)_0%,transparent_52%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#0b0809] via-transparent to-[#0b0809]/55"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#0b0809]/95 via-[#0b0809]/25 to-[#0b0809]/85"
       />
 
       {/* 96-Dot Ring Loader */}
@@ -1167,9 +1162,9 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       </div>
 
       {/* Main Split Editorial Hero Stage */}
-      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-10 pb-3 flex-1 flex flex-col justify-between lg:justify-center pointer-events-none">
+      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3 sm:pt-6 pb-2 flex-1 flex flex-col justify-between lg:justify-center pointer-events-none">
         <div
-          className={`pointer-events-auto lg:max-w-[700px] space-y-5 sm:space-y-6 rounded-2xl lg:rounded-none bg-[#0b0809]/55 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-4 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-auto lg:max-w-[680px] space-y-4 sm:space-y-5 rounded-2xl lg:rounded-none bg-[#0b0809]/45 lg:bg-transparent backdrop-blur-[1px] lg:backdrop-blur-none p-3.5 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
@@ -1178,7 +1173,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             <span>{isProd ? "Zero-Knowledge Credit · Stellar" : "Stellar Testnet · Protocol 30"}</span>
           </div>
 
-          <h1 className="font-display text-[36px] sm:text-5xl lg:text-[56px] xl:text-[64px] font-bold tracking-[-0.04em] text-[#DCD8B1] leading-[1.0]">
+          <h1 className="font-display text-[36px] sm:text-5xl lg:text-[52px] xl:text-[60px] font-bold tracking-[-0.04em] text-[#DCD8B1] leading-[1.0]">
             Borrow without showing{" "}
             <br className="hidden lg:block" />
             <span className="text-[#86E8B7]">
@@ -1186,22 +1181,22 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-[#DCD8B1]/80 leading-[1.55] max-w-[44ch]">
+          <p className="text-sm sm:text-[17px] text-[#DCD8B1]/85 leading-[1.5] max-w-[44ch]">
             Your browser proves eligibility locally. Lenders see only pass/fail, and one unified
             credit limit holds across every pool.
           </p>
 
-          <div className="flex flex-wrap gap-3.5 pt-1">
+          <div className="flex flex-wrap gap-3 pt-0.5">
             <Link
               href="/passport"
-              className="inline-flex items-center gap-2.5 rounded-xl bg-[#86E8B7] hover:bg-[#a2f2ca] active:scale-[0.98] px-6 py-3.5 text-sm sm:text-base font-semibold text-[#140708] shadow-xl shadow-[#0b0809]/80 transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 rounded-xl bg-[#86E8B7] hover:bg-[#a2f2ca] active:scale-[0.98] px-5 sm:px-6 py-3 text-sm sm:text-base font-semibold text-[#140708] shadow-xl shadow-[#0b0809]/80 transition-all whitespace-nowrap"
             >
               <span>{isProd ? "Apply for credit" : "Take a test loan"}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href={isProd ? "/proof" : "/security-lab"}
-              className="inline-flex items-center gap-2.5 rounded-xl border border-[#6e2121] bg-[#4D1212]/55 backdrop-blur-md hover:bg-[#4D1212]/85 hover:border-[#DCD8B1]/50 px-5 py-3.5 text-sm sm:text-base font-medium text-[#DCD8B1] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 rounded-xl border border-[#6e2121] bg-[#4D1212]/55 backdrop-blur-md hover:bg-[#4D1212]/85 hover:border-[#DCD8B1]/50 px-5 py-3 text-sm sm:text-base font-medium text-[#DCD8B1] transition-colors whitespace-nowrap"
             >
               {isProd ? (
                 <ShieldCheck className="h-4 w-4 text-[#86E8B7]" />
@@ -1213,21 +1208,21 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           </div>
         </div>
 
-        <div className="h-32 sm:h-48 lg:hidden" aria-hidden="true" />
+        <div className="h-28 sm:h-44 lg:hidden" aria-hidden="true" />
       </div>
 
       {/* Bottom Hero Telemetry Strip */}
       <div
-        className={`relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-6 transition-all duration-[900ms] delay-300 ${
+        className={`relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-4 sm:pb-5 transition-all duration-[900ms] delay-300 ${
           phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
         }`}
       >
-        <div className="border-t border-[#4D1212]/80 pt-5 grid grid-cols-2 lg:grid-cols-4 gap-4 items-center">
+        <div className="border-t border-[#4D1212]/80 pt-3.5 sm:pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-center">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
               {isProd ? "Protocol Liquidity" : "Live Pool Liquidity"}
             </div>
-            <div className="font-display text-xl sm:text-2xl font-semibold text-[#86E8B7] tabular-nums mt-0.5">
+            <div className="font-display text-lg sm:text-xl font-semibold text-[#86E8B7] tabular-nums mt-0.5">
               {metrics.loadingOnChain ? "Syncing..." : metrics.totalTvlFormatted}
             </div>
           </div>
@@ -1236,7 +1231,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
               Client Proving
             </div>
-            <div className="font-display text-xl sm:text-2xl font-semibold text-[#DCD8B1] tabular-nums mt-0.5">
+            <div className="font-display text-lg sm:text-xl font-semibold text-[#DCD8B1] tabular-nums mt-0.5">
               ~1.95s Groth16
             </div>
           </div>
@@ -1245,7 +1240,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
               Exposure Guard
             </div>
-            <div className="font-display text-xl sm:text-2xl font-semibold text-[#DCD8B1] mt-0.5">
+            <div className="font-display text-lg sm:text-xl font-semibold text-[#DCD8B1] mt-0.5">
               Unified Credit Cap
             </div>
           </div>

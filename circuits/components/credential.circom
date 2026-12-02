@@ -24,12 +24,14 @@ template CredentialLeafV1() {
     signal input allowance_witness;
     signal input expiry_epoch;
     signal input schema_version;
+    // address_binding of the main wallet, 0 for an unbound demo passport (ADR 0003)
+    signal input owner;
     signal output leaf;
 
     var TAG_LEAF_1 = 2;
     var TAG_LEAF_2 = 3;
     var TAG_LEAF_FINAL = 4;
-    var EXPECTED_SCHEMA_VERSION = 1;
+    var EXPECTED_SCHEMA_VERSION = 2;
 
     schema_version === EXPECTED_SCHEMA_VERSION;
 
@@ -47,10 +49,11 @@ template CredentialLeafV1() {
     right.inputs[3] <== expiry_epoch;
     right.inputs[4] <== schema_version;
 
-    component finalH = Poseidon(3);
+    component finalH = Poseidon(4);
     finalH.inputs[0] <== TAG_LEAF_FINAL;
     finalH.inputs[1] <== left.out;
     finalH.inputs[2] <== right.out;
+    finalH.inputs[3] <== owner;
 
     leaf <== finalH.out;
 }

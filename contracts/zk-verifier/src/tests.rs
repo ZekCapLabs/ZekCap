@@ -18,7 +18,7 @@ fn v1_verifier_accepts_real_credit_auth_proofs_and_reports_budget() {
     let ok = client.verify(&proof, &raw_signals);
     let cpu = env.cost_estimate().budget().cpu_instruction_cost();
     let mem = env.cost_estimate().budget().memory_bytes_cost();
-    std::println!("CreditAuthorizationV1 (11 pub signals) verify CPU={cpu}, MEM={mem}");
+    std::println!("CreditAuthorizationV1 (12 pub signals) verify CPU={cpu}, MEM={mem}");
     assert!(ok);
 
     // Pure library call also matches (used directly inside sibling contracts / tests)
@@ -37,7 +37,7 @@ fn v1_verifier_rejects_every_mutated_public_signal_non_canonical_and_malformed_p
 
     let (proof, _, raw_signals) = vector_borrow_3000_a(&env);
 
-    // Mutate each of the 11 signals individually -> MUST return false
+    // Mutate each of the 12 signals individually -> MUST return false
     for idx in 0..raw_signals.len() {
         let mut tampered: Vec<BytesN<32>> = Vec::new(&env);
         for j in 0..raw_signals.len() {
@@ -106,7 +106,7 @@ fn v1_verifier_rejects_every_mutated_public_signal_non_canonical_and_malformed_p
     assert!(res.is_err());
 
     let (c_hash, v_hash, n_pub) = client.vk_metadata();
-    assert_eq!(n_pub, 11);
+    assert_eq!(n_pub, 12);
     assert_ne!(c_hash.to_array(), [0u8; 32]);
     assert_ne!(v_hash.to_array(), [0u8; 32]);
 }

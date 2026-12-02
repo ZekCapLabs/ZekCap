@@ -10,10 +10,11 @@ import {
   killProcessTree,
   spawnHeadlessBrowser,
   spawnNextStart,
+  waitForCdpPageWsUrl,
   waitForHttpReady,
 } from "./lib/cdp-browser.js";
 import {
-  buildFreighterInjectScript,
+  buildVarialInjectScript,
   clickButtonByText,
   clickNavLink,
   setReactField,
@@ -111,15 +112,9 @@ async function main() {
 
     const cdpPort = await findFreePort();
     browserProc = spawnHeadlessBrowser(browserExe, cdpPort, userDataDir);
-    await waitForHttpReady(`http://127.0.0.1:${cdpPort}/json/version`, 15_000);
-    const listRes = await fetch(`http://127.0.0.1:${cdpPort}/json/list`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    const targets = (await listRes.json()) as { type: string; webSocketDebuggerUrl?: string }[];
-    const pageTarget = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-    if (!pageTarget?.webSocketDebuggerUrl) throw new Error("No CDP page target found.");
+    const pageWsUrl = await waitForCdpPageWsUrl(cdpPort, 15_000);
 
-    cdp = await CdpSession.connect(pageTarget.webSocketDebuggerUrl);
+    cdp = await CdpSession.connect(pageWsUrl);
     await cdp.send("Emulation.setDeviceMetricsOverride", {
       width: 1440,
       height: 900,
@@ -128,7 +123,7 @@ async function main() {
     });
     await cdp.send("Runtime.addBinding", { name: "__zekcapBridgeSign" });
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: buildFreighterInjectScript(walletAddress, passphrase),
+      source: buildVarialInjectScript(walletAddress, passphrase),
     });
 
     cdp.onEvent("Runtime.bindingCalled", async (params) => {
@@ -176,7 +171,7 @@ async function main() {
     const shortAddr = `${walletAddress.slice(0, 5)}...${walletAddress.slice(-4)}`;
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("Get ready to borrow") && (document.body.innerText.includes("Connect wallet") || document.body.innerText.includes(${JSON.stringify(shortAddr)}))`,
+      `document.body.innerText.includes("Step 1 · Your ZK Passport") && (document.body.innerText.includes("Connect wallet") || document.body.innerText.includes(${JSON.stringify(shortAddr)}))`,
       "/passport initial load"
     );
     const hasConnectBtn = await cdp.evaluate<boolean>(
@@ -188,7 +183,7 @@ async function main() {
     await waitForExpr(
       cdp,
       `document.body.innerText.includes(${JSON.stringify(shortAddr)})`,
-      `Connected Freighter wallet ${shortAddr}`
+      `Connected Varial wallet ${shortAddr}`
     );
 
     await openSections(cdp);
@@ -233,13 +228,13 @@ async function main() {
       "Passport & wallet restored after full page reload with sessionStorage opt-in"
     );
     await assertVaultSecurity(cdp, true);
-    console.log("[e2e] 2. Freighter connect, zero-localStorage RAM vault & volatile sessionStorage opt-in verified.");
+    console.log("[e2e] 2. Varial connect, zero-localStorage RAM vault & volatile sessionStorage opt-in verified.");
 
     // 3. Proof Workbench: Verify on-chain vk_metadata() match and run Web Worker Groth16 prover
     await clickNavLink(cdp, "/proof");
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("Exact Match") && document.body.innerText.includes("9,351 R1CS")`,
+      `document.body.innerText.includes("Exact Match") && document.body.innerText.includes("9,387 R1CS")`,
       "/proof on-chain vk_metadata() SHA-256 match"
     );
     await clickButtonByText(cdp, "Run Sample 3,000 ZUSD Proof in Worker");
@@ -262,14 +257,14 @@ async function main() {
     );
     console.log("[e2e] 4. /markets/A connected LP UI & active policy verified.");
 
-    // 5. /borrow -> Web Worker Groth16 proof -> Freighter XDR signing -> live Testnet borrow + /portfolio Repay
+    // 5. /borrow -> Web Worker Groth16 proof -> Varial XDR signing -> live Testnet borrow + /portfolio Repay
     await clickNavLink(cdp, "/passport");
     await waitForExpr(cdp, `document.querySelector('a[href="/borrow"]')`, "loan steps");
     await clickNavLink(cdp, "/borrow");
     await waitForExpr(
       cdp,
       `document.body.innerText.includes("Prove that I qualify") && document.querySelector('input[placeholder="3000"]')`,
-      "/borrow loaded with active passport & Freighter wallet"
+      "/borrow loaded with active passport & Varial wallet"
     );
     await setReactField(cdp, 'input[placeholder="3000"]', "100");
     await waitForExpr(
@@ -291,13 +286,13 @@ async function main() {
       await waitForExpr(
         cdp,
         `document.body.innerText.includes("You received 100 ZUSD")`,
-        "Live Testnet borrow confirmation after Freighter XDR signature",
+        "Live Testnet borrow confirmation after Varial XDR signature",
         60_000
       );
       if (signedTxs.length < 1) {
-        throw new Error("Expected at least 1 real XDR signed by Freighter bridge for Borrow!");
+        throw new Error("Expected at least 1 real XDR signed by Varial bridge for Borrow!");
       }
-      console.log(`[e2e] 5a. Live Testnet Borrow signed via Freighter & confirmed (${signedTxs[0].hash}).`);
+      console.log(`[e2e] 5a. Live Testnet Borrow signed via Varial & confirmed (${signedTxs[0].hash}).`);
 
       await clickNavLink(cdp, "/portfolio");
       await waitForExpr(
@@ -314,7 +309,7 @@ async function main() {
       );
       console.log(`[e2e] 5b. Live Testnet Repay Full Debt signed & confirmed (${signedTxs.length} signed txs total).`);
     } else {
-      // Dry-run / CI mode: verify Freighter signs real Soroban XDR if rootActive is true
+      // Dry-run / CI mode: verify Varial signs real Soroban XDR if rootActive is true
       if (credJson) {
         await clickButtonByText(cdp, "Sign and get");
         const start = Date.now();
@@ -322,7 +317,7 @@ async function main() {
           await new Promise((r) => setTimeout(r, 250));
         }
         if (signedTxs.length === 0) {
-          throw new Error("Expected Freighter bridge to receive & sign assembled Borrow XDR in dry-run!");
+          throw new Error("Expected Varial bridge to receive & sign assembled Borrow XDR in dry-run!");
         }
         console.log(`[e2e] 5. Dry-run assembled & signed real Soroban Borrow XDR (${signedTxs[0].hash}).`);
       } else {

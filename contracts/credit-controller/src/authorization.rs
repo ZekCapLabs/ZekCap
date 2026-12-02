@@ -69,6 +69,16 @@ pub fn verify_borrow_authorization(
         return Err(ZekCapError::InvalidProof);
     }
 
+    // ADR 0003: a bound passport only works for its main wallet or a wallet the owner linked.
+    // A stolen passport file without one of these keys cannot open a loan.
+    let unbound = signals.owner.to_array() == [0u8; 32];
+    if !unbound
+        && signals.owner != signals.borrower_binding
+        && !storage::is_wallet_linked(env, &signals.owner, borrower)
+    {
+        return Err(ZekCapError::WalletNotLinked);
+    }
+
     let current_epoch = epoch_from_timestamp(env.ledger().timestamp());
     if signals.epoch != current_epoch {
         return Err(ZekCapError::StaleEpoch);

@@ -106,7 +106,8 @@ async function main() {
       assets: "500000000000", // 50,000 * 10^7
       allowance: "100000000000", // 10,000 * 10^7
       expiryEpoch: "21000",
-      schemaVersion: "1",
+      schemaVersion: "2",
+      ownerHex: hex32FromScalar(await addressBinding("GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK")),
     },
     {
       label: "edge_u64_max",
@@ -117,7 +118,9 @@ async function main() {
       assets: "0",
       allowance: "18446744073709551615",
       expiryEpoch: "18446744073709551615",
-      schemaVersion: "1",
+      schemaVersion: "2",
+      // Unbound demo passport (ADR 0003)
+      ownerHex: hex32FromScalar(0n),
     },
   ];
 
@@ -131,6 +134,7 @@ async function main() {
         assets: BigInt(c.assets),
         allowance: BigInt(c.allowance),
         expiryEpoch: BigInt(c.expiryEpoch),
+        owner: BigInt("0x" + c.ownerHex),
         schemaVersion: BigInt(c.schemaVersion),
       });
       return {
@@ -324,7 +328,7 @@ use zekcap_protocol_types::{is_canonical_bn254_fr, PolicyTerms, PublicSignals, Z
 use zekcap_sdk::{
     address_binding, compute_credit_id, compute_leaf, compute_merkle_node, compute_nullifier,
     compute_policy_hash, compute_secret_commitment, credit_domain, empty_leaf, proof_domain,
-    SCHEMA_VERSION_V1,
+    SCHEMA_VERSION,
 };
 
 fn hex32(h: &str) -> [u8; 32] {
@@ -393,6 +397,7 @@ ${vectors.leaves
     (l) => `    {
         let com = BytesN::from_array(&env, &${hexLit(l.secretCommitmentHex)});
         let salt = BytesN::from_array(&env, &${hexLit(l.saltHex)});
+        let owner = BytesN::from_array(&env, &${hexLit(l.ownerHex)});
         let got = compute_leaf(
             &env,
             &com,
@@ -402,7 +407,8 @@ ${vectors.leaves
             ${l.assets}i128,
             ${l.allowance}i128,
             ${l.expiryEpoch}u64,
-            SCHEMA_VERSION_V1,
+            SCHEMA_VERSION,
+            &owner,
         )
         .unwrap();
         assert_eq!(got.to_array(), ${hexLit(l.leafHex)}, "${l.label}");
@@ -495,7 +501,8 @@ fn rejects_non_canonical_scalars_and_malformed_public_signals() {
         nonce: zero.clone(),
         nullifier: r_exact.clone(),
         epoch: 1,
-        domain: zero,
+        domain: zero.clone(),
+        owner: zero,
     };
     assert_eq!(bad_signals.to_raw_signals(&env), Err(ZekCapError::InvalidEncoding));
 
@@ -505,7 +512,7 @@ fn rejects_non_canonical_scalars_and_malformed_public_signals() {
 
     bad_signals.amount = 50;
     let raw = bad_signals.to_raw_signals(&env).unwrap();
-    assert_eq!(raw.len(), 11);
+    assert_eq!(raw.len(), 12);
 }
 `;
   mkdirSync(dirname("crates/zekcap-sdk/tests/golden_vectors.rs"), { recursive: true });

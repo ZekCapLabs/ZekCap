@@ -4,8 +4,8 @@
   "curve": "bn128",
   "protocol": "groth16",
   "merkleDepth": 16,
-  "nonLinearConstraints": 9351,
-  "nPublic": 11,
+  "nonLinearConstraints": 9387,
+  "nPublic": 12,
   "publicSignalNames": [
     "root",
     "credit_id",
@@ -22,30 +22,30 @@
   "ceremony": {
     "ptauFile": "ppot_0080_14.ptau",
     "ptauSha256": "3ca1149e9349b22b0ee0649399cfb787677129b7b1189d1899fc0d615d9583db",
-    "contributor": "zekcap-demo-ceremony-2026-11-30",
+    "contributor": "zekcap-demo-ceremony-2026-12-02",
     "zkeyVerified": true,
     "note": "Single-party demo ceremony; NOT a production multi-party setup."
   },
   "artifacts": {
     "wasm": {
       "path": "credit_authorization.wasm",
-      "bytes": 3641734,
-      "sha256": "cb6167b8ed657f0d1e216d1455e934669b6bed48b6c746543a229794167e8db9"
+      "bytes": 3642048,
+      "sha256": "fc572e2299d759f0a95d6d7e7538aa76115ae7d751293a694b5b47a4304fc58b"
     },
     "zkey": {
       "path": "credit_authorization_final.zkey",
-      "bytes": 7625093,
-      "sha256": "796cbe2d6c4b492f9883572da170920cf4537728b10e45d80f34d615066529ab"
+      "bytes": 7882233,
+      "sha256": "f9e0b8f534b521afb2cceb6406b5aac86994a3e742c0a39977569ac9b608324f"
     },
     "verificationKey": {
       "path": "verification_key.json",
-      "bytes": 5110,
-      "sha256": "e1c3c52b5e33ec8b94891bca133031049a977cc4520731248e36a5514d66e943"
+      "bytes": 5309,
+      "sha256": "8f4dc23a95389e5d7746ab8f5d7f2fb91d7198fb68c4c05f4489769afa316d3e"
     },
     "r1cs": {
-      "bytes": 4968304,
-      "sha256": "7daa630fe6d40e2a346e0706ea9be77052f18ace6157cdbe9bf75dac8f693aa4"
+      "bytes": 5118972,
+      "sha256": "0faf7bb25997ee90f0cda56f843ee92e5e99344fbab5a7ef3ca6ce735bd0ae30"
     }
   },
-  "generatedAt": "2026-11-30T19:23:03.620Z"
+  "generatedAt": "2026-12-02T13:46:37.543Z"
 }

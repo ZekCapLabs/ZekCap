@@ -26,7 +26,7 @@ ZekCap separates **private underwriting eligibility** (verified in zero knowledg
    - Their credential is unexpired (`epoch <= expiry_epoch`).
    - Their pseudonymous `credit_id` and per-borrow `nullifier` are deterministically bound to the immutable `CreditController` domain (`proof_domain = Poseidon3(13, 1, credit_domain)`), target market address, borrower address, borrow amount, policy hash, nonce, and day epoch.
 3. **Composable Shared Exposure Controller (`CreditController`):** Every participating `LendingMarket` delegates underwriting authorization atomically to `CreditController.authorize_and_reserve`. Before releasing liquidity, `CreditController`:
-   - Checks canonical BN254 `Fr` bounds (`< r`) on all 11 public signals (`n` vs `n + r` anti-malleability).
+   - Checks canonical BN254 `Fr` bounds (`< r`) on all 12 public signals (`n` vs `n + r` anti-malleability) and ADR 0003 `owner` / linked-wallet authorization.
    - Verifies Merkle root status against `CredentialRegistry` (`Active`, within epoch window).
    - Verifies `policy_hash` matches the market's active immutable policy in `PolicyRegistry`.
    - Verifies the Groth16 proof via `ZkVerifier`.

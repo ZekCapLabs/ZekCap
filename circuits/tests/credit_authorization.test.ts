@@ -69,6 +69,7 @@ beforeAll(async () => {
     assets: "500000000000", // 50,000
     allowance: "100000000000", // 10,000
     expiryEpoch: "21000",
+    ownerAddress: BORROWER_ADDR,
   });
   baseCredential = await recombineEnvelopeWithSecret(
     envelope,
@@ -123,9 +124,9 @@ async function expectWitnessOrProveFailure(witness: Record<string, unknown>) {
 }
 
 describe("CreditAuthorizationV1 Circuit Security & Boundary Suite", () => {
-  it("generates and locally verifies a real Groth16 proof with exact 11 public signals", () => {
+  it("generates and locally verifies a real Groth16 proof with exact 12 public signals", () => {
     expect(baseProofResult.verifiedLocally).toBe(true);
-    expect(baseProofResult.publicSignals).toHaveLength(11);
+    expect(baseProofResult.publicSignals).toHaveLength(12);
     expect(baseProofResult.sorobanProof.a).toHaveLength(128);
     expect(baseProofResult.sorobanProof.b).toHaveLength(256);
     expect(baseProofResult.sorobanProof.c).toHaveLength(128);
@@ -140,9 +141,21 @@ describe("CreditAuthorizationV1 Circuit Security & Boundary Suite", () => {
     expect(baseProofResult.publicSignals[8]).toBe(baseWitness.nullifier);
     expect(baseProofResult.publicSignals[9]).toBe(baseWitness.epoch);
     expect(baseProofResult.publicSignals[10]).toBe(baseWitness.domain);
+    expect(baseProofResult.publicSignals[11]).toBe(baseWitness.owner);
   });
 
-  // 11 separate checks: mutating EACH public signal individually MUST invalidate existing proof
+  it("exposes the main wallet from the leaf as public signal 11 (ADR 0003)", async () => {
+    expect(BigInt(baseProofResult.publicSignals[11])).toBe(await addressBinding(BORROWER_ADDR));
+  });
+
+  it("rejects a thief who swaps the owner for his own wallet: the leaf no longer matches the root", async () => {
+    const thief = "GD3UG2MEPEDGEVLA3RP55GLXCANHQE2BADZSTMH5MBSPGZGLAOQ77U7Q";
+    const thiefBinding = (await addressBinding(thief)).toString();
+    await expectWitnessOrProveFailure({ ...baseWitness, owner: thiefBinding, borrower_binding: thiefBinding });
+    await expectWitnessOrProveFailure({ ...baseWitness, owner: "0" });
+  });
+
+  // 12 separate checks: mutating EACH public signal individually MUST invalidate existing proof
   const publicSignalLabels = [
     "root",
     "credit_id",
@@ -155,8 +168,9 @@ describe("CreditAuthorizationV1 Circuit Security & Boundary Suite", () => {
     "nullifier",
     "epoch",
     "domain",
+    "owner",
   ];
-  for (let idx = 0; idx < 11; idx++) {
+  for (let idx = 0; idx < 12; idx++) {
     it(`rejects existing proof when public signal[${idx}] (${publicSignalLabels[idx]}) is mutated`, async () => {
       const vKey = JSON.parse(readFileSync(VKEY_PATH, "utf8"));
       const mutated = [...baseProofResult.publicSignals];
@@ -508,7 +522,7 @@ describe("CreditAuthorizationV1 Circuit Security & Boundary Suite", () => {
       readFileSync(resolve("circuits/artifacts/manifest.json"), "utf8")
     );
     expect(manifest.circuitName).toBe("CreditAuthorizationV1");
-    expect(manifest.nonLinearConstraints).toBe(9351);
+    expect(manifest.nonLinearConstraints).toBe(9387);
     expect(hex32FromScalar(BigInt(baseProofResult.publicSignals[0]))).toBe(
       baseCredential.envelope.rootHex
     );

@@ -57,10 +57,16 @@ async function main() {
     const allowance = getFlag(rest, "--allowance");
     const expiry = getFlag(rest, "--expiry");
     const out = getFlag(rest, "--out");
+    const owner = getFlag(rest, "--owner");
+    const unbound = rest.includes("--unbound");
     if (!issuer || !subject || !commitment || !income || !debt || !assets || !allowance || !expiry) {
       throw new Error(
         "Missing required flags for issue: --issuer --subject --commitment --income --debt --assets --allowance --expiry"
       );
+    }
+    // A passport without an owner can be used by anyone who holds the file (ADR 0003).
+    if (!owner && !unbound) {
+      throw new Error("Pass --owner <main wallet address>, or --unbound for a public demo passport");
     }
     const { state, envelope } = await issueOrRenewCredential(roster, issuer, {
       subjectRef: subject,
@@ -70,6 +76,7 @@ async function main() {
       assets,
       allowance,
       expiryEpoch: expiry,
+      ownerAddress: unbound ? null : owner,
     });
     if (out) writeOut(out, envelope);
     console.log(

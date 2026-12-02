@@ -230,7 +230,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Freighter on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -289,7 +289,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Freighter on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -351,7 +351,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Freighter on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -435,6 +435,7 @@ export default function SecurityLabPage() {
         nullifier: ones32,
         epoch: ledgerEpoch,
         domain: hexToBytes(manifest.domains.proofDomainHex),
+        owner: new Uint8Array(32),
       };
 
       const tx = await clients.marketA.borrow({

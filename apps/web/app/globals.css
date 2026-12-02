@@ -44,11 +44,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fine SVG fractalNoise film grain overlay */
-.zekcap-grain {
-  position: relative;
-}
-
+/* Fine SVG fractalNoise film grain overlay (keeps host positioning intact) */
 .zekcap-grain::after {
   content: "";
   position: absolute;

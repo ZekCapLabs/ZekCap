@@ -16,9 +16,10 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { formatZusd, shortenHash } from "../lib/amounts";
 
 const MAIN_NAV = [
-  { href: "/passport", label: "Borrow", match: ["/passport", "/borrow"] },
-  { href: "/portfolio", label: "My loans", match: ["/portfolio", "/loans"] },
-  { href: "/markets", label: "Lend", match: ["/markets"] },
+  { href: "/passport", label: "1. Passport", match: ["/passport"] },
+  { href: "/borrow", label: "2. Borrow", match: ["/borrow"] },
+  { href: "/portfolio", label: "3. Repay", match: ["/portfolio", "/loans"] },
+  { href: "/markets", label: "Pools", match: ["/markets"] },
 ];
 
 const REVIEW_NAV = [

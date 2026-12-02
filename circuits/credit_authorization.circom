@@ -9,7 +9,8 @@ include "./components/nullifier.circom";
 template CreditAuthorizationV1(DEPTH) {
     // Public inputs in exact canonical ABI order [0..10]:
     // 0: root, 1: credit_id, 2: allowance, 3: policy_hash, 4: amount,
-    // 5: market_binding, 6: borrower_binding, 7: nonce, 8: nullifier, 9: epoch, 10: domain
+    // 5: market_binding, 6: borrower_binding, 7: nonce, 8: nullifier, 9: epoch, 10: domain,
+    // 11: owner (main wallet binding from the leaf, 0 = unbound demo passport, ADR 0003)
     signal input root;
     signal input credit_id;
     signal input allowance;
@@ -21,6 +22,7 @@ template CreditAuthorizationV1(DEPTH) {
     signal input nullifier;
     signal input epoch;
     signal input domain;
+    signal input owner;
 
     // Private credential witness
     signal input subject_secret;
@@ -68,6 +70,7 @@ template CreditAuthorizationV1(DEPTH) {
     leafComp.allowance_witness <== allowance_witness;
     leafComp.expiry_epoch <== expiry_epoch;
     leafComp.schema_version <== schema_version;
+    leafComp.owner <== owner;
 
     // 2. Depth-16 Merkle inclusion to public root
     component merkle = MerkleInclusion(DEPTH);
@@ -136,5 +139,6 @@ component main {public [
     nonce,
     nullifier,
     epoch,
-    domain
+    domain,
+    owner
 ]} = CreditAuthorizationV1(16);

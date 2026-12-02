@@ -93,8 +93,8 @@ async function main() {
   const vkPath = resolve(ARTIFACTS_DIR, "verification_key.json");
   const publicWasmPath = resolve(ARTIFACTS_DIR, "credit_authorization.wasm");
 
-  // Verify exact 11 public signal names in .sym lines 1..11
-  const symLines = readFileSync(symPath, "utf8").trim().split(/\r?\n/).slice(0, 11);
+  // Verify exact 12 public signal names in .sym lines 1..12
+  const symLines = readFileSync(symPath, "utf8").trim().split(/\r?\n/).slice(0, 12);
   const actualSignals = symLines.map((line) => line.split(",")[3]?.trim());
   const expectedSignals = [
     "main.root",
@@ -108,13 +108,14 @@ async function main() {
     "main.nullifier",
     "main.epoch",
     "main.domain",
+    "main.owner",
   ];
   if (JSON.stringify(actualSignals) !== JSON.stringify(expectedSignals)) {
     throw new Error(
       `Public signal order mismatch!\nExpected: ${JSON.stringify(expectedSignals)}\nActual:   ${JSON.stringify(actualSignals)}`
     );
   }
-  console.log("[sym] Verified exact 11 public signal ordering in credit_authorization.sym.");
+  console.log("[sym] Verified exact 12 public signal ordering in credit_authorization.sym.");
 
   console.log("[snarkjs] Running Phase 2 Groth16 setup...");
   const logger = makeLogger("snarkjs");
@@ -141,7 +142,7 @@ async function main() {
 
   console.log("[snarkjs] Exporting verification_key.json...");
   const vKey = await snarkjs.zKey.exportVerificationKey(zkeyFinalPath, logger);
-  if (vKey.nPublic !== 11 || vKey.IC.length !== 12) {
+  if (vKey.nPublic !== 12 || vKey.IC.length !== 13) {
     throw new Error(`Unexpected VK dimensions: nPublic=${vKey.nPublic}, IC=${vKey.IC?.length}`);
   }
   writeFileSync(vkPath, JSON.stringify(vKey, null, 2));
@@ -166,7 +167,7 @@ async function main() {
     protocol: "groth16",
     merkleDepth: 16,
     nonLinearConstraints,
-    nPublic: 11,
+    nPublic: 12,
     publicSignalNames: expectedSignals.map((s) => s.replace(/^main\./, "")),
     ceremony: {
       ptauFile: "ppot_0080_14.ptau",

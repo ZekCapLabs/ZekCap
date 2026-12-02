@@ -9,7 +9,7 @@
 | `/` | [app/page.tsx](../../apps/web/app/page.tsx) | Protocol overview, live Testnet pool NAV, active Merkle root, verifier metadata, quick navigation |
 | `/passport` | [app/passport/page.tsx](../../apps/web/app/passport/page.tsx) | Local ZK passport manager (import Issuer JSON, CSPRNG secret-commitment generator, local Ephemeral Proof Lab generator, live Testnet root & global exposure status) |
 | `/markets` | [app/markets/page.tsx](../../apps/web/app/markets/page.tsx) | Live Market A & Market B utilization, APR, collateral ratio, underwriting floor, and custody invariant verification |
-| `/markets/[id]` | [app/markets/[id]/page.tsx](../../apps/web/app/markets/[id]/page.tsx) | Pool details, immutable policy version history (`v1`, `v2`, ...), and LP Deposit / Withdraw actions via Freighter |
+| `/markets/[id]` | [app/markets/[id]/page.tsx](../../apps/web/app/markets/[id]/page.tsx) | Pool details, immutable policy version history (`v1`, `v2`, ...), and LP Deposit / Withdraw actions via Varial |
 | `/borrow` | [app/borrow/page.tsx](../../apps/web/app/borrow/page.tsx) | Pre-flight underwriting checks, UTC midnight countdown, dedicated Web Worker Groth16 proof generation, stale-quote invalidation, and signed Testnet borrow |
 | `/portfolio` (`/loans` alias) | [app/portfolio/page.tsx](../../apps/web/app/portfolio/page.tsx) | Cross-market exposure progress bar (`Market A + Market B` breakdown), live loan history, and single-click full debt repayment |
 | `/proof` | [app/proof/page.tsx](../../apps/web/app/proof/page.tsx) | Artifact integrity verification (`WASM` magic + `SHA-256` vs on-chain `vk_metadata()`), live Web Worker proving, 11-signal BN254 `Fr` inspector |
@@ -24,7 +24,7 @@
    - Runs `snarkjs.groth16.fullProve` with `{ singleThread: true }` off the main UI thread (zero `SharedArrayBuffer` / COOP-COEP dependency) and a 32 MiB witness placeholder memory instead of the 2 GiB `circom_runtime` default.
    - Verifies HTTP `200`, `0x0061736d` WASM magic bytes, and exact WebCrypto `SHA-256` checksums against `/artifacts/manifest.json` before proving.
    - Never logs private witness values (`subject_secret`, `income`, `monthly_debt`, `assets`, `salt`, or Merkle paths).
-2. **Freighter / Varial Wallet Guards (`apps/web/lib/wallet.ts`):**
+2. **Varial Wallet Guards (`apps/web/lib/wallet.ts`):**
    - Strictly checks Testnet network passphrase before signing and asserts `signerAddress === expectedAddress` after signing.
    - Never requests seed phrases or private keys in browser code.
 3. **Zero Hardcoded Contract IDs & BigInt Decimal Safety:**

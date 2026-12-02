@@ -2,15 +2,15 @@
 
 > ZekCap is a global, non-custodial zero-knowledge credit protocol on Stellar Soroban (Protocol 30) that verifies borrower solvency privately in the browser while enforcing unified cross-market exposure caps across independent liquidity pools.
 
-ZekCap operates globally in English across permissionless Stellar wallets without geographical restrictions or on-chain disclosure of borrower income, debt, or liquid assets. Borrowers generate BN254 Groth16 proofs inside a single-thread Web Worker (`CreditAuthorizationV1`, 9,351 R1CS constraints, Merkle depth 16) in ~1.9 seconds without sending raw credentials to any server.
+ZekCap operates globally in English across permissionless Stellar wallets without geographical restrictions or on-chain disclosure of borrower income, debt, or liquid assets. Borrowers generate BN254 Groth16 proofs inside a single-thread Web Worker (`CreditAuthorizationV1`, 9,387 R1CS constraints, Merkle depth 16) in ~1.9 seconds without sending raw credentials to any server.
 
 ## Core Pages
 - [Home & FAQ](https://zekcap.79-137-204-191.nip.io/): Overview of ZekCap private credit, comparison with naive DeFi/ZK lending, and FAQ.
-- [Credit Passport & Onboarding](https://zekcap.79-137-204-191.nip.io/passport): Import an issuer-signed ZK passport or generate a blind enrollment commitment locally in RAM.
+- [Credit Passport & Onboarding](https://zekcap.79-137-204-191.nip.io/passport): Import an issuer-signed ZK passport or complete 3-step blind issuance and browser envelope recombination in RAM.
 - [Lending Pools Overview](https://zekcap.79-137-204-191.nip.io/markets): Inspect live pool liquidity, APR, collateral ratio, DTI rules, and deposit/withdraw ZUSD.
 - [Borrow with Zero-Knowledge Proof](https://zekcap.79-137-204-191.nip.io/borrow): Generate a client-side Groth16 solvency proof and open an overcollateralized fixed-term loan.
-- [My Loans & Repay](https://zekcap.79-137-204-191.nip.io/portfolio): View active loans, accrued interest, due countdowns, and unified credit limit usage across pools.
-- [ZK Proof Workbench](https://zekcap.79-137-204-191.nip.io/proof): Inspect the 11 canonical BN254 Fr public signals and verify Web Worker parity against on-chain `vk_metadata()`.
+- [My Loans & Repay](https://zekcap.79-137-204-191.nip.io/portfolio): View active loans, live Horizon on-chain wallet transaction history, accrued interest, and unified credit limit usage across pools.
+- [ZK Proof Workbench](https://zekcap.79-137-204-191.nip.io/proof): Inspect the 12 canonical BN254 Fr public signals and verify Web Worker parity against on-chain `vk_metadata()`.
 - [Security Lab](https://zekcap.79-137-204-191.nip.io/security-lab): Interactive probes for corrupted proofs, BN254 malleability (`n + r`), nullifier replay, and shared allowance enforcement.
 - [Protocol Topology & Contracts](https://zekcap.79-137-204-191.nip.io/protocol): Live deployment manifest, Caatinga contract graph, and verification evidence.
 

@@ -14,7 +14,7 @@ Each row quotes one rule or deliverable of the bounty and points to the evidence
 | Public GitHub repository | https://github.com/integral-830/ZekCap | Met |
 | Smart contract architecture diagram | [README section 3](../README.md), [ARCHITECTURE.md](./ARCHITECTURE.md) | Met |
 | caatinga.config.ts and generated deployment artifacts | [caatinga.config.ts](../caatinga.config.ts), [caatinga.artifacts.json](../caatinga.artifacts.json), [manifest.json](../deployments/testnet/manifest.json), `sdk/bindings/*` | Met |
-| Reproducible clean deployment procedure | [DEPLOYMENT.md](./DEPLOYMENT.md), `scripts/deploy.ts --clean`. Last full run 2026-11-30 | Met |
+| Reproducible clean deployment procedure | [DEPLOYMENT.md](./DEPLOYMENT.md), `scripts/deploy.ts --clean`. Last full run 2026-12-02 | Met |
 | Testnet demonstration with consistent ctg status output | [caatinga-status.md](./evidence/caatinga-status.md), [demo-evidence.json](../deployments/testnet/demo-evidence.json) | Met |
 | Demo video (maximum 3 minutes) | Script in [DEMO.md](./DEMO.md) | Open |
 | Caatinga friction log | [CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md), 9 entries | Met |
@@ -24,9 +24,9 @@ Each row quotes one rule or deliverable of the bounty and points to the evidence
 | Requirement | Evidence | Status |
 |---|---|---|
 | Use Caatinga's ZK workflow (ctg zk init, ctg zk build) or justify an alternative | Alternative justified in [ADR 0001](./adr/0001-bn254-and-caatinga-orchestration.md), both commands executed in [ctg-zk-transcript.md](./evidence/ctg-zk-transcript.md) | Met |
-| Implement an original circuit, not just the default template example | [credit_authorization.circom](../circuits/credit_authorization.circom), 9,351 constraints, 11 public signals | Met |
+| Implement an original circuit, not just the default template example | [credit_authorization.circom](../circuits/credit_authorization.circom), 9,387 constraints, 12 public signals | Met |
 | Deploy a proof verifier to Stellar testnet using Caatinga | `zkVerifier` in [caatinga.artifacts.json](../caatinga.artifacts.json), [verifier source](../contracts/zk-verifier/src/lib.rs) | Met |
-| Demonstrate a valid proof being accepted and an invalid proof being rejected on-chain | Accepted: borrows in [demo-evidence.json](../deployments/testnet/demo-evidence.json). Rejected: six FAILED transactions in [rejection-evidence.json](../deployments/testnet/rejection-evidence.json) | Met |
+| Demonstrate a valid proof being accepted and an invalid proof being rejected on-chain | Accepted: borrows in [demo-evidence.json](../deployments/testnet/demo-evidence.json). Rejected: seven FAILED transactions in [rejection-evidence.json](../deployments/testnet/rejection-evidence.json) | Met |
 | Document the threat model, including what the proof guarantees and its limitations | [THREAT_MODEL.md](./THREAT_MODEL.md): guarantees G1 to G8, what is not guaranteed, residual risks | Met |
 | Public GitHub repository containing the circuit, verifier contract and proof generation scripts | [circuits](../circuits), [contracts/zk-verifier](../contracts/zk-verifier), [sdk/prover](../sdk/prover) | Met |
 | Reproducible deployment instructions | [DEPLOYMENT.md](./DEPLOYMENT.md) | Met |

@@ -10,7 +10,7 @@ export interface WalletConnection {
   address: string;
   network: string;
   networkPassphrase: string;
-  walletKind: "freighter";
+  walletKind: "varial";
 }
 
 export async function checkWalletInstalled(): Promise<boolean> {
@@ -23,11 +23,11 @@ export async function checkWalletInstalled(): Promise<boolean> {
   }
 }
 
-export async function connectFreighterTestnet(expectedPassphrase: string): Promise<WalletConnection> {
+export async function connectVarialTestnet(expectedPassphrase: string): Promise<WalletConnection> {
   const installed = await checkWalletInstalled();
   if (!installed) {
     throw new Error(
-      "Freighter / Varial browser extension was not detected. Install Freighter and unlock it on Testnet."
+      "Varial browser extension was not detected. Install Varial and unlock it on Testnet."
     );
   }
 
@@ -37,7 +37,7 @@ export async function connectFreighterTestnet(expectedPassphrase: string): Promi
   }
   if (net.networkPassphrase !== expectedPassphrase) {
     throw new Error(
-      `Wallet is on "${net.network || net.networkPassphrase}" instead of Stellar Testnet ("${expectedPassphrase}"). Switch network in Freighter.`
+      `Wallet is on "${net.network || net.networkPassphrase}" instead of Stellar Testnet ("${expectedPassphrase}"). Switch network in Varial.`
     );
   }
 
@@ -50,7 +50,7 @@ export async function connectFreighterTestnet(expectedPassphrase: string): Promi
     address: access.address,
     network: net.network || "TESTNET",
     networkPassphrase: net.networkPassphrase,
-    walletKind: "freighter",
+    walletKind: "varial",
   };
 }
 
@@ -69,7 +69,7 @@ export async function readActiveWalletIfAuthorized(
       address: addr.address,
       network: net.network || "TESTNET",
       networkPassphrase: net.networkPassphrase,
-      walletKind: "freighter",
+      walletKind: "varial",
     };
   } catch {
     return null;
@@ -84,7 +84,7 @@ export function makeGuardedWalletSigner(expectedAddress: string, expectedPassphr
     }
     if (net.networkPassphrase !== expectedPassphrase) {
       throw new Error(
-        `Blocked signing: Freighter is connected to "${net.networkPassphrase}", expected Testnet "${expectedPassphrase}".`
+        `Blocked signing: Varial is connected to "${net.networkPassphrase}", expected Testnet "${expectedPassphrase}".`
       );
     }
 

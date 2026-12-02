@@ -69,7 +69,7 @@ export async function buildCreditAuthV1Witness(params: BuildWitnessParams) {
   }
 
   return {
-    // Public [0..10]
+    // Public [0..11]
     root: BigInt("0x" + env.rootHex).toString(),
     credit_id: creditId.toString(),
     allowance: env.attributes.allowance,
@@ -81,6 +81,7 @@ export async function buildCreditAuthV1Witness(params: BuildWitnessParams) {
     nullifier: nullifier.toString(),
     epoch: epoch.toString(),
     domain: proofDomain.toString(),
+    owner: BigInt("0x" + env.owner.bindingHex).toString(),
 
     // Private witness
     subject_secret: subjectSecret.toString(),

@@ -71,7 +71,11 @@ export const ZekCapError = {
   19 : { message: "NotInitialized" },
   20 : { message: "InvalidSignalCount" },
   21 : { message: "SlippageExceeded" },
-  22 : { message: "CreditFrozen" }
+  22 : { message: "CreditFrozen" },
+  /**
+   * The borrower is neither the passport's main wallet nor linked to it (ADR 0003).
+   */
+  23 : { message: "WalletNotLinked" }
 }
 
 export interface ZekCapError {
@@ -91,8 +95,9 @@ export interface Groth16Proof {
 }
 
 /**
- * Ordered 11 public signals for `CreditAuthorizationV1`:
- * `[root, credit_id, allowance, policy_hash, amount, market_binding, borrower_binding, nonce, nullifier, epoch, domain]`
+ * Ordered 12 public signals for `CreditAuthorizationV1`:
+ * `[root, credit_id, allowance, policy_hash, amount, market_binding, borrower_binding, nonce, nullifier, epoch, domain, owner]`.
+ * `owner` is the main wallet binding written into the passport leaf, zero for an unbound demo passport (ADR 0003).
  */
 export interface PublicSignals {
   allowance: bigint;
@@ -104,6 +109,7 @@ export interface PublicSignals {
   market_binding: Uint8Array;
   nonce: Uint8Array;
   nullifier: Uint8Array;
+  owner: Uint8Array;
   policy_hash: Uint8Array;
   root: Uint8Array;
 }

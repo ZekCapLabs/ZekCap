@@ -173,6 +173,7 @@ async function main() {
       nullifier: Buffer.from(hexToBytes(res.sorobanSignalsHex[8])),
       epoch: BigInt(res.publicSignals[9]),
       domain: Buffer.from(hexToBytes(res.sorobanSignalsHex[10])),
+      owner: Buffer.from(hexToBytes(res.sorobanSignalsHex[11])),
     },
     rawSignals: res.sorobanSignalsHex.map((h) => Buffer.from(hexToBytes(h))),
   });

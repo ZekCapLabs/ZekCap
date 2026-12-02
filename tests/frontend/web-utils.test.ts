@@ -19,6 +19,7 @@ import {
   createEphemeralLabCredential,
   loadSessionCredential,
   purgeLegacyLocalStorageCredential,
+  recombineEnvelopeInBrowser,
   saveSessionCredential,
   validateBrowserCredential,
 } from "../../apps/web/lib/passport";
@@ -27,6 +28,8 @@ import {
   quoteLoan,
   quoteWithdrawMinAmount,
 } from "../../apps/web/lib/funnel";
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+import { parseHorizonOperations } from "../../apps/web/lib/activity";
 import { BN254_R, encodePublicSignalsArray, hexToBytes } from "../../apps/web/lib/proof-codec";
 
 afterEach(() => {
@@ -65,8 +68,8 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
     expect(safeWindow.nearBoundary).toBe(false);
   });
 
-  it("maps every protocol ZekCapError #1..#22 and wallet errors cleanly", () => {
-    for (let code = 1; code <= 22; code++) {
+  it("maps every protocol ZekCapError #1..#23 and wallet errors cleanly", () => {
+    for (let code = 1; code <= 23; code++) {
       expect(ZEKCAP_ERROR_MESSAGES[code]).toBeDefined();
       const formatted = formatProtocolError(new Error(`HostError: Error(Contract, #${code})`));
       expect(formatted).toContain(`#${code}`);
@@ -123,9 +126,10 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
       String(witness.nullifier),
       String(witness.epoch),
       String(witness.domain),
+      String(witness.owner),
     ];
     const encoded = encodePublicSignalsArray(pubSignals);
-    expect(encoded).toHaveLength(11);
+    expect(encoded).toHaveLength(12);
     for (const hex of encoded) {
       expect(hexToBytes(hex)).toHaveLength(32);
     }
@@ -307,5 +311,151 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
         },
       })
     ).toThrow(/0 or 1/i);
+  });
+
+  it("recombines a bare IssuerEnvelope with the browser secret and rejects wrong secret or bad Merkle proof", async () => {
+    const valid = await createEphemeralLabCredential({
+      subjectRef: "combine-check",
+      income: "80000000000",
+      monthlyDebt: "9600000000",
+      assets: "500000000000",
+      allowance: "100000000000",
+      expiryEpoch: "22000",
+    });
+
+    const { leafHex, leafIndex, ...issuerMerkle } = valid.envelope.merkle;
+    const bareEnvelope = {
+      ...valid.envelope,
+      issuerAddress: "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      leafIndex,
+      leafHex,
+      merkle: issuerMerkle,
+    };
+
+    const recombined = await recombineEnvelopeInBrowser(bareEnvelope, valid.subjectSecretHex);
+    expect(recombined.mode).toBe("issuer_imported");
+    expect(recombined.envelope.merkle.leafHex).toBe(leafHex);
+
+    await expect(
+      recombineEnvelopeInBrowser(bareEnvelope, "1".repeat(64))
+    ).rejects.toThrow(/leaf hash|commitment/i);
+
+    await expect(
+      recombineEnvelopeInBrowser(
+        { ...bareEnvelope, rootHex: "2".repeat(64) },
+        valid.subjectSecretHex
+      )
+    ).rejects.toThrow(/Merkle proof/i);
+
+    await expect(
+      recombineEnvelopeInBrowser(
+        { subjectRef: "borrower-web-2", subjectSecretHex: valid.subjectSecretHex, warning: "KEEP PRIVATE" },
+        valid.subjectSecretHex
+      )
+    ).rejects.toThrow(/Step 1 Private Secret Backup/i);
+
+    await expect(
+      recombineEnvelopeInBrowser(
+        { subjectRef: "borrower-web-2", secretCommitmentHex: "1".repeat(64) },
+        valid.subjectSecretHex
+      )
+    ).rejects.toThrow(/Step 1 Issuer Request/i);
+
+    expect(() => validateBrowserCredential(bareEnvelope)).toThrow(/Step 2 IssuerEnvelope/i);
+  });
+
+  it("parses Stellar Horizon Soroban invocations and ZUSD DEX collateral buys cleanly", () => {
+    const wallet = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 7));
+    const issuer = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 8));
+    const marketA = StrKey.encodeContract(Buffer.alloc(32, 1));
+    const marketB = StrKey.encodeContract(Buffer.alloc(32, 2));
+    const unrelated = StrKey.encodeContract(Buffer.alloc(32, 9));
+
+    const manifestStub = {
+      network: "testnet",
+      asset: { code: "ZUSD", issuer, sacContractId: StrKey.encodeContract(Buffer.alloc(32, 3)), decimals: 7 },
+      contracts: {
+        credentialRegistry: { contractId: StrKey.encodeContract(Buffer.alloc(32, 4)) },
+        policyRegistry: { contractId: StrKey.encodeContract(Buffer.alloc(32, 5)) },
+        zkVerifier: { contractId: StrKey.encodeContract(Buffer.alloc(32, 6)) },
+        creditController: { contractId: StrKey.encodeContract(Buffer.alloc(32, 10)) },
+        marketA: { contractId: marketA },
+        marketB: { contractId: marketB },
+      },
+    } as never;
+
+    const ops = parseHorizonOperations(
+      [
+        {
+          id: "op-1",
+          type: "invoke_host_function",
+          function: "HostFunctionTypeHostFunctionTypeInvokeContract",
+          transaction_hash: "a".repeat(64),
+          transaction_successful: true,
+          created_at: "2026-12-02T12:00:00Z",
+          parameters: [
+            { type: "Address", value: Address.fromString(marketA).toScVal().toXDR("base64") },
+            { type: "Sym", value: xdr.ScVal.scvSymbol("repay").toXDR("base64") },
+          ],
+          asset_balance_changes: [
+            {
+              type: "transfer",
+              asset_code: "ZUSD",
+              from: wallet,
+              to: marketA,
+              amount: "101.2500000",
+            },
+            {
+              type: "transfer",
+              asset_code: "ZUSD",
+              from: marketA,
+              to: wallet,
+              amount: "130.0000000",
+            },
+          ],
+        },
+        {
+          id: "op-ignored",
+          type: "invoke_host_function",
+          function: "HostFunctionTypeHostFunctionTypeInvokeContract",
+          transaction_hash: "b".repeat(64),
+          transaction_successful: true,
+          created_at: "2026-12-02T11:59:00Z",
+          parameters: [
+            { type: "Address", value: Address.fromString(unrelated).toScVal().toXDR("base64") },
+            { type: "Sym", value: xdr.ScVal.scvSymbol("swap").toXDR("base64") },
+          ],
+        },
+        {
+          id: "op-buy",
+          type: "manage_buy_offer",
+          transaction_hash: "c".repeat(64),
+          transaction_successful: true,
+          created_at: "2026-12-02T11:55:00Z",
+          buying_asset_code: "ZUSD",
+          buying_asset_issuer: issuer,
+          amount: "10000.0000000",
+        },
+      ],
+      manifestStub,
+      wallet
+    );
+
+    expect(ops).toHaveLength(2);
+    expect(ops[0]).toMatchObject({
+      targetLabel: "Pool A",
+      actionCode: "repay",
+      actionLabel: "Repay loan",
+      successful: true,
+    });
+    expect(ops[0].transfers).toEqual([
+      { direction: "out", counterparty: "Pool A", amountFormatted: "101.25", assetCode: "ZUSD" },
+      { direction: "in", counterparty: "Pool A", amountFormatted: "130", assetCode: "ZUSD" },
+    ]);
+    expect(ops[1]).toMatchObject({
+      targetLabel: "Stellar DEX",
+      actionCode: "buy_zusd",
+      actionLabel: "Buy collateral ZUSD",
+    });
   });
 });

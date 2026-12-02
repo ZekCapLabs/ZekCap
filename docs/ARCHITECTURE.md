@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TD
     subgraph Client ["Browser / CLI Client Layer (Private Witness Stays Local)"]
-        U["Borrower Wallet (Freighter / Varial)"]
+        U["Borrower Wallet (Varial)"]
         IS["Local Issuer CLI (apps/issuer)"]
         WW["Browser Web Worker Prover (snarkjs + CreditAuthorizationV1 WASM/zkey)"]
     end
@@ -24,7 +24,7 @@ flowchart TD
 
     IS -- "only secret_commitment sent" --> U
     U -- "local witness + subject_secret" --> WW
-    WW -- "Groth16 proof + 11 canonical Fr signals" --> U
+    WW -- "Groth16 proof + 12 canonical Fr signals" --> U
 
     U -- "borrow(amount, max_collateral, max_interest, proof, signals)" --> MA
     U -- "borrow(...)" --> MB
@@ -47,12 +47,12 @@ flowchart TD
 
 | Layer | Directory | Responsibility |
 |---|---|---|
-| **Circuits** | `circuits/` | `CreditAuthorizationV1(16)` BN254 Groth16 circuit (`9,351` non-linear R1CS constraints, `--O2`), modular subcomponents (`encoding`, `credential`, `merkle`, `eligibility`, `nullifier`), build & ceremony verification scripts |
+| **Circuits** | `circuits/` | `CreditAuthorizationV1(16)` BN254 Groth16 circuit (`9,387` non-linear R1CS constraints, `--O2`), modular subcomponents (`encoding`, `credential`, `merkle`, `eligibility`, `nullifier`), build & ceremony verification scripts |
 | **Shared Rust Crates** | `crates/` | `zekcap-protocol-types` (public signal order, canonical BN254 `Fr` check, policy/loan/pool structs, typed `ZekCapError`), `zekcap-fixed-point` (overflow-safe 256-bit interest/collateral math), `zekcap-interfaces` (`#[contractclient]` traits), `zekcap-sdk` (domain tags, XDR `address_binding`, 2-layer `<=5`-input Poseidon helpers), `zekcap-test-utils` |
 | **Soroban Contracts** | `contracts/` | `credential-registry`, `policy-registry`, `zk-verifier`, `credit-controller`, `lending-market` (instantiated independently on Testnet as `marketA` and `marketB`) |
 | **TypeScript SDK & Issuer** | `sdk/`, `apps/issuer/` | Shared encoding parity (`sdk/credentials/codec.ts`), Node/Browser prover (`sdk/prover`), Caatinga generated TypeScript clients (`sdk/bindings/*`), sparse depth-16 local issuer (`apps/issuer`) |
 | **Orchestration & Scripts** | `caatinga.config.ts`, `scripts/` | Caatinga dependency graph, `ctg wire` hooks, `ctg smoke` reads, Testnet `bootstrap.ts`, `deploy.ts`, `seed.ts`, `demo.ts`, `verify-artifacts.ts`, `benchmark.ts` |
-| **Web Frontend** | `apps/web/` | Next.js App Router (`9` canonical routes), Web Worker Groth16 prover (`{ singleThread: true }`), Freighter / Varial wallet adapter, `/security-lab`, `/protocol` |
+| **Web Frontend** | `apps/web/` | Next.js App Router (`9` canonical routes), Web Worker Groth16 prover (`{ singleThread: true }`), Varial wallet adapter, `/security-lab`, `/protocol` |
 
 ---
 

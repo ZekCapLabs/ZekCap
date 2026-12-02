@@ -71,6 +71,11 @@ export async function pickDemoPassport(
   }
   const choices = await Promise.all(
     file.passports.map(async (p): Promise<DemoPassportChoice> => {
+      if (String(p.envelope.schemaVersion ?? "1") !== "2" || !p.envelope.owner?.bindingHex) {
+        throw new Error(
+          "Public demo passports are still on schema v1 while the frontend circuit uses ADR 0003 v2 (12 signals). Re-seed Testnet demo passports for v2 before borrowing."
+        );
+      }
       const credential: LocalBrowserCredential = {
         ...p,
         schemaVersion: p.envelope.schemaVersion,

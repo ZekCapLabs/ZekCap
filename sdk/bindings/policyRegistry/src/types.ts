@@ -25,7 +25,11 @@ export const ZekCapError = {
   19 : { message: "NotInitialized" },
   20 : { message: "InvalidSignalCount" },
   21 : { message: "SlippageExceeded" },
-  22 : { message: "CreditFrozen" }
+  22 : { message: "CreditFrozen" },
+  /**
+   * The borrower is neither the passport's main wallet nor linked to it (ADR 0003).
+   */
+  23 : { message: "WalletNotLinked" }
 }
 
 export interface ZekCapError {

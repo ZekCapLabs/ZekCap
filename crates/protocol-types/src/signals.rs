@@ -3,7 +3,7 @@ use soroban_sdk::{contracttype, vec, BytesN, Env, Vec};
 use crate::errors::ZekCapError;
 
 /// Exact public signal count emitted by `CreditAuthorizationV1`.
-pub const CREDIT_AUTH_V1_N_PUBLIC: u32 = 11;
+pub const CREDIT_AUTH_V1_N_PUBLIC: u32 = 12;
 
 /// BN254 scalar field order `r` in big-endian bytes:
 /// r = 21888242871839275222246405745257275088548364400416034343698204186575808495617
@@ -48,8 +48,9 @@ pub struct Groth16Proof {
     pub c: BytesN<64>,
 }
 
-/// Ordered 11 public signals for `CreditAuthorizationV1`:
-/// `[root, credit_id, allowance, policy_hash, amount, market_binding, borrower_binding, nonce, nullifier, epoch, domain]`
+/// Ordered 12 public signals for `CreditAuthorizationV1`:
+/// `[root, credit_id, allowance, policy_hash, amount, market_binding, borrower_binding, nonce, nullifier, epoch, domain, owner]`.
+/// `owner` is the main wallet binding written into the passport leaf, zero for an unbound demo passport (ADR 0003).
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[contracttype]
 pub struct PublicSignals {
@@ -64,6 +65,7 @@ pub struct PublicSignals {
     pub nullifier: BytesN<32>,
     pub epoch: u64,
     pub domain: BytesN<32>,
+    pub owner: BytesN<32>,
 }
 
 impl PublicSignals {
@@ -79,6 +81,7 @@ impl PublicSignals {
             &self.nonce,
             &self.nullifier,
             &self.domain,
+            &self.owner,
         ];
         for f in field_elems {
             if !is_canonical_bn254_fr(f) {
@@ -94,7 +97,7 @@ impl PublicSignals {
         Ok(())
     }
 
-    /// Serializes into the exact 11-element ordered vector expected by `zk-verifier`.
+    /// Serializes into the exact 12-element ordered vector expected by `zk-verifier`.
     pub fn to_raw_signals(&self, env: &Env) -> Result<Vec<BytesN<32>>, ZekCapError> {
         self.validate_canonical()?;
         let allowance_be = u64_i128_to_be32(env, self.allowance)?;
@@ -113,6 +116,7 @@ impl PublicSignals {
             self.nullifier.clone(),
             epoch_be,
             self.domain.clone(),
+            self.owner.clone(),
         ])
     }
 }

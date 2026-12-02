@@ -8,7 +8,7 @@
 |---|---|---|---|
 | `CredentialRegistry` | `contracts/credential-registry` | None | Authorized issuer allowlist, monotonic active Merkle root publication/rotation/revocation, epoch window validation, emergency pause |
 | `PolicyRegistry` | `contracts/policy-registry` | None | Per-market immutable versioned underwriting & pool terms, on-chain 2-layer Poseidon `policy_hash`, solvency rule (`max_collateral >= max_principal + max_interest`), market owner roles |
-| `ZkVerifier` | `contracts/zk-verifier` | None | Pure BN254 Groth16 pairing verifier (`CAP-0074` host curves), embedded V1 verification key (`nPublic = 11`), canonical `< BN254_FR_MODULUS_BE` guard, immutable (no admin, no upgrade) |
+| `ZkVerifier` | `contracts/zk-verifier` | None | Pure BN254 Groth16 pairing verifier (`CAP-0074` host curves), embedded V1 verification key (`nPublic = 12`), canonical `< BN254_FR_MODULUS_BE` guard, immutable (no admin, no upgrade) |
 | `CreditController` | `contracts/credit-controller` | `CredentialRegistry`, `PolicyRegistry`, `ZkVerifier` | Single global shared exposure ledger (`Exposure(credit_id)`), market enable/disable registry, one-shot domain binding, single-use `ConsumedNullifier`, freeze enforcement |
 | `LendingMarket` | `contracts/lending-market` | `CreditController`, `PolicyRegistry`, `SAC` | Independent liquidity pools (`marketA`, `marketB`) with NAV-isolated LP shares, direct SAC custody & collateral escrow, fixed-term loans, liquidation via `settle_default` |
 
@@ -28,7 +28,7 @@
 
 ### `ZkVerifier`
 - **Methods:** `verify(proof: Groth16Proof, pub_signals: Vec<BytesN<32>>) -> bool`, `vk_metadata() -> (BytesN<32>, BytesN<32>, u32)`, `extend_ttl()`. No constructor, no admin, no `upgrade`: the verification key can only change with a new deployment, and the controller trusts only the verifier address it was constructed with.
-- **Security Guarantees:** Enforces exact `nPublic = 11` length, validates every public signal big-endian `< BN254_FR_MODULUS_BE` (`n` vs `n + r` anti-malleability), and runs `env.crypto().bn254().pairing_check(...)` on `pi_a`, `pi_b`, `pi_c` with negated proof point (`-A`).
+- **Security Guarantees:** Enforces exact `nPublic = 12` length, validates every public signal big-endian `< BN254_FR_MODULUS_BE` (`n` vs `n + r` anti-malleability), and runs `env.crypto().bn254().pairing_check(...)` on `pi_a`, `pi_b`, `pi_c` with negated proof point (`-A`).
 
 ### `CreditController`
 - **Methods:** `__constructor(admin, credential_registry, policy_registry, verifier)`, `init_domains(network_passphrase) -> BytesN<32>`, `admin()`, `register_market(market)`, `enable_market(market)`, `disable_market(market)`, `set_paused(paused)`, `set_frozen(credit_id, frozen)`, `is_market_enabled(market) -> bool`, `authorize_and_reserve(market, loan_id, borrower, amount, proof, signals)`, `release(market, loan_id, defaulted)`, `get_canonical_allowance(credit_id) -> Option<(u32, i128)>`, `get_exposure(credit_id) -> i128`, `get_market_exposure(market, credit_id) -> i128`, `get_reservation(market, loan_id) -> Reservation`, `is_nullifier_used(nullifier) -> bool`, `get_proof_domain() -> BytesN<32>`, `get_credit_domain() -> BytesN<32>`, `credential_registry()`, `policy_registry()`, `verifier()`, `extend_ttl()`, `extend_credit_ttl(market, loan_id, credit_id, nullifier)`.

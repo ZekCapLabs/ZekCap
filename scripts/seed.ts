@@ -5,6 +5,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
 import {
   createBorrowerCommitmentPayload,
+  exportCurrentEnvelopes,
   issueOrRenewCredential,
   recombineEnvelopeWithSecret,
 } from "../apps/issuer/src/roster.js";
@@ -210,11 +211,16 @@ async function main() {
   const rosterPath = resolve(".local/roster.local.json");
   const expiryEpoch = (ledger.epoch + 365n).toString();
 
-  let cred;
-  if (existsSync(localCredPath)) {
-    cred = JSON.parse(readFileSync(localCredPath, "utf8"));
-  } else {
-    const init = await createBorrowerCommitmentPayload("demo-borrower-testnet-1");
+  // Each operator passport is bound to its main wallet (ADR 0003). The LP wallet gets its own
+  // passport so that it can borrow legitimately and act as the thief in demo-rejections.ts.
+  const operators = [
+    { file: localCredPath, subject: "demo-borrower-testnet-2", alias: "zekcap-borrower" },
+    { file: resolve(".local/demo-lp-credential.json"), subject: "demo-lp-testnet-2", alias: "zekcap-lp" },
+  ];
+  for (const op of operators) {
+    if (existsSync(op.file)) continue;
+    const owner = execFileSync("stellar", ["keys", "address", op.alias], { encoding: "utf8" }).trim();
+    const init = await createBorrowerCommitmentPayload(op.subject);
     const { envelope } = await issueOrRenewCredential(rosterPath, kpIssuer.publicKey(), {
       subjectRef: init.issuerRequest.subjectRef,
       secretCommitmentHex: init.issuerRequest.secretCommitmentHex,
@@ -223,11 +229,22 @@ async function main() {
       assets: "500000000000",
       allowance: "100000000000",
       expiryEpoch,
+      ownerAddress: owner,
     });
-    cred = await recombineEnvelopeWithSecret(envelope, init.localSecret.subjectSecretHex);
-    writeFileSync(localCredPath, JSON.stringify(cred, null, 2), { encoding: "utf8", mode: 0o600 });
-    writeFileSync(resolve(".local/demo-borrower-envelope.json"), JSON.stringify(envelope, null, 2));
+    const issued = await recombineEnvelopeWithSecret(envelope, init.localSecret.subjectSecretHex);
+    writeFileSync(op.file, JSON.stringify(issued, null, 2), { encoding: "utf8", mode: 0o600 });
   }
+  // The last issuance holds the newest root; refresh every operator envelope against it.
+  const { envelopes } = await exportCurrentEnvelopes(
+    rosterPath,
+    operators.map((op) => JSON.parse(readFileSync(op.file, "utf8")).envelope.subjectRef)
+  );
+  for (const [i, op] of operators.entries()) {
+    const old = JSON.parse(readFileSync(op.file, "utf8"));
+    const fresh = await recombineEnvelopeWithSecret(envelopes[i], old.subjectSecretHex);
+    writeFileSync(op.file, JSON.stringify(fresh, null, 2), { encoding: "utf8", mode: 0o600 });
+  }
+  const cred = JSON.parse(readFileSync(localCredPath, "utf8"));
 
   const activeRootSim = await (await credIssuer.active_root()).simulate();
   let rootPublishedInfo: ReturnType<typeof serializeRoot>;

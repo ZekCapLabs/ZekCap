@@ -252,6 +252,7 @@ async function main() {
     nullifier: Buffer.from(hexToBytes(pr.sorobanSignalsHex[8])),
     epoch: BigInt(pr.publicSignals[9]),
     domain: Buffer.from(hexToBytes(pr.sorobanSignalsHex[10])),
+    owner: Buffer.from(hexToBytes(pr.sorobanSignalsHex[11])),
   };
 
   console.log("[market-c] Borrowing 500 ZUSD on live Market C with Groth16 proof...");

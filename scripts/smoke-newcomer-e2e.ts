@@ -17,6 +17,7 @@ import {
   killProcessTree,
   spawnHeadlessBrowser,
   spawnNextStart,
+  waitForCdpPageWsUrl,
   waitForHttpReady,
 } from "./lib/cdp-browser.js";
 import { clickButtonByText, installWalletBridge, waitForExpr } from "./lib/wallet-bridge.js";
@@ -80,12 +81,7 @@ async function main() {
     if (!exe) throw new Error("No Chromium/Chrome/Edge browser executable found.");
     const cdpPort = await findFreePort();
     browser = spawnHeadlessBrowser(exe, cdpPort, profile);
-    await waitForHttpReady(`http://127.0.0.1:${cdpPort}/json/version`, 15_000);
-    const targets = (await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json()) as {
-      type: string;
-      webSocketDebuggerUrl: string;
-    }[];
-    const session = await CdpSession.connect(targets.find((t) => t.type === "page")!.webSocketDebuggerUrl);
+    const session = await CdpSession.connect(await waitForCdpPageWsUrl(cdpPort, 15_000));
     cdp = session;
     await session.send("Emulation.setDeviceMetricsOverride", {
       width: mobile ? 375 : 1440,
@@ -125,8 +121,19 @@ async function main() {
     };
 
     await session.send("Page.navigate", { url: `${baseUrl}/passport` });
-    await waitForExpr(session, text("Four things to have"), "step 1 rendered");
+    await waitForExpr(session, text("Get a Verified Testnet Passport"), "step 1 passport page rendered");
     await checkpoint("1-empty");
+
+    // Stage 1: Get/load the passport on /passport independently of wallet/XLM/ZUSD
+    await press("Use demo passport", text("Confirmed by the passport registry"), "demo passport is in the active root");
+    await checkpoint("2-ready");
+
+    const storage = await session.evaluate<number>("localStorage.length + sessionStorage.length");
+    if (storage !== 0) throw new Error("Passport leaked into browser storage");
+
+    // Stage 2: Move to /borrow to connect wallet, fund fees & ZUSD collateral, prove, and borrow
+    await session.evaluate(`[...document.querySelectorAll("a")].find((a) => a.innerText.includes("Continue to Step 2: Borrow")).click()`);
+    await waitForExpr(session, text("Take a loan"), "step 2 rendered");
 
     const short = `${address.slice(0, 5)}...${address.slice(-4)}`;
     // The site reconnects an already authorized wallet on its own, with or without a click.
@@ -134,19 +141,16 @@ async function main() {
     await session.evaluate(`${enabledButtonElement("Connect wallet")}?.click()`);
     await waitForExpr(session, text(short), "new wallet connected");
     await press("Get test XLM", text("Account exists on Testnet"), "Friendbot funded the account");
-    await press("Get 10,000 ZUSD", text("Bought in"), "bought ZUSD with one signature");
+    await press(
+      "Get 10,000 ZUSD",
+      `(${text("funded · Balance")} || ${text("Bought in")}) && ${enabledButton("Get 10,000 ZUSD")}`,
+      "bought ZUSD with one signature"
+    );
     const signaturesAfterPurchase: number = signed.length;
     if (signaturesAfterPurchase !== 1) {
       throw new Error(`Expected one signature for the purchase, got ${signaturesAfterPurchase}`);
     }
-    await press("Use demo passport", text("Confirmed by the passport registry"), "demo passport is in the active root");
-    await checkpoint("2-ready");
 
-    const storage = await session.evaluate<number>("localStorage.length + sessionStorage.length");
-    if (storage !== 0) throw new Error("Passport leaked into browser storage");
-
-    await session.evaluate(`[...document.querySelectorAll("a")].find((a) => a.innerText.includes("Continue to borrow")).click()`);
-    await waitForExpr(session, text("Take a loan"), "step 2 rendered");
     await press("Prove that I qualify", text("Proof ready"), "proof generated in the browser", 60_000);
     await checkpoint("3-proof");
     borrowed = true;

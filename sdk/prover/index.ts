@@ -1,6 +1,7 @@
 import { readFileSync } from "fs";
 import * as snarkjs from "snarkjs";
 import {
+  N_PUBLIC_SIGNALS,
   encodePublicSignalsArray,
   encodeSnarkjsProofToHex,
   type EncodedSorobanProofHex,
@@ -68,8 +69,8 @@ export async function proveCreditAuthorizationV1(
   if (!verifiedLocally) {
     throw new Error("Locally generated Groth16 proof failed verification against verification_key!");
   }
-  if (publicSignals.length !== 11) {
-    throw new Error(`Expected 11 public signals, got ${publicSignals.length}`);
+  if (publicSignals.length !== N_PUBLIC_SIGNALS) {
+    throw new Error(`Expected ${N_PUBLIC_SIGNALS} public signals, got ${publicSignals.length}`);
   }
 
   return {

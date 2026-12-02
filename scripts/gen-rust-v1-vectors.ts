@@ -10,6 +10,7 @@ import {
 } from "../sdk/credentials/codec.js";
 import {
   createBorrowerCommitmentPayload,
+  exportCurrentEnvelopes,
   issueOrRenewCredential,
   recombineEnvelopeWithSecret,
 } from "../apps/issuer/src/roster.js";
@@ -72,24 +73,31 @@ async function main() {
     const creditDomain = await computeCreditDomain(TESTNET_PASSPHRASE, CONTROLLER_ADDR);
 
     // Use fixed deterministic issuer payload via createBorrowerCommitmentPayload
+    const rosterPath = join(tmpDir, "roster.json");
+    const attrs = {
+      income: "80000000000", // 8,000 * 10^7
+      monthlyDebt: "9600000000", // 960 * 10^7 (12% DTI)
+      assets: "500000000000", // 50,000 * 10^7
+      allowance: "100000000000", // 10,000 * 10^7
+      expiryEpoch: EXPIRY_EPOCH.toString(),
+    };
     const init = await createBorrowerCommitmentPayload("demo-borrower-1");
-    const { envelope } = await issueOrRenewCredential(
-      join(tmpDir, "roster.json"),
-      ISSUER_ADDR,
-      {
-        subjectRef: init.issuerRequest.subjectRef,
-        secretCommitmentHex: init.issuerRequest.secretCommitmentHex,
-        income: "80000000000",     // 8,000 * 10^7
-        monthlyDebt: "9600000000", // 960 * 10^7 (12% DTI)
-        assets: "500000000000",    // 50,000 * 10^7
-        allowance: "100000000000", // 10,000 * 10^7
-        expiryEpoch: EXPIRY_EPOCH.toString(),
-      }
-    );
-    const cred = await recombineEnvelopeWithSecret(
-      envelope,
-      init.localSecret.subjectSecretHex
-    );
+    const initC = await createBorrowerCommitmentPayload("demo-borrower-c");
+    await issueOrRenewCredential(rosterPath, ISSUER_ADDR, {
+      ...init.issuerRequest,
+      ...attrs,
+      ownerAddress: BORROWER_ADDR,
+    });
+    await issueOrRenewCredential(rosterPath, ISSUER_ADDR, {
+      ...initC.issuerRequest,
+      ...attrs,
+      ownerAddress: BORROWER_C_ADDR,
+    });
+    const { envelopes } = await exportCurrentEnvelopes(rosterPath, ["demo-borrower-1", "demo-borrower-c"]);
+    // Main wallet: BORROWER_ADDR
+    const cred = await recombineEnvelopeWithSecret(envelopes[0], init.localSecret.subjectSecretHex);
+    // Main wallet: BORROWER_C_ADDR, same root
+    const credC = await recombineEnvelopeWithSecret(envelopes[1], initC.localSecret.subjectSecretHex);
 
     const proveOpts = {
       wasm: WASM_PATH,
@@ -152,7 +160,7 @@ async function main() {
 
     const pBorrowC3000A = await proveCreditAuthorizationV1(
       {
-        credential: cred,
+        credential: credC,
         creditDomain,
         borrowerAddress: BORROWER_C_ADDR,
         policy: POLICY_A_V1,
@@ -165,7 +173,7 @@ async function main() {
 
     const pBorrowC2500B = await proveCreditAuthorizationV1(
       {
-        credential: cred,
+        credential: credC,
         creditDomain,
         borrowerAddress: BORROWER_C_ADDR,
         policy: POLICY_B_V1,
@@ -178,7 +186,7 @@ async function main() {
 
     const pBorrowC5000B = await proveCreditAuthorizationV1(
       {
-        credential: cred,
+        credential: credC,
         creditDomain,
         borrowerAddress: BORROWER_C_ADDR,
         policy: POLICY_B_V1,
@@ -191,12 +199,26 @@ async function main() {
 
     const pBorrowC5000BFresh = await proveCreditAuthorizationV1(
       {
-        credential: cred,
+        credential: credC,
         creditDomain,
         borrowerAddress: BORROWER_C_ADDR,
         policy: POLICY_B_V1,
         amount: 50_000_000_000n,
         nonce: 108n,
+        epoch: EPOCH,
+      },
+      proveOpts
+    );
+
+    // Wallet C borrowing on the passport whose main wallet is G: valid only after link_wallet.
+    const pLinkedC3000A = await proveCreditAuthorizationV1(
+      {
+        credential: cred,
+        creditDomain,
+        borrowerAddress: BORROWER_C_ADDR,
+        policy: POLICY_A_V1,
+        amount: 30_000_000_000n,
+        nonce: 109n,
         epoch: EPOCH,
       },
       proveOpts
@@ -260,6 +282,11 @@ async function main() {
           signalsHex: pBorrowC5000BFresh.sorobanSignalsHex,
           amount: "50000000000",
         },
+        borrowLinkedC3000A: {
+          sorobanProof: pLinkedC3000A.sorobanProof,
+          signalsHex: pLinkedC3000A.sorobanSignalsHex,
+          amount: "30000000000",
+        },
       },
       nonCanonicalSignal3PlusRHex: hex32FromScalar(BigInt("0x" + pBorrow3000A.sorobanSignalsHex[7])).replace(/.$/, "x"),
       rPlusNonceHex: (BigInt("0x" + pBorrow3000A.sorobanSignalsHex[7]) + BN254_R)
@@ -278,7 +305,7 @@ async function main() {
     let b = BytesN::from_array(env, &${hexByteLit(p.sorobanProof.b)});
     let c = BytesN::from_array(env, &${hexByteLit(p.sorobanProof.c)});
     let proof = Groth16Proof { a, b, c };
-    let raw_arr: [[u8; 32]; 11] = [
+    let raw_arr: [[u8; 32]; 12] = [
 ${p.signalsHex.map((s) => `        ${hexByteLit(s)},`).join("\n")}
     ];
     let mut raw = Vec::new(env);
@@ -297,6 +324,7 @@ ${p.signalsHex.map((s) => `        ${hexByteLit(s)},`).join("\n")}
         nullifier: raw.get(8).unwrap(),
         epoch: ${vectors.epoch}u64,
         domain: raw.get(10).unwrap(),
+        owner: raw.get(11).unwrap(),
     };
     (proof, signals, raw)
 }`;
@@ -308,6 +336,21 @@ use soroban_sdk::{Address, BytesN, Env, String, Vec};
 use zekcap_protocol_types::{Groth16Proof, PolicyTerms, PublicSignals};
 
 pub const DEMO_PASSPHRASE: &[u8] = b"${TESTNET_PASSPHRASE}";
+
+/// Gives the test ledger the Testnet network id, which CreditController::init_domains checks.
+pub fn use_testnet_network_id(env: &soroban_sdk::Env) {
+    use soroban_sdk::testutils::Ledger as _;
+    let id: [u8; 32] = env
+        .crypto()
+        .sha256(&soroban_sdk::Bytes::from_slice(env, DEMO_PASSPHRASE))
+        .to_array();
+    env.ledger().with_mut(|li| li.network_id = id);
+}
+
+pub fn demo_passphrase(env: &soroban_sdk::Env) -> soroban_sdk::String {
+    soroban_sdk::String::from_bytes(env, DEMO_PASSPHRASE)
+}
+
 pub const DEMO_EPOCH: u64 = ${vectors.epoch};
 pub const DEMO_LEDGER_TS: u64 = ${vectors.timestamp};
 pub const DEMO_EXPIRY_EPOCH: u64 = ${vectors.expiryEpoch};
@@ -367,6 +410,9 @@ ${emitProofStruct("vector_borrow_c_2500_b", vectors.proofs.borrowC2500B)}
 ${emitProofStruct("vector_borrow_c_5000_b", vectors.proofs.borrowC5000B)}
 
 ${emitProofStruct("vector_borrow_c_5000_b_fresh", vectors.proofs.borrowC5000BFresh)}
+
+/// Wallet C on the passport whose main wallet is G. Refused with WalletNotLinked until G links C.
+${emitProofStruct("vector_borrow_linked_c_3000_a", vectors.proofs.borrowLinkedC3000A)}
 `;
 
     mkdirSync(dirname("crates/test-utils/src/lib.rs"), { recursive: true });

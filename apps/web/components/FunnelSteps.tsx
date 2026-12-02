@@ -4,20 +4,19 @@ import React from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useAppContext } from "./WalletContext";
-import { isReadyToBorrow } from "../lib/funnel";
 
 const STEPS = [
-  { n: 1, href: "/passport", label: "Get ready", hint: "Wallet, test money, passport" },
-  { n: 2, href: "/borrow", label: "Borrow", hint: "Prove and sign" },
-  { n: 3, href: "/portfolio", label: "Repay", hint: "Get your collateral back" },
+  { n: 1, href: "/passport", label: "Passport", hint: "Create or load ZK passport" },
+  { n: 2, href: "/borrow", label: "Borrow", hint: "Wallet, collateral & loan" },
+  { n: 3, href: "/portfolio", label: "Repay", hint: "Loans, history & return" },
 ] as const;
 
-/** The path of a borrower. Each page is one step. */
+/** The path of a borrower: 1. Passport -> 2. Wallet & Borrow -> 3. Repay. */
 export function FunnelSteps({ current }: { current: 1 | 2 | 3 }) {
-  const { appMode, wallet, zusdBalance, passport, activeLoanCount } = useAppContext();
+  const { appMode, passport, activeLoanCount } = useAppContext();
   const isProd = appMode === "production";
   const done: Record<number, boolean> = {
-    1: isReadyToBorrow({ wallet, zusdBalance, passport }) || activeLoanCount > 0,
+    1: passport?.mode === "issuer_imported" || activeLoanCount > 0,
     2: activeLoanCount > 0,
     3: false,
   };
@@ -27,7 +26,7 @@ export function FunnelSteps({ current }: { current: 1 | 2 | 3 }) {
       <ol className="grid grid-cols-3 divide-x divide-[#321a1c]">
         {STEPS.map((s) => {
           const active = s.n === current;
-          const hint = s.n === 1 && isProd ? "Wallet & verified passport" : s.hint;
+          const hint = s.n === 2 && isProd ? "Wallet, proof & sign" : s.hint;
           return (
             <li key={s.n} className="first:[&>a]:rounded-l-xl last:[&>a]:rounded-r-xl">
               <Link

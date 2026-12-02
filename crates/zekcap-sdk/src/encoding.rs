@@ -14,7 +14,8 @@ pub const TAG_POLICY_2: u32 = 10;
 pub const TAG_POLICY_3: u32 = 11;
 pub const TAG_POLICY_FINAL: u32 = 12;
 pub const TAG_PROOF_DOMAIN: u32 = 13;
-pub const SCHEMA_VERSION_V1: u32 = 1;
+/// Leaf schema 2 adds the owner wallet binding (ADR 0003).
+pub const SCHEMA_VERSION: u32 = 2;
 pub const CIRCUIT_VERSION_V1_NUM: u32 = 1;
 
 pub const MAX_BPS: u32 = 10_000;
@@ -179,6 +180,7 @@ mod poseidon_ops {
         allowance: i128,
         expiry_epoch: u64,
         schema_version: u32,
+        owner: &BytesN<32>,
     ) -> Result<BytesN<32>, ZekCapError> {
         let left = poseidon5(
             env,
@@ -196,7 +198,13 @@ mod poseidon_ops {
             &u64_to_u256(env, expiry_epoch),
             &U256::from_u32(env, schema_version),
         )?;
-        let out = poseidon3(env, &U256::from_u32(env, TAG_LEAF_FINAL), &left, &right)?;
+        let out = poseidon4(
+            env,
+            &U256::from_u32(env, TAG_LEAF_FINAL),
+            &left,
+            &right,
+            &canonical_bytes_to_u256(env, owner)?,
+        )?;
         u256_to_canonical_bytes(env, &out)
     }
 

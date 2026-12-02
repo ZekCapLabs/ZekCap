@@ -18,9 +18,10 @@ export const ZEKCAP_ERROR_MESSAGES: Record<number, { code: string; summary: stri
   17: { code: "InvalidTerms", summary: "Policy terms violate protocol bounds or same-asset collateral coverage rule." },
   18: { code: "Paused", summary: "Contract is currently paused by protocol administrator (repayment & liquidation stay active)." },
   19: { code: "NotInitialized", summary: "Contract instance storage is not initialized yet." },
-  20: { code: "InvalidSignalCount", summary: "Verifier requires exactly 11 canonical public signals for CreditAuthorizationV1." },
+  20: { code: "InvalidSignalCount", summary: "Verifier requires exactly 12 canonical public signals for CreditAuthorizationV1." },
   21: { code: "SlippageExceeded", summary: "Computed loan collateral/interest or LP shares breached user slippage limits." },
   22: { code: "CreditFrozen", summary: "Credit ID is frozen following a prior defaulted loan or administrative lock." },
+  23: { code: "WalletNotLinked", summary: "This passport belongs to another wallet. Its owner has to link this wallet first." },
 };
 
 export function formatProtocolError(err: unknown): string {
@@ -38,7 +39,7 @@ export function formatProtocolError(err: unknown): string {
     return "Transaction signature cancelled in wallet.";
   }
   if (/network|WrongNetwork|passphrase/i.test(msg)) {
-    return "Wallet network mismatch: switch Freighter / Varial to Stellar Testnet.";
+    return "Wallet network mismatch: switch Varial to Stellar Testnet.";
   }
   return msg;
 }

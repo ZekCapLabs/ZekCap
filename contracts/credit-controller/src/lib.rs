@@ -8,7 +8,19 @@ pub mod storage;
 use soroban_sdk::{contract, contractimpl};
 use soroban_sdk::{contractevent, Address, BytesN, Env, String};
 use zekcap_protocol_types::{Groth16Proof, PublicSignals, Reservation, ZekCapError};
-use zekcap_sdk::{credit_domain, proof_domain_from_credit_domain, CIRCUIT_VERSION_V1_NUM};
+use zekcap_sdk::{
+    address_binding, credit_domain, proof_domain_from_credit_domain, CIRCUIT_VERSION_V1_NUM,
+};
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WalletLinkChanged {
+    #[topic]
+    pub owner: Address,
+    #[topic]
+    pub wallet: Address,
+    pub linked: bool,
+}
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -169,6 +181,53 @@ impl CreditController {
         env.events()
             .publish_event(&CreditFreezeChanged { credit_id, frozen });
         Ok(())
+    }
+
+    /// Lets `wallet` borrow under passports whose main wallet is `owner` (ADR 0003). Both sign:
+    /// the owner approves, the wallet agrees to be linked. A linked wallet cannot link others.
+    pub fn link_wallet(env: Env, owner: Address, wallet: Address) -> Result<(), ZekCapError> {
+        if owner == wallet {
+            return Err(ZekCapError::InvalidState);
+        }
+        owner.require_auth();
+        wallet.require_auth();
+        let binding = address_binding(&env, &owner);
+        storage::set_wallet_linked(&env, &binding, &wallet, true);
+        env.events().publish_event(&WalletLinkChanged {
+            owner,
+            wallet,
+            linked: true,
+        });
+        Ok(())
+    }
+
+    /// Removes a link. `by` must be the owner or the linked wallet itself. Open loans of the
+    /// wallet stay repayable and keep counting against the passport's limit.
+    pub fn unlink_wallet(
+        env: Env,
+        by: Address,
+        owner: Address,
+        wallet: Address,
+    ) -> Result<(), ZekCapError> {
+        if by != owner && by != wallet {
+            return Err(ZekCapError::Unauthorized);
+        }
+        by.require_auth();
+        let binding = address_binding(&env, &owner);
+        if !storage::is_wallet_linked(&env, &binding, &wallet) {
+            return Err(ZekCapError::InvalidState);
+        }
+        storage::set_wallet_linked(&env, &binding, &wallet, false);
+        env.events().publish_event(&WalletLinkChanged {
+            owner,
+            wallet,
+            linked: false,
+        });
+        Ok(())
+    }
+
+    pub fn is_wallet_linked(env: Env, owner: Address, wallet: Address) -> bool {
+        storage::is_wallet_linked(&env, &address_binding(&env, &owner), &wallet)
     }
 
     pub fn is_market_enabled(env: Env, market: Address) -> bool {

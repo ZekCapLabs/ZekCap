@@ -2,97 +2,38 @@
   "schema": "zekcap.public-demo-passports.v1",
   "warning": "PUBLIC SYNTHETIC DEMO DATA. The secrets are public on purpose and belong to nobody. Never publish a real credential.",
   "network": "testnet",
-  "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+  "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
   "passports": [
     {
-      "subjectSecretHex": "00c3bc4c699c41aea6d730a4d82edc8129e4970bfcaa2ccd83c5636e498e5586",
+      "subjectSecretHex": "009f3ef510abeca1814fb6d9c0d812e6593577bade67ba9db4501200eceb2680",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
+        "schemaVersion": "2",
         "subjectRef": "public-demo-01",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
-        "merkleDepth": 16,
-        "leafIndex": 1,
-        "secretCommitmentHex": "13cd304d39d34f1bdaa971edb85fc6327bfb3d19d411d418fef39128991b8c7e",
-        "saltHex": "007587b90536ae3e07135ac1216de02252cdbfc2bad7c5796253d392da9cee0c",
-        "attributes": {
-          "income": "80000000000",
-          "monthlyDebt": "9600000000",
-          "assets": "500000000000",
-          "allowance": "100000000000",
-          "expiryEpoch": "21152"
-        },
-        "merkle": {
-          "siblingsHex": [
-            "137b0c7b70151e25e8e9e7597525dc8ef86a46c98aab8ce159899245935d087b",
-            "127185cda40b0b48e7ddbf92af5e7f708d88b3f45c036ac10490b1c4c40ae699",
-            "21c9067acbd2773aa1f3942d8beee0deb5ba9bdefb24f78be7b605a4c651d278",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
-            "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
-            "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
-            "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
-            "10f6ea79d17b72c3743c57bddcc4242610ed8a8db3e9ca81db79435027975a7a",
-            "0d0b72d661ffe4f732b9a5006ed440d8bb35d713a67878b29e9b3c4eeb7f7ad9",
-            "1385af37fb62aed8dbbbbf202ca97d0eb8a71829c4ac91a8825e9b5a0e17c397",
-            "2ad9e633cd76b2bdbe70e5aa4d6f8d630d1927b01c720d46ba2f0151cbee3bad",
-            "043aa5720ba8595eb4d9aa6f8c34527720a9bec1ef0ef276a4bbd6b8ecff4ce1",
-            "2d3f77d14f28a54cd567b07b2d532dc4f8a8ae41f087d43639531a54f1f3e486",
-            "1ba866a6b43260c997b9b70ee6086fab36b0852afdd6b8f9c762bceb7748a486",
-            "20ff310540e0273cf5199ad1f085baf4fe4ecd8cc4c96afda26908044d197d89",
-            "255630359915e60ec39b571716937549a314614864f2004888b550cbac220564"
-          ],
-          "pathIndices": [
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ]
-        },
-        "leafHex": "28d1365f4d150c23d0c3f58de691d903df1805e1946e7b506937afae29a28f80",
-        "issuedAt": "2026-12-01T18:31:33.286Z",
-        "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
-      }
-    },
-    {
-      "subjectSecretHex": "00c078d8b6b5f3866c117c370247031910748dfbf039695ed5333928ac329b06",
-      "envelope": {
-        "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-02",
-        "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 2,
-        "secretCommitmentHex": "17ca67b81fa881e5dc4478a51cda69fb779ab24d25e31be7f05cea94d28db00d",
-        "saltHex": "00f1f471f3af11ffad1b17169a5deaaae626c9cc0b0ad7b7f82d5a6e251af30f",
+        "secretCommitmentHex": "1db6dfd54192e0dc0e434e0030596a1c2ea18f3a9aeaf397cb6f35b797c8798d",
+        "saltHex": "00d11c94fdecfe53c1fc6c2be28083948fe093e921c09ac1dfe6d18d2579c17b",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "1fc8d81874b98d2eb81cfc79484a11f13120af585ed9ab733bcf17ea95fe505a",
-            "2a7a10d9d57e163000407b66c2c97b54598490b0bbaf90de9e1c92c7c5901cd4",
-            "21c9067acbd2773aa1f3942d8beee0deb5ba9bdefb24f78be7b605a4c651d278",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
+            "29c9c54fd2ccb9dcb30010d9414ea352ae3e5ea16987098d6b26755e131fb525",
+            "1b0f542e2b63adb9cab93220a050886c82754af76945a241fac27daee102220a",
+            "2f54a7bae668191511d80c2821d281079b16ec8b3bb5f167abeff23c1ab79b8f",
+            "00de78ae9a1d6b396b3b5ed47ef70c90ca95d30c2e213076e618eef0a7ce17e5",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -125,37 +66,41 @@
             0
           ]
         },
-        "leafHex": "284dd52fc665048f9ed3ea0ffadf8f34e0bd47c9edbd7365629650a24308e836",
-        "issuedAt": "2026-12-01T18:31:33.294Z",
+        "leafHex": "08b6bd9582cea4a0ff5868439b2161619ab602e01a7615e6af5eeb9ebd62868b",
+        "issuedAt": "2026-12-02T15:25:51.678Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "009dc2668a0f9795a7e05df94ddff0078862dd9e2315d7241498ff41786248c2",
+      "subjectSecretHex": "005bcfd55b4911549cd63452245fa08555717ba146e3b73efdf6f3f099a5c85b",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-03",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-02",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 3,
-        "secretCommitmentHex": "2668be53ad3172b4b6b225410a1f9c543c165d463cf6fa39bb0a034fe5d717db",
-        "saltHex": "001d200941be8708057f95200e79facff62256408e184a4b1ecc96e5fdef311f",
+        "secretCommitmentHex": "0e9eb537b8d28a95d0103ca2c428b0561a4c3e2386d4491c5e576d92d2bcd81f",
+        "saltHex": "008b8685a270cddc005c39eb75de781df15380baaff11e202104355b3b49b9c6",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "284dd52fc665048f9ed3ea0ffadf8f34e0bd47c9edbd7365629650a24308e836",
-            "2a7a10d9d57e163000407b66c2c97b54598490b0bbaf90de9e1c92c7c5901cd4",
-            "21c9067acbd2773aa1f3942d8beee0deb5ba9bdefb24f78be7b605a4c651d278",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
+            "08b6bd9582cea4a0ff5868439b2161619ab602e01a7615e6af5eeb9ebd62868b",
+            "1b0f542e2b63adb9cab93220a050886c82754af76945a241fac27daee102220a",
+            "2f54a7bae668191511d80c2821d281079b16ec8b3bb5f167abeff23c1ab79b8f",
+            "00de78ae9a1d6b396b3b5ed47ef70c90ca95d30c2e213076e618eef0a7ce17e5",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -188,37 +133,41 @@
             0
           ]
         },
-        "leafHex": "1fc8d81874b98d2eb81cfc79484a11f13120af585ed9ab733bcf17ea95fe505a",
-        "issuedAt": "2026-12-01T18:31:33.297Z",
+        "leafHex": "29c9c54fd2ccb9dcb30010d9414ea352ae3e5ea16987098d6b26755e131fb525",
+        "issuedAt": "2026-12-02T15:25:51.688Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "00757a16ed92cc4db015c324dcc5f2251ccc74fecb04a212b57d6b0329465972",
+      "subjectSecretHex": "00f35dddf4f0082f289f3021d481807e86ca7fc583f9a3cb6bd9cbeeeb2dcfd9",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-04",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-03",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 4,
-        "secretCommitmentHex": "15a1a8ebdc5c79dfff4cee93a4268859535117184c05d1deb4be2ad1acb7160d",
-        "saltHex": "001351bf22fa510bcb0bb80e7b8277bdae33543dc897470950f83e9ed9496dee",
+        "secretCommitmentHex": "1f243283c7a4de9122c9ee029d1d45bcf65e67773d49ef1a8a0fa8ef123c3b52",
+        "saltHex": "00e1b1ef3f217b9779678844b37bc2cc29b1d43bfd0a0a48faf774848da2d122",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "243b6bee8cbaf7a35e713f9e045e57142a95020e39f69e9a1469220ba47d8410",
-            "133628a8cdb5d9e344d68532443391a50255cbe4eeaf6dc8f7072e43534b6f99",
-            "1801dec61347bc25aec725103a5c2134d136f59f2058e6015eed9bdcaf819580",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
+            "1a3c016cc86f636363bc2f2fd97d89d36c278bec3ebcda3e84d3e36e66105112",
+            "2eafda1fdd1d28b45930c797a5b571e1312397dacb9f3464f39dcc5ec99baa74",
+            "19e0304990170a5f53ff4e548cea02c141bde6aeb75ed61de5ef06a276520341",
+            "00de78ae9a1d6b396b3b5ed47ef70c90ca95d30c2e213076e618eef0a7ce17e5",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -251,37 +200,41 @@
             0
           ]
         },
-        "leafHex": "2edcb3f6cc1e3dad435814894558b91eccf2152325f533c6e7c2f395ead2bdbf",
-        "issuedAt": "2026-12-01T18:31:33.299Z",
+        "leafHex": "16169b14150b6f9cb8110fc060db13e85ac095014ad7834839a198ed2f0c9d8b",
+        "issuedAt": "2026-12-02T15:25:51.690Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "008300d9c7992ee8413a0bd061d7c5fd31293114444f127b65f566cb830a642f",
+      "subjectSecretHex": "00aebe1c2871a93e27ed4efcd9df1b2d08e3f0459815c1e266be4487b101cb81",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-05",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-04",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 5,
-        "secretCommitmentHex": "1d8a5be4f5ea9bfedcac3ce94b147066ec498b387b76b798b7c83a7583103329",
-        "saltHex": "000d843af5096a6cbe83d00841c1151af53e34f5a5d010e300893b533b33136e",
+        "secretCommitmentHex": "295a161009eafd25a9af43427639ff59997f6d8a4491803b4c59a158823a4eb3",
+        "saltHex": "00bf08d7e16cbb0dd0f6df5c61ae1314ac0dd53954833b4fcf9f4cc1cfcf2480",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "2edcb3f6cc1e3dad435814894558b91eccf2152325f533c6e7c2f395ead2bdbf",
-            "133628a8cdb5d9e344d68532443391a50255cbe4eeaf6dc8f7072e43534b6f99",
-            "1801dec61347bc25aec725103a5c2134d136f59f2058e6015eed9bdcaf819580",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
+            "16169b14150b6f9cb8110fc060db13e85ac095014ad7834839a198ed2f0c9d8b",
+            "2eafda1fdd1d28b45930c797a5b571e1312397dacb9f3464f39dcc5ec99baa74",
+            "19e0304990170a5f53ff4e548cea02c141bde6aeb75ed61de5ef06a276520341",
+            "00de78ae9a1d6b396b3b5ed47ef70c90ca95d30c2e213076e618eef0a7ce17e5",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -314,37 +267,41 @@
             0
           ]
         },
-        "leafHex": "243b6bee8cbaf7a35e713f9e045e57142a95020e39f69e9a1469220ba47d8410",
-        "issuedAt": "2026-12-01T18:31:33.303Z",
+        "leafHex": "1a3c016cc86f636363bc2f2fd97d89d36c278bec3ebcda3e84d3e36e66105112",
+        "issuedAt": "2026-12-02T15:25:51.693Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "00ecde0ca3783603e4b9465214303e4e9d6ee946440665a7c0ccffda23e3443a",
+      "subjectSecretHex": "00a76defc00868e34953c5edf311145172667f68ec2459ae0480056a7ca3a71a",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-06",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-05",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 6,
-        "secretCommitmentHex": "29d2ef9c7c97a261f9c0948ea9bb38f2dedad7c634b2f9855cb5686ac8f26c74",
-        "saltHex": "00350e135bdb2cfb987392f698a0028a8123228c723ca660d10489ec3a120f15",
+        "secretCommitmentHex": "1ddefdd3eaeb60c9f655ad31b6ec4dd97399fbf58c0b7b4b228dfae589d3b1df",
+        "saltHex": "004bfc61c5a8f90d5e3f23fc2aec939eb4ed08ea396142c60a2337685d44c3fe",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "0ac0de10ae7f2ced8bca7b7da4f5d8d7877c2f9910c79cdb4a15f29477344d19",
-            "197698649f46626c4379ea7959e99518d8229d3ecb1804ceae9fa17053e2765f",
-            "1801dec61347bc25aec725103a5c2134d136f59f2058e6015eed9bdcaf819580",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
+            "1378ef57e985b2cc01e16743201bd520b056a389ec3f2dd048710ab9414c0d4d",
+            "0b2e642f2d8b14a28d4a62c6c12550f0a6153f2ee3c6fe20b16d78f7c66710c0",
+            "19e0304990170a5f53ff4e548cea02c141bde6aeb75ed61de5ef06a276520341",
+            "00de78ae9a1d6b396b3b5ed47ef70c90ca95d30c2e213076e618eef0a7ce17e5",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -377,37 +334,41 @@
             0
           ]
         },
-        "leafHex": "19609c4774dafaf5981261e2ebb703333d133dfa219e7929bc105fa40e3b11cd",
-        "issuedAt": "2026-12-01T18:31:33.306Z",
+        "leafHex": "0e111bd65b623b8444df90ee65d651d466b8276079c4e39067a5f17f2412e990",
+        "issuedAt": "2026-12-02T15:25:51.696Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "004a623ae304f8f39a9632105ec4cca3976a10f19baa61ca83c2ad18036b6403",
+      "subjectSecretHex": "00adff95af9b84b16ce55f083c9ca816dea56bb9060cead9018a26b86b5596c8",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-07",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-06",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 7,
-        "secretCommitmentHex": "076d6243334adf81af5aa90e16dc414eef762cd76fc147a54d13cf403c00ce02",
-        "saltHex": "00837a8b619b98f4f1d40ba67bb7a1fbe5a8490aca7e7da2636e9f60cffd44ac",
+        "secretCommitmentHex": "300f7b4e27e7689dfea89c3d94dede82496e8fc8b8f0c3088d69cc795371e245",
+        "saltHex": "00f71f0a5de907f6731b729c1f228774eef764c97c3d916a9717035a88be6065",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "19609c4774dafaf5981261e2ebb703333d133dfa219e7929bc105fa40e3b11cd",
-            "197698649f46626c4379ea7959e99518d8229d3ecb1804ceae9fa17053e2765f",
-            "1801dec61347bc25aec725103a5c2134d136f59f2058e6015eed9bdcaf819580",
-            "0a2dfefc07a04529a26f6b9759ac9d56146b838bcb44dd4f31aa9346566a3d0c",
+            "0e111bd65b623b8444df90ee65d651d466b8276079c4e39067a5f17f2412e990",
+            "0b2e642f2d8b14a28d4a62c6c12550f0a6153f2ee3c6fe20b16d78f7c66710c0",
+            "19e0304990170a5f53ff4e548cea02c141bde6aeb75ed61de5ef06a276520341",
+            "00de78ae9a1d6b396b3b5ed47ef70c90ca95d30c2e213076e618eef0a7ce17e5",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -440,37 +401,41 @@
             0
           ]
         },
-        "leafHex": "0ac0de10ae7f2ced8bca7b7da4f5d8d7877c2f9910c79cdb4a15f29477344d19",
-        "issuedAt": "2026-12-01T18:31:33.309Z",
+        "leafHex": "1378ef57e985b2cc01e16743201bd520b056a389ec3f2dd048710ab9414c0d4d",
+        "issuedAt": "2026-12-02T15:25:51.699Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "00c32f51ef2ec255d2d35f83eb10785184f1a06a9465c876bd89d46475035066",
+      "subjectSecretHex": "003c6e07e2fdb006aa44b844113c54b006170389d1700a55fb0684517dd677f5",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-08",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-07",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 8,
-        "secretCommitmentHex": "028f79c717d152fc489cbee38794630dcf97211b5718196da2b1227a262776c0",
-        "saltHex": "00b20da09b37343d8d8c8d40193a096d6ea194e53129f9d961dcf99e1abed60d",
+        "secretCommitmentHex": "2af52f1cbaccd7d7d8a7ece01cfe53df73405f50ad1a68903c7e395933b3fc3b",
+        "saltHex": "00e6c54237585584f03108ab3bdd8c748dfcdecea070f38e8417c5a441338147",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "013a8c93d4229eb002f7ee5702d504b93d2eefe45f65cd704429974387e05326",
-            "1dcf27bb7a03b24fe9d761f64341132ea5edf6530d18899dec27674296bfd640",
+            "1bd529527021dbe744942dcb815e12932f78bdbef7ca46a3c968fba90c36c314",
+            "06fa9ef3d0f5d81df526af61bec5470d02767c97b43226d585f7a6513b197943",
             "12c903147058b499d0b3307c3821548235ddcab404dbe3ff41b8a1f1661d88d7",
-            "17d1215e47a5371a9b31921ce26489f679118e9ff527b41336ec78b4334ac744",
+            "12ff3b57bb5883700c119306ec41fa4c5eed5ced4c4d8d993870340055562101",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -503,37 +468,41 @@
             0
           ]
         },
-        "leafHex": "0653884981d90f7c5995aff9f7ba266c05979ce6824d2ba7e82afbc7b224e323",
-        "issuedAt": "2026-12-01T18:31:33.312Z",
+        "leafHex": "171bb3d05025d7f3176ef1c85a54f375057e6f689f5b2effb8e2fbbcf76416f7",
+        "issuedAt": "2026-12-02T15:25:51.702Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "00f49c4435297c228b946fc36734a503fbcfaa9fd34f77b1ab1eb0feb35065d9",
+      "subjectSecretHex": "001b06f6297f65f62daf66969b3b2e32bfa2fc4b99fc8e96bf3312169bddeff2",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-09",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-08",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 9,
-        "secretCommitmentHex": "250acbeab8c3c65985229fa2114d8abe5990847de729ab2dff3b5cb8e9e8d792",
-        "saltHex": "00b2e59f59e685106310f7706a9ee728d892ad5e167917d02093d6c9e953f35e",
+        "secretCommitmentHex": "232805aa9fd9c62b085a043e26700cdd4e6323cb318d7a5b396414090e9088ca",
+        "saltHex": "00686df111fac9cf1fdcc74c07536587109ac2051a98b80f69a66d24134b915a",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "0653884981d90f7c5995aff9f7ba266c05979ce6824d2ba7e82afbc7b224e323",
-            "1dcf27bb7a03b24fe9d761f64341132ea5edf6530d18899dec27674296bfd640",
+            "171bb3d05025d7f3176ef1c85a54f375057e6f689f5b2effb8e2fbbcf76416f7",
+            "06fa9ef3d0f5d81df526af61bec5470d02767c97b43226d585f7a6513b197943",
             "12c903147058b499d0b3307c3821548235ddcab404dbe3ff41b8a1f1661d88d7",
-            "17d1215e47a5371a9b31921ce26489f679118e9ff527b41336ec78b4334ac744",
+            "12ff3b57bb5883700c119306ec41fa4c5eed5ced4c4d8d993870340055562101",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -566,37 +535,41 @@
             0
           ]
         },
-        "leafHex": "013a8c93d4229eb002f7ee5702d504b93d2eefe45f65cd704429974387e05326",
-        "issuedAt": "2026-12-01T18:31:33.315Z",
+        "leafHex": "1bd529527021dbe744942dcb815e12932f78bdbef7ca46a3c968fba90c36c314",
+        "issuedAt": "2026-12-02T15:25:51.704Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     },
     {
-      "subjectSecretHex": "007c03d4b02fc0b26e6fc87ad5f40acbeffd84b9eafdb3196c96977dfa7a10cc",
+      "subjectSecretHex": "005d10387038d33ac9ca2486dcc3364c029153051cedae710d45c9379f43fd49",
       "envelope": {
         "schema": "zekcap.credential-envelope.v1",
-        "schemaVersion": "1",
-        "subjectRef": "public-demo-10",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-09",
         "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-        "rootVersion": 11,
-        "rootHex": "131ab425a69c7cea5504adccd98920457cf9804322be77874c221253eb764127",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
         "merkleDepth": 16,
         "leafIndex": 10,
-        "secretCommitmentHex": "16ba801b58dee23a233c18ddbea38ed5a5d9de6215be5682a186a73ab9f41660",
-        "saltHex": "00dbb0573e740741188f20fb9b37f7e44e4a4b5ea748490f7e8857fede4e6092",
+        "secretCommitmentHex": "133d2575b707c335ea6b2a95e23566128c46aa7af25d3c724a543239f8a4a3d3",
+        "saltHex": "009a0d011127a3230994554cc80164ccfc06cd5b3f169bb11622977211267ea0",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
         "attributes": {
           "income": "80000000000",
           "monthlyDebt": "9600000000",
           "assets": "500000000000",
           "allowance": "100000000000",
-          "expiryEpoch": "21152"
+          "expiryEpoch": "21154"
         },
         "merkle": {
           "siblingsHex": [
-            "152f5e0ccda560156c01586fc1f62b603663fa43b2dfaf1b96450052113846bb",
-            "23058e2c637968671db99e61f83b8c77bd75310a5c189dfe13d42dc15d2e7b40",
+            "24989fde652dbb6422ebdd1e18fc9e043aa063982800891ea8109fa242754b65",
+            "032ff2d18d4da8d88f081bfcf517e6d5d6552d13e8d26cac0b73adb239755f4c",
             "12c903147058b499d0b3307c3821548235ddcab404dbe3ff41b8a1f1661d88d7",
-            "17d1215e47a5371a9b31921ce26489f679118e9ff527b41336ec78b4334ac744",
+            "12ff3b57bb5883700c119306ec41fa4c5eed5ced4c4d8d993870340055562101",
             "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
             "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
             "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
@@ -629,8 +602,75 @@
             0
           ]
         },
-        "leafHex": "0a5a5373327c3137a3d538ad423ef0765eaf85a431888dcfc0d53b1021e272b3",
-        "issuedAt": "2026-12-01T18:31:33.319Z",
+        "leafHex": "283d8158cc62ccd94155dacea2b20d651a8ea8111a9068535c0092cd4ebd165e",
+        "issuedAt": "2026-12-02T15:25:51.707Z",
+        "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
+      }
+    },
+    {
+      "subjectSecretHex": "000d3e76c6ab1fb840cbbd73cf998b091aa15f87e0893b68ca27b648459a0db6",
+      "envelope": {
+        "schema": "zekcap.credential-envelope.v1",
+        "schemaVersion": "2",
+        "subjectRef": "public-demo-10",
+        "issuerAddress": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
+        "rootVersion": 12,
+        "rootHex": "2fe8b79615b2e8278d10ec1c617c302d93215f1f85a4fbc92e03db5128444f80",
+        "merkleDepth": 16,
+        "leafIndex": 11,
+        "secretCommitmentHex": "22ffe54244f0a04f7f05a7f9ddcc3b1341c6f60d1f3915febcfc6dd9cac9859f",
+        "saltHex": "003815aaf1948dfb56d64e60ae75f1aea429b1f124f9cfe6dc4c84e112c1c61e",
+        "owner": {
+          "address": null,
+          "bindingHex": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "attributes": {
+          "income": "80000000000",
+          "monthlyDebt": "9600000000",
+          "assets": "500000000000",
+          "allowance": "100000000000",
+          "expiryEpoch": "21154"
+        },
+        "merkle": {
+          "siblingsHex": [
+            "283d8158cc62ccd94155dacea2b20d651a8ea8111a9068535c0092cd4ebd165e",
+            "032ff2d18d4da8d88f081bfcf517e6d5d6552d13e8d26cac0b73adb239755f4c",
+            "12c903147058b499d0b3307c3821548235ddcab404dbe3ff41b8a1f1661d88d7",
+            "12ff3b57bb5883700c119306ec41fa4c5eed5ced4c4d8d993870340055562101",
+            "0213064a530accc45fc805a799a3cdda57b9f3a45fefcca00e60bfffa9a79205",
+            "16c9e2ba96df7f3bf354d489ee02db1ccf0a2c17a8c32c11a8d23958a5c40042",
+            "0bee3d91dcb9a57dd82afa7bfccb32bda23633433e7786ac2d9725d5c7d39538",
+            "10f6ea79d17b72c3743c57bddcc4242610ed8a8db3e9ca81db79435027975a7a",
+            "0d0b72d661ffe4f732b9a5006ed440d8bb35d713a67878b29e9b3c4eeb7f7ad9",
+            "1385af37fb62aed8dbbbbf202ca97d0eb8a71829c4ac91a8825e9b5a0e17c397",
+            "2ad9e633cd76b2bdbe70e5aa4d6f8d630d1927b01c720d46ba2f0151cbee3bad",
+            "043aa5720ba8595eb4d9aa6f8c34527720a9bec1ef0ef276a4bbd6b8ecff4ce1",
+            "2d3f77d14f28a54cd567b07b2d532dc4f8a8ae41f087d43639531a54f1f3e486",
+            "1ba866a6b43260c997b9b70ee6086fab36b0852afdd6b8f9c762bceb7748a486",
+            "20ff310540e0273cf5199ad1f085baf4fe4ecd8cc4c96afda26908044d197d89",
+            "255630359915e60ec39b571716937549a314614864f2004888b550cbac220564"
+          ],
+          "pathIndices": [
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "leafHex": "24989fde652dbb6422ebdd1e18fc9e043aa063982800891ea8109fa242754b65",
+        "issuedAt": "2026-12-02T15:25:51.711Z",
         "note": "Combine locally with your borrower secret; issuer never saw subject_secret."
       }
     }

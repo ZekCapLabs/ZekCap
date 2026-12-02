@@ -1,7 +1,7 @@
 import { TransactionBuilder, type Keypair, type Transaction } from "@stellar/stellar-sdk";
 import type { CdpSession } from "./cdp-browser.js";
 
-export function buildFreighterInjectScript(walletAddress: string, passphrase: string) {
+export function buildVarialInjectScript(walletAddress: string, passphrase: string) {
   return `(() => {
     window.freighter = true;
     window.__zekcapPendingSigns = {};
@@ -111,7 +111,7 @@ export async function setReactField(cdp: CdpSession, selector: string, value: st
   }
 }
 
-/** Installs a Freighter stand-in that signs with `kp`. Must run before the first navigation. */
+/** Installs a Varial wallet stand-in that signs with `kp`. Must run before the first navigation. */
 export async function installWalletBridge(
   cdp: CdpSession,
   kp: Keypair,
@@ -120,7 +120,7 @@ export async function installWalletBridge(
   const signed: string[] = [];
   await cdp.send("Runtime.addBinding", { name: "__zekcapBridgeSign" });
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: buildFreighterInjectScript(kp.publicKey(), passphrase),
+    source: buildVarialInjectScript(kp.publicKey(), passphrase),
   });
   cdp.onEvent("Runtime.bindingCalled", async (params) => {
     if (params.name !== "__zekcapBridgeSign") return;
