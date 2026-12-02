@@ -1,9 +1,6 @@
 extern crate std;
 
-use soroban_sdk::{
-    testutils::{Address as _, MockAuth, MockAuthInvoke},
-    Address, BytesN, Env, IntoVal, Vec,
-};
+use soroban_sdk::{BytesN, Env, IntoVal, Vec};
 use zekcap_protocol_types::{Groth16Proof, ZekCapError};
 use zekcap_test_utils::{vector_borrow_2500_b, vector_borrow_3000_a, R_PLUS_NONCE_HEX};
 
@@ -12,8 +9,7 @@ use crate::{verify_embedded_proof, ZkVerifier, ZkVerifierClient};
 #[test]
 fn v1_verifier_accepts_real_credit_auth_proofs_and_reports_budget() {
     let env = Env::default();
-    let admin = Address::generate(&env);
-    let contract_id = env.register(ZkVerifier, (admin,));
+    let contract_id = env.register(ZkVerifier, ());
     let client = ZkVerifierClient::new(&env, &contract_id);
 
     let (proof, _, raw_signals) = vector_borrow_3000_a(&env);
@@ -36,9 +32,7 @@ fn v1_verifier_accepts_real_credit_auth_proofs_and_reports_budget() {
 #[test]
 fn v1_verifier_rejects_every_mutated_public_signal_non_canonical_and_malformed_proofs() {
     let env = Env::default();
-    let admin = Address::generate(&env);
-    let attacker = Address::generate(&env);
-    let contract_id = env.register(ZkVerifier, (admin.clone(),));
+    let contract_id = env.register(ZkVerifier, ());
     let client = ZkVerifierClient::new(&env, &contract_id);
 
     let (proof, _, raw_signals) = vector_borrow_3000_a(&env);
@@ -101,20 +95,15 @@ fn v1_verifier_rejects_every_mutated_public_signal_non_canonical_and_malformed_p
     };
     assert!(!client.verify(&zero_proof, &raw_signals));
 
-    // Only admin can invoke upgrade
+    // Immutable: there is no upgrade entry point to call, with or without authorization
     let fake_wasm = BytesN::from_array(&env, &[3u8; 32]);
-    assert!(client
-        .mock_auths(&[MockAuth {
-            address: &attacker,
-            invoke: &MockAuthInvoke {
-                contract: &contract_id,
-                fn_name: "upgrade",
-                args: (fake_wasm.clone(),).into_val(&env),
-                sub_invokes: &[],
-            },
-        }])
-        .try_upgrade(&fake_wasm)
-        .is_err());
+    env.mock_all_auths();
+    let res = env.try_invoke_contract::<(), soroban_sdk::Error>(
+        &contract_id,
+        &soroban_sdk::Symbol::new(&env, "upgrade"),
+        (fake_wasm,).into_val(&env),
+    );
+    assert!(res.is_err());
 
     let (c_hash, v_hash, n_pub) = client.vk_metadata();
     assert_eq!(n_pub, 11);

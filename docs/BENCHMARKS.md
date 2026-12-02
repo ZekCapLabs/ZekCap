@@ -1,6 +1,6 @@
 # ZekCap — Measured Performance & Resource Benchmarks
 
-> Proving times and Testnet transactions were measured on `2026-12-01`, from `scripts/benchmark.ts`, `deployments/testnet/manifest.json`, and `deployments/testnet/demo-evidence.json` ([benchmarks/latest.json](../benchmarks/latest.json)). No simulated estimates or extrapolated figures are included.
+> Proving times and Testnet transactions were measured on `2026-12-02`, from `scripts/benchmark.ts`, `deployments/testnet/manifest.json`, and `deployments/testnet/demo-evidence.json` ([benchmarks/latest.json](../benchmarks/latest.json)). No simulated estimates or extrapolated figures are included.
 
 ---
 
@@ -28,11 +28,11 @@
   - `verification_key.json`: `5,110` bytes (`4.99 KiB`)
 
 ### Single-Thread Proving Timings (`snarkjs 0.7.6`, `{ singleThread: true }`)
-- **Warmup Run (includes WASM/ZKEY parse):** `2,755 ms`
-- **5 Measured Subsequent Runs:** `[1808, 1809, 1853, 1947, 1930] ms`
-  - **Min:** `1,808 ms`
-  - **Median (`p50`):** `1,853 ms`
-  - **95th Percentile (`p95`):** `1,947 ms`
+- **Warmup Run (includes WASM/ZKEY parse):** `2,477 ms`
+- **5 Measured Subsequent Runs:** `[1695, 1702, 1701, 1679, 1758] ms`
+  - **Min:** `1,679 ms`
+  - **Median (`p50`):** `1,701 ms`
+  - **95th Percentile (`p95`):** `1,758 ms`
 
 > **Correction:** earlier revisions listed `p50 = 467 ms` as single-thread. `singleThread` was passed in the wrong `fullProve` argument at that time, so snarkjs ran multi-threaded. `provingTimeMs` in `deployments/testnet/market-c-evidence.json` predates the fix and is multi-threaded too.
 
@@ -42,29 +42,31 @@
 
 | Contract | Binary (`target/wasm32v1-none/release/*.wasm`) | Size (Bytes) |
 |---|---|---|
-| `zk-verifier` | `zk_verifier.wasm` | `6,457 B` |
+| `zk-verifier` | `zk_verifier.wasm` | `5,657 B` |
 | `credential-registry` | `credential_registry.wasm` | `9,055 B` |
-| `credit-controller` | `credit_controller.wasm` | `16,870 B` |
-| `lending-market` | `lending_market.wasm` | `19,700 B` |
+| `lending-market` | `lending_market.wasm` | `19,918 B` |
+| `credit-controller` | `credit_controller.wasm` | `40,430 B` |
 | `policy-registry` | `policy_registry.wasm` | `90,133 B` |
+
+`credit_controller.wasm` grew from `16,870 B` because `init_domains` now derives the domains on-chain with Poseidon.
 
 ---
 
 ## 4. Measured Soroban Host & Live Testnet Execution Costs
 
 ### Local Soroban Host Test Budget (`env.cost_estimate().budget()`)
-- **`zkVerifier.verify` (Groth16 BN254 + 11 public signals):** `29,321,931` CPU instructions, `311,985` bytes memory
-- **Full Cross-Contract `lending_market.borrow` (`Market A` + `CreditController` + `CredentialRegistry` + `PolicyRegistry` + `ZkVerifier` + `SAC`):** `31,080,103` CPU instructions, `909,529` bytes memory
+- **`zkVerifier.verify` (Groth16 BN254 + 11 public signals):** `29,317,993` CPU instructions, `308,766` bytes memory
+- **Full Cross-Contract `lending_market.borrow` (`Market A` + `CreditController` + `CredentialRegistry` + `PolicyRegistry` + `ZkVerifier` + `SAC`):** `31,076,165` CPU instructions, `906,310` bytes memory
 
 ### Live Stellar Testnet Transactions (`Protocol 30`)
 
 | Operation | Ledger | CPU Insns | Disk Read / Write | Min Resource Fee (Stroops) | Tx Hash |
 |---|---|---|---|---|---|
-| `lending-market.borrow` (`3,000 ZUSD`, Market A) | `6023233` | `37,222,326` | `116 B` / `2,680 B` | `5,262,627` | [`12ccdb6b`](https://stellar.expert/explorer/testnet/tx/12ccdb6b6623136a0637ea8936c9ae1ffe8237434a320ecbaf322e1deaece30e) |
-| `lending-market.borrow` (`2,500 ZUSD`, Market B) | `6023234` | `37,243,420` | `116 B` / `2,680 B` | `5,262,634` | [`5e09981f`](https://stellar.expert/explorer/testnet/tx/5e09981fd874f85a22373b13335a20d8a7500bc81eb89ada083a968be7faa2ad) |
-| `zkVerifier.verify` (valid proof on-chain) | `6023236` | `31,345,043` | `0 B` / `0 B` | `17,276` | [`5e44421b`](https://stellar.expert/explorer/testnet/tx/5e44421b38f6bc7506f30957518d64b079e5737d294e87b4b35dde265b8bfbc9) |
-| `zkVerifier.verify` (tampered signal `false` on-chain) | `6023237` | `31,345,043` | `0 B` / `0 B` | `17,276` | [`31b3ff01`](https://stellar.expert/explorer/testnet/tx/31b3ff01890e7ddbd543e1b76837d228ee134212e0dff44238b9b1287438d82c) |
-| `lending-market.repay` (`3,000 ZUSD`, Market A) | `6023238` | `2,653,670` | `116 B` / `2,320 B` | `24,265` | [`614e443f`](https://stellar.expert/explorer/testnet/tx/614e443f8fe04344bb17d22f6ecb40dddfc289fabf5ead6246f5cf0c9dff6448) |
-| `lending-market.borrow` (`5,000 ZUSD`, Market B) | `6023240` | `37,243,312` | `116 B` / `2,680 B` | `5,262,633` | [`323c15f7`](https://stellar.expert/explorer/testnet/tx/323c15f796647508261fa7ca3a6c8704f1560334531a002e7a37423e2cf8fc1f) |
-| `policyRegistry.activate_policy` (Market B V2) | `6023242` | `1,277,748` | `0 B` / `1,316 B` | `14,187` | [`8d42d558`](https://stellar.expert/explorer/testnet/tx/8d42d5586d99f83155cc88a2ba207818b45ef8b1e570941c31f70f808ef9e605) |
-| End-to-End Clean-Room `deploy.ts` (6 contracts + wire + smoke + bindings) | — | — | — | — | `91,852 ms` (`~91.9s`) |
+| `lending-market.borrow` (`3,000 ZUSD`, Market A) | `6032673` | `37,247,791` | `116 B` / `2,680 B` | `8,102,049` | [`ced5f2fd`](https://stellar.expert/explorer/testnet/tx/ced5f2fd2d62ec4acfff29b238823d7beb65e6c0f1b2d0b362649a2a6afca3ce) |
+| `lending-market.borrow` (`2,500 ZUSD`, Market B) | `6032674` | `37,277,258` | `116 B` / `2,680 B` | `6,319,796` | [`77af26c9`](https://stellar.expert/explorer/testnet/tx/77af26c97dfd1ed2d8b7608dbba5bf04432b6aa6c495fbda6ae49b3ff07e1a9d) |
+| `zkVerifier.verify` (valid proof on-chain) | `6032675` | `31,292,450` | `0 B` / `0 B` | `17,260` | [`d1530680`](https://stellar.expert/explorer/testnet/tx/d1530680e957654c94cedc98b20302197df0bdfe6195d3a4e8650f80ffdb7b72) |
+| `zkVerifier.verify` (tampered signal `false` on-chain) | `6032676` | `31,292,450` | `0 B` / `0 B` | `17,260` | [`1d61ed77`](https://stellar.expert/explorer/testnet/tx/1d61ed77180a1a3b76fb862c3d8675d0b81958a206f0a944ea5aafe9c7a2cadf) |
+| `lending-market.repay` (`3,000 ZUSD`, Market A) | `6032677` | `2,752,436` | `116 B` / `2,320 B` | `24,294` | [`6cb3dab9`](https://stellar.expert/explorer/testnet/tx/6cb3dab9336d5c799a0abc28275305cf5fda24defb302858e011c882a9743d0f) |
+| `lending-market.borrow` (`5,000 ZUSD`, Market B) | `6032678` | `37,302,950` | `116 B` / `2,680 B` | `5,132,117` | [`580055b2`](https://stellar.expert/explorer/testnet/tx/580055b2a9e9385e3eee9a1fa2d5d53314d2cd1b9680441303835a5e8191c5cb) |
+| `policyRegistry.activate_policy` (Market B V2) | `6032681` | `1,277,748` | `0 B` / `1,316 B` | `14,187` | [`3ad21d36`](https://stellar.expert/explorer/testnet/tx/3ad21d361be31890de229b1c808d01236476179b6ce9385a929062ffefe7b30e) |
+| End-to-End Clean-Room `deploy.ts` (6 contracts + wire + smoke + bindings) | — | — | — | — | `190,838 ms` (`~190.8s`) |

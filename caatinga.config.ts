@@ -21,6 +21,8 @@ function resolveZusdAssetContract(adminAddr: string, network: string, envOverrid
   ).trim();
 }
 
+const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
+
 const ADMIN_ADDRESS = resolveIdentityAddress("zekcap-admin", process.env.ZEKCAP_ADMIN_ADDRESS);
 const ISSUER_ADDRESS = resolveIdentityAddress("zekcap-issuer", process.env.ZEKCAP_ISSUER_ADDRESS);
 const ZUSD_SAC_TESTNET = resolveZusdAssetContract(
@@ -51,9 +53,7 @@ export default defineConfig({
     zkVerifier: {
       path: "./contracts/zk-verifier",
       wasm: "./target/wasm32v1-none/release/zk_verifier.wasm",
-      deployArgs: {
-        admin: ADMIN_ADDRESS,
-      },
+      // Immutable: no admin, no upgrade entry point.
     },
     creditController: {
       path: "./contracts/credit-controller",
@@ -92,13 +92,22 @@ export default defineConfig({
   networks: {
     testnet: {
       rpcUrl: "https://soroban-testnet.stellar.org",
-      networkPassphrase: "Test SDF Network ; September 2015",
+      networkPassphrase: TESTNET_PASSPHRASE,
     },
   },
   frontend: {
     bindingsOutput: "./sdk/bindings",
   },
   postDeploy: [
+    {
+      // Derives both proof domains from the controller's own address on-chain. Idempotent.
+      contract: "creditController",
+      method: "init_domains",
+      args: {
+        network_passphrase: TESTNET_PASSPHRASE,
+      },
+      source: "zekcap-admin",
+    },
     {
       contract: "credentialRegistry",
       method: "set_issuer",
@@ -152,7 +161,37 @@ export default defineConfig({
       source: "zekcap-deployer",
       expect: "true",
     },
+    ...(
+      [
+        ["credential_registry", "credentialRegistry"],
+        ["policy_registry", "policyRegistry"],
+        ["verifier", "zkVerifier"],
+      ] as const
+    ).map(([method, dependency]) => ({
+      contract: "creditController",
+      method,
+      source: "zekcap-deployer",
+      expect: { matcher: "contains" as const, value: "${contracts." + dependency + ".contractId}" },
+    })),
+    {
+      contract: "creditController",
+      method: "get_proof_domain",
+      source: "zekcap-deployer",
+      expect: { matcher: "reachable" as const },
+    },
     ...(["marketA", "marketB"] as const).flatMap((market) => [
+      {
+        contract: market,
+        method: "controller",
+        source: "zekcap-deployer",
+        expect: { matcher: "contains" as const, value: "${contracts.creditController.contractId}" },
+      },
+      {
+        contract: market,
+        method: "policy_registry",
+        source: "zekcap-deployer",
+        expect: { matcher: "contains" as const, value: "${contracts.policyRegistry.contractId}" },
+      },
       {
         contract: "creditController",
         method: "is_market_enabled",

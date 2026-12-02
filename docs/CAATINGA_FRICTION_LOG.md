@@ -115,3 +115,22 @@
 - **Impact:** Misleading error after an interrupted build.
 - **Workaround / Resolution:** Run `ctg zk build` again, or delete `.artifacts/zk/<circuit>` first.
 - **Suggestion for Caatinga Maintainers:** Record the R1CS hash in `ceremony.json` and check it in `prove`.
+
+### [FL-010] `ctg wire` replays every `postDeploy` call on each run
+- **Milestone / Phase:** Redeploy with all setup inside `ctg wire` (2026-12-02)
+- **Command Executed:** `ctg wire --network testnet --source zekcap-admin` (3.14.0), run four times on the same deployment, see [evidence/caatinga-status.md](./evidence/caatinga-status.md)
+- **Expected Behavior:** A way to mark a step as one-time, or to skip steps whose read-back already matches.
+- **Actual Observed Behavior / Error:** All six `postDeploy` invocations are sent again every time. There is no record of which steps already ran.
+- **Root Cause (if known):** `postDeploy` is a plain list of invocations, `postDeployRead` runs after it and cannot gate it.
+- **Impact:** Every wired method has to be idempotent on the contract side. The old `register_market` set a market to enabled on every call, so a rewire after an incident would have enabled a disabled market again. The old `configure_domains` was one-shot and could not live in `postDeploy` at all.
+- **Workaround / Resolution:** `register_market` is now a no-op for a known market (`enable_market` is separate), and `init_domains` returns the existing value when called again. Both are covered by contract tests.
+- **Suggestion for Caatinga Maintainers:** An optional `skipIf` read per step, or a `once: true` flag recorded in `caatinga.artifacts.json`.
+
+### [FL-011] `${contracts.*}` needs escaping in `args` but not in `expect.value`
+- **Milestone / Phase:** Redeploy with all setup inside `ctg wire` (2026-12-02)
+- **Command Executed:** `ctg wire` with `postDeployRead` entries such as `expect: { matcher: "contains", value: "${contracts.creditController.contractId}" }`
+- **Expected Behavior:** The same template rules everywhere in the config.
+- **Actual Observed Behavior / Error:** In `args` a `C...` ID must be written as `"\${...}"` (`postDeploy`) or `"\\${...}"` (`postDeployRead`, `smoke.reads`), see FL-005. In `expect.value` the plain `"${...}"` works. A wrong value there fails with `CAATINGA_POST_DEPLOY_VERIFY_FAILED`, so the template is resolved.
+- **Impact:** Three escaping levels in one file. Easy to get wrong when copying an entry from one section to another.
+- **Workaround / Resolution:** Follow the level per section and keep a negative test (wrong expected contract) in the evidence.
+- **Suggestion for Caatinga Maintainers:** Resolve `${contracts.*}` to a typed address before alias resolution, so no escaping is needed.

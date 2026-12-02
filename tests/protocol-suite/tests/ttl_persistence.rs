@@ -39,7 +39,7 @@ fn persistent_keys_survive_and_extend_ttl_explicitly() {
 
     let cred_id = env.register(CredentialRegistry, (admin.clone(),));
     let pol_id = env.register(PolicyRegistry, (admin.clone(),));
-    let ver_id = env.register(ZkVerifier, (admin.clone(),));
+    let ver_id = env.register(ZkVerifier, ());
     env.register_at(
         &controller_id,
         CreditController,
@@ -81,7 +81,12 @@ fn persistent_keys_survive_and_extend_ttl_explicitly() {
         DEMO_PASSPHRASE,
         &controller_id,
     );
-    ctrl.configure_domains(&c_dom, &p_dom);
+    zekcap_test_utils::use_testnet_network_id(&env);
+    assert_eq!(
+        ctrl.init_domains(&zekcap_test_utils::demo_passphrase(&env)),
+        p_dom
+    );
+    let _ = &c_dom;
     ctrl.register_market(&market_a);
 
     ma.deposit(&lp, &500_000_000_000, &0);

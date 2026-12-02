@@ -67,7 +67,7 @@ If two transactions by the same borrower land in the same ledger concurrently, s
 |---|---|---|
 | **`PolicyRegistry` V1 -> V2** | None (`Repaid` / `Defaulted` / `Active` unaffected) | Historical `(market, version)` policies are immutable and never overwritten. Active loans snapshot `interest`, `collateral`, `due_at`, and `policy_version`. New borrows must match `active_policy.hash`, immediately rejecting V1 proofs under V2 while letting V1 loans repay normally. |
 | **`CredentialRegistry` Root Rotation / Revocation** | Existing active loans unaffected; exposure retained | New active root immediately retires previous root (`RootStatus::Retired`); revoked/retired roots cannot be reactivated. Existing exposure tied to `credit_id` persists across renewals (`root_version` increments). |
-| **`ZkVerifier` Circuit Upgrade (`V1 -> V2`)** | Existing `CreditAuthorizationV1` reservations untouched | `ZkVerifier` allows admin WASM upgrade (`admin.require_auth()`), verified against published `vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC`). `proof_domain` hashes `(TAG_PROOF_DOMAIN, circuit_version_num, credit_domain)`, separating V1 vs V2 nullifier spaces while keeping `credit_domain` (and thus `credit_id` exposure continuity) stable across circuit versions. |
+| **`ZkVerifier` Circuit Upgrade (`V1 -> V2`)** | Existing `CreditAuthorizationV1` reservations untouched | `ZkVerifier` is immutable: a V2 key ships as a new verifier deployment, checked against its published `vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC`), with a controller that trusts that address. `proof_domain` hashes `(TAG_PROOF_DOMAIN, circuit_version_num, credit_domain)`, separating V1 vs V2 nullifier spaces while keeping `credit_domain` (and thus `credit_id` exposure continuity) stable across circuit versions. |
 | **`LendingMarket` `disable_market` / `set_controller`** | Borrowers retain repayment & collateral exit paths | `CreditController.disable_market` halts new reservations (`UnknownMarket`) while explicitly permitting `release` for active loans. `LendingMarket.set_controller` rejects updates (`InvalidState`) whenever `outstanding_principal > 0`. |
 | **Caatinga Orchestration & Desync Prevention** | Zero manual address errors across 6 deployments | `caatinga.config.ts` resolves dependencies topologically (`${contracts.<name>.contractId}`). Post-deploy wiring (`ctg wire`) and `scripts/verify-artifacts.ts` validate deployed WASM hashes and on-chain `zkVerifier.vk_metadata()` against `circuits/artifacts/manifest.json`. |
 
@@ -75,12 +75,11 @@ If two transactions by the same borrower land in the same ledger concurrently, s
 
 ## 5. Known Open Composability Risks
 
+Closed in the 2026-12-02 redeploy: `ZkVerifier` has no admin and no `upgrade` (a new key needs a new deployment), `register_market` never re-enables a disabled market (`enable_market` does that explicitly), and the proof domains are set by `init_domains` inside `ctg wire`, so every setup step is in the Caatinga graph and read back by `postDeployRead`.
+
 These are not mitigated in the deployed version.
 
 | Risk | Why it matters | Current mitigation |
 |---|---|---|
-| `ZkVerifier.upgrade` replaces code under the same address | `CreditController` stores only the verifier address. A compromised admin key could install a verifier that accepts any proof, and the controller would not notice | Admin key custody, off-chain `vk_metadata()` check in `scripts/verify-artifacts.ts` |
-| `register_market` always sets the market to enabled | `ctg wire` runs it on every full deploy, so a market disabled in an incident would be enabled again | Remove the market from `postDeploy` before running `ctg wire` after an incident |
-| `configure_domains` runs from `scripts/deploy.ts`, not from `ctg wire` | One setup step is outside the Caatinga dependency graph. The controller rejects borrows until it is done (`NotInitialized`) | One-shot call, checked against the expected value on every deploy |
 | `ctg status --strict` checks binding freshness and does not read the chain | It stays green after an out-of-band upgrade | `postDeployRead`, `ctg smoke` and `verify-artifacts.ts` read the chain |
 | Registered markets are trusted to report `release` honestly | A malicious registered market could free exposure without repayment | Registration is admin-only |

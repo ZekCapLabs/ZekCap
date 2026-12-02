@@ -43,7 +43,7 @@ fn build_auth_stack() -> AuthTestStack {
     let sac_id = sac.address();
     let cred_id = env.register(CredentialRegistry, (admin.clone(),));
     let pol_id = env.register(PolicyRegistry, (admin.clone(),));
-    let ver_id = env.register(ZkVerifier, (admin.clone(),));
+    let ver_id = env.register(ZkVerifier, ());
 
     let c_dom = credit_domain(&env, DEMO_PASSPHRASE, &controller_id);
     let p_dom = proof_domain(
@@ -95,7 +95,12 @@ fn build_auth_stack() -> AuthTestStack {
     pol.activate_policy(&market_b, &1);
 
     let ctrl = CreditControllerClient::new(&env, &controller_id);
-    ctrl.configure_domains(&c_dom, &p_dom);
+    zekcap_test_utils::use_testnet_network_id(&env);
+    assert_eq!(
+        ctrl.init_domains(&zekcap_test_utils::demo_passphrase(&env)),
+        p_dom
+    );
+    let _ = &c_dom;
     ctrl.register_market(&market_a);
     ctrl.register_market(&market_b);
 

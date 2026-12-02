@@ -35,12 +35,12 @@ Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg d
 | Component | Testnet Contract ID | WASM SHA-256 (Prefix) | Role |
 |---|---|---|---|
 | `ZUSD` SAC (`7` decimals) | `CAJ4FL2URH2AUFGJZPBV375HPOHLN57NFEKOLRMFQCWCAOWGXTCLA5CR` | Stellar Asset Contract | Settlement & escrow asset |
-| `credentialRegistry` | `CABPBU4VNKFAS5W5Y6G2LVC42YOYU7FJWUBBEJQKOYB7N6LLAPROL7UC` | `ce41acbd` | Issuer allowlist, monotonic Merkle roots (`Retired`/`Revoked` locks) |
-| `policyRegistry` | `CA4VDAMFCOG7HDQXRB7M7ZFKZ7SGMIVFWUFWSVEPXJPVC24RDK76WW6V` | `0c299286` | Versioned immutable per-market terms & 2-layer Poseidon policy hashes |
-| `zkVerifier` | `CBHMMPSJELLZ3CNDPB5DJGO6BL6NII6AE2R4WFUISGFBU6Q4SEKDMJPC` | `f6147716` | BN254 Groth16 pairing verifier (`nPublic = 11`, `< BN254_R` canonical check) |
-| `creditController` | `CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG` | `b1a6fd91` | Global shared `credit_id` exposure ledger & nullifier registry |
-| `marketA` (`lending-market`) | `CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5` | `d7377b6a` | Conservative Pool (`5.00% APR`, `130% Collat`, `<= 20% DTI`, `90d`) |
-| `marketB` (`lending-market`) | `CCF2ZFWFFVSQEIAS2KXERUPGD2GK5V6IYCEX22US4X2B3ZCBUZAQ36DD` | `d7377b6a` | Flexible Pool (`8.00% APR`, `150% Collat`, `<= 35% DTI`, `180d`) |
+| `credentialRegistry` | `CC734EEAXHXCQVH273XYGO36CYTX5ES2GYLA6H3G4U4VBU25FTT56FH3` | `ce41acbd` | Issuer allowlist, monotonic Merkle roots (`Retired`/`Revoked` locks) |
+| `policyRegistry` | `CAUQAPDFOAKZTM7MOIWYAZQI7LVC6Y3LWVMEHXP4IAMDFFM5ZCY5T6JA` | `0c299286` | Versioned immutable per-market terms & 2-layer Poseidon policy hashes |
+| `zkVerifier` | `CBRSUNEBELW73NM5VGBRUPHIVJ7SG24RQFNVYIR7AV7YRJYYXQW5HKX5` | `6cf76f3c` | BN254 Groth16 pairing verifier (`nPublic = 11`, `< BN254_R` canonical check) |
+| `creditController` | `CAIJKSJUK3S4ZCIGJA4OLX2PA7JAZZ2FIRYHBYM2A2RSIJ7UFYKQF6HC` | `6f051a53` | Global shared `credit_id` exposure ledger & nullifier registry |
+| `marketA` (`lending-market`) | `CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE` | `3888a691` | Conservative Pool (`5.00% APR`, `130% Collat`, `<= 20% DTI`, `90d`) |
+| `marketB` (`lending-market`) | `CD7IB2DQN5BT2U4OWMI4TYAKPKILRIFBATICE7TIMNLA3LMLVFA4LAQT` | `3888a691` | Flexible Pool (`8.00% APR`, `150% Collat`, `<= 35% DTI`, `180d`) |
 
 ---
 
@@ -87,12 +87,12 @@ These are not RPC simulations. `scripts/demo-rejections.ts` reuses the footprint
 
 | Attack | Contract error | Ledger | Transaction |
 |---|---|---|---|
-| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6023198 | [`3e9bf364`](https://stellar.expert/explorer/testnet/tx/3e9bf364ca463e9309a15d4af0ce780552a780c8a1511dc463e28affed7abfe3) |
-| Nullifier replaced with nullifier + r, the same BN254 field element in different bytes | `#6 InvalidEncoding` | 6023200 | [`79a56600`](https://stellar.expert/explorer/testnet/tx/79a566000b3b0a1be191e9224fd589b24a992cf6d869a05a82151bdf083dca24) |
-| Another account submits the borrower's valid, unused proof as its own | `#5 InvalidProof` | 6023202 | [`f8751361`](https://stellar.expert/explorer/testnet/tx/f8751361ff587e5f3a304a641b93fff69851ba1f691c0a2a6b87c526b7feef5e) |
-| The proof that opened the 3,000 ZUSD loan on Market A is submitted again | `#10 Replay` | 6023206 | [`2e0674b0`](https://stellar.expert/explorer/testnet/tx/2e0674b071ffb294ed1913b072091dc381d51d9c715e277a556adb8fc178467a) |
-| Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use | `#11 AllowanceExceeded` | 6023210 | [`485bccdd`](https://stellar.expert/explorer/testnet/tx/485bccdd6e0744395feac6bc3eb6c72a16499b3de7aeb671d8affaf0abaf85e1) |
-| Valid, unused proof for policy version 3 submitted after version 4 became active | `#9 InactivePolicy` | 6023215 | [`a8eec389`](https://stellar.expert/explorer/testnet/tx/a8eec38937b8ca46ad1b9a1e6268e168552cd77132259c772d2794bb4be8a090) |
+| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6032691 | [`fe495db8`](https://stellar.expert/explorer/testnet/tx/fe495db85cb461ee216fb05941321bb0c8352d0a72d8b6cd7ccc328610174ac5) |
+| Nullifier replaced with nullifier + r, the same BN254 field element in different bytes | `#6 InvalidEncoding` | 6032693 | [`a22159f8`](https://stellar.expert/explorer/testnet/tx/a22159f8dac3e190cc9948ce34048a0fb63a01b2902f6bd62747d87127b2dbb6) |
+| Another account submits the borrower's valid, unused proof as its own | `#5 InvalidProof` | 6032695 | [`2968bfdd`](https://stellar.expert/explorer/testnet/tx/2968bfdd48f4af4a45c5a0020433a9e80eac10a772a4f69a27b61a8bd6456be9) |
+| The proof that opened the 3,000 ZUSD loan on Market A is submitted again | `#10 Replay` | 6032699 | [`ea6c0e3e`](https://stellar.expert/explorer/testnet/tx/ea6c0e3e438989368c634f3838388c3461ea92c3b6009d6a93fb108a72fa6cfc) |
+| Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use | `#11 AllowanceExceeded` | 6032703 | [`09252c8d`](https://stellar.expert/explorer/testnet/tx/09252c8d738d6675625623c44b7aae7dc9668af218f711e22e98d98ade4b4e10) |
+| Valid, unused proof for policy version 3 submitted after version 4 became active | `#9 InactivePolicy` | 6032708 | [`99ffb5df`](https://stellar.expert/explorer/testnet/tx/99ffb5df6e1b28b7d0ad1756d1860978fcf01630055a826d1546540c5e02dbfd) |
 
 Details and state snapshots: [rejection-evidence.json](./deployments/testnet/rejection-evidence.json).
 

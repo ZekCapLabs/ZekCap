@@ -6,10 +6,9 @@ pub mod storage;
 
 #[cfg(feature = "contract")]
 use soroban_sdk::{contract, contractimpl};
-use soroban_sdk::{contractevent, Address, BytesN, Env};
-use zekcap_protocol_types::{
-    is_canonical_bn254_fr, Groth16Proof, PublicSignals, Reservation, ZekCapError,
-};
+use soroban_sdk::{contractevent, Address, BytesN, Env, String};
+use zekcap_protocol_types::{Groth16Proof, PublicSignals, Reservation, ZekCapError};
+use zekcap_sdk::{credit_domain, proof_domain_from_credit_domain, CIRCUIT_VERSION_V1_NUM};
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -75,33 +74,65 @@ impl CreditController {
         storage::extend_instance(&env);
     }
 
-    pub fn configure_domains(
-        env: Env,
-        credit_domain: BytesN<32>,
-        proof_domain: BytesN<32>,
-    ) -> Result<(), ZekCapError> {
+    /// Derives both domains from this contract's own address, so `ctg wire` can run it with nothing
+    /// but the network passphrase, which must hash to the ledger's network id. Running it again is a
+    /// no-op; once set, the domains can never change.
+    pub fn init_domains(env: Env, network_passphrase: String) -> Result<BytesN<32>, ZekCapError> {
         let admin = storage::get_admin(&env)?;
         admin.require_auth();
-        if !is_canonical_bn254_fr(&credit_domain) || !is_canonical_bn254_fr(&proof_domain) {
+        let passphrase = network_passphrase.to_bytes();
+        if env.crypto().sha256(&passphrase).to_array() != env.ledger().network_id().to_array() {
             return Err(ZekCapError::InvalidEncoding);
         }
-        let inst = env.storage().instance();
-        if inst.has(&storage::DataKey::CreditDomain) || inst.has(&storage::DataKey::ProofDomain) {
-            return Err(ZekCapError::AlreadyInitialized);
+        let mut raw = [0u8; 128];
+        let len = passphrase.len() as usize;
+        if len > raw.len() {
+            return Err(ZekCapError::InvalidEncoding);
         }
-        inst.set(&storage::DataKey::CreditDomain, &credit_domain);
-        inst.set(&storage::DataKey::ProofDomain, &proof_domain);
+        passphrase.copy_into_slice(&mut raw[..len]);
+        let credit = credit_domain(&env, &raw[..len], &env.current_contract_address());
+        let proof = proof_domain_from_credit_domain(&env, &credit, CIRCUIT_VERSION_V1_NUM)?;
+
+        let inst = env.storage().instance();
+        let existing: Option<BytesN<32>> = inst.get(&storage::DataKey::ProofDomain);
+        match existing {
+            Some(current) if current == proof => {}
+            Some(_) => return Err(ZekCapError::AlreadyInitialized),
+            None => {
+                inst.set(&storage::DataKey::CreditDomain, &credit);
+                inst.set(&storage::DataKey::ProofDomain, &proof);
+            }
+        }
         storage::extend_instance(&env);
-        Ok(())
+        Ok(proof)
     }
 
     pub fn admin(env: Env) -> Result<Address, ZekCapError> {
         storage::get_admin(&env)
     }
 
+    /// Adds a market once. `ctg wire` repeats this call on every deploy, so it must not turn a
+    /// market that was disabled back on; that takes an explicit `enable_market`.
     pub fn register_market(env: Env, market: Address) -> Result<(), ZekCapError> {
         let admin = storage::get_admin(&env)?;
         admin.require_auth();
+        if storage::get_market_state(&env, &market).is_some() {
+            return Ok(());
+        }
+        storage::set_market_state(&env, &market, true);
+        env.events().publish_event(&MarketStatusChanged {
+            market,
+            enabled: true,
+        });
+        Ok(())
+    }
+
+    pub fn enable_market(env: Env, market: Address) -> Result<(), ZekCapError> {
+        let admin = storage::get_admin(&env)?;
+        admin.require_auth();
+        if storage::get_market_state(&env, &market).is_none() {
+            return Err(ZekCapError::UnknownMarket);
+        }
         storage::set_market_state(&env, &market, true);
         env.events().publish_event(&MarketStatusChanged {
             market,
@@ -213,6 +244,18 @@ impl CreditController {
 
     pub fn is_nullifier_used(env: Env, nullifier: BytesN<32>) -> bool {
         storage::is_nullifier_used(&env, &nullifier)
+    }
+
+    pub fn credential_registry(env: Env) -> Result<Address, ZekCapError> {
+        storage::get_credential_registry(&env)
+    }
+
+    pub fn policy_registry(env: Env) -> Result<Address, ZekCapError> {
+        storage::get_policy_registry(&env)
+    }
+
+    pub fn verifier(env: Env) -> Result<Address, ZekCapError> {
+        storage::get_verifier(&env)
     }
 
     pub fn get_proof_domain(env: Env) -> Result<BytesN<32>, ZekCapError> {

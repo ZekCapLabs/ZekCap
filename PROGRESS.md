@@ -131,3 +131,13 @@
 - Importing a passport, sandbox passports, commitments, eligibility checks and technical details are folded. Private data is hidden until the visitor asks for it.
 - `smoke-web.ts` now checks all 13 routes at 375 px. It failed on the first version of the new header and passes after the fix.
 - Vitest 50/50 (3 new in `tests/frontend/funnel.test.ts`).
+
+### Clean Redeploy: All Setup Inside `ctg wire` (2026-12-02, `DONE`)
+- `ZkVerifier` is immutable: no constructor, no admin, no `upgrade`. A new verification key needs a new deployment, and the controller trusts only the verifier address it was built with.
+- `CreditController::init_domains(network_passphrase)` replaces `configure_domains`. It checks that the passphrase hashes to the ledger network id and derives both domains from its own address on-chain, so it runs from `postDeploy`. A repeat call is a no-op. `register_market` no longer re-enables a disabled market, `enable_market` does that. New read-back getters on the controller (`credential_registry`, `policy_registry`, `verifier`) and markets (`controller`, `policy_registry`).
+- `caatinga.config.ts`: `postDeploy` now holds every setup step. `postDeployRead` reads 13 links back from Testnet, including each dependency ID through `${contracts.*.contractId}`. `scripts/deploy.ts` only checks the on-chain proof domain against the prover derivation.
+- Clean Testnet deploy of all six contracts (`npx tsx scripts/deploy.ts --clean`, 190.8 s), then `seed.ts`, `demo-access.ts`, `demo.ts` (10 steps), `demo-rejections.ts` (6 attacks `FAILED` on-chain with #5, #6, #5, #10, #11, #9), `demo-market-c.ts`, `benchmark.ts`, `verify-artifacts.ts`. New IDs in the README and [docs/evidence/caatinga-status.md](./docs/evidence/caatinga-status.md).
+- `ctg wire` ran four times on the new deployment: exit 0 three times, exit 1 once with a deliberately wrong expected controller for Market A (`CAATINGA_POST_DEPLOY_VERIFY_FAILED`).
+- The two stuck 3,000 ZUSD loans (#18, #19) stay on the retired Market A and no longer appear on the site. The new markets end the demo runs with zero outstanding principal and zero locked collateral.
+- Results: Rust 28/28 (2 new: `init_domains_binds_the_network_and_its_own_address`, `rewiring_does_not_enable_a_disabled_market`; the second fails against the old `register_market`), vitest 50/50, web typecheck, lint, build, smoke-web 13 routes, newcomer E2E on desktop and at 375 px.
+- `ACCEPTANCE_CRITERIA.md`: the wiring rule is now Met. Friction log FL-010 and FL-011.

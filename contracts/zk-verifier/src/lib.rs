@@ -2,9 +2,8 @@
 pub mod vk;
 
 #[cfg(feature = "contract")]
-use soroban_sdk::{contract, contractimpl, Address};
+use soroban_sdk::{contract, contractimpl};
 use soroban_sdk::{
-    contracttype,
     crypto::bn254::{Bn254Fr, Bn254G1Affine, Bn254G2Affine},
     vec, BytesN, Env, Vec,
 };
@@ -14,12 +13,6 @@ use zekcap_protocol_types::{is_canonical_bn254_fr, Groth16Proof, ZekCapError};
 const INSTANCE_TTL_THRESHOLD: u32 = 120_960; // ~7 days at 5s/ledger
 #[cfg(feature = "contract")]
 const INSTANCE_TTL_EXTEND_TO: u32 = 518_400; // ~30 days at 5s/ledger
-
-#[derive(Clone)]
-#[contracttype]
-enum DataKey {
-    Admin,
-}
 
 /// Pure reusable Groth16/BN254 verification against the pinned embedded verification key.
 /// Rejects wrong signal counts with `Err(ZekCapError::InvalidSignalCount)` and rejects
@@ -73,6 +66,8 @@ pub fn verify_embedded_proof(
     Ok(bn.pairing_check(vp1, vp2))
 }
 
+/// Immutable: there is no admin and no upgrade entry point. A new verification key needs a new
+/// deployment, and `CreditController` only trusts the verifier address it was constructed with.
 #[cfg(feature = "contract")]
 #[contract]
 pub struct ZkVerifier;
@@ -80,31 +75,6 @@ pub struct ZkVerifier;
 #[cfg(feature = "contract")]
 #[contractimpl]
 impl ZkVerifier {
-    pub fn __constructor(env: Env, admin: Address) {
-        env.storage().instance().set(&DataKey::Admin, &admin);
-        env.storage()
-            .instance()
-            .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_EXTEND_TO);
-    }
-
-    pub fn admin(env: Env) -> Result<Address, ZekCapError> {
-        env.storage()
-            .instance()
-            .get(&DataKey::Admin)
-            .ok_or(ZekCapError::NotInitialized)
-    }
-
-    pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) -> Result<(), ZekCapError> {
-        let admin = Self::admin(env.clone())?;
-        admin.require_auth();
-        env.deployer()
-            .update_current_contract(soroban_sdk::ContractExecutable::Wasm(new_wasm_hash));
-        env.storage()
-            .instance()
-            .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_EXTEND_TO);
-        Ok(())
-    }
-
     pub fn extend_ttl(env: Env) {
         env.storage()
             .instance()

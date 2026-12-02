@@ -5,6 +5,20 @@ use soroban_sdk::{Address, BytesN, Env, String, Vec};
 use zekcap_protocol_types::{Groth16Proof, PolicyTerms, PublicSignals};
 
 pub const DEMO_PASSPHRASE: &[u8] = b"Test SDF Network ; September 2015";
+
+/// Gives the test ledger the Testnet network id, which `CreditController::init_domains` checks.
+pub fn use_testnet_network_id(env: &soroban_sdk::Env) {
+    use soroban_sdk::testutils::Ledger as _;
+    let id: [u8; 32] = env
+        .crypto()
+        .sha256(&soroban_sdk::Bytes::from_slice(env, DEMO_PASSPHRASE))
+        .to_array();
+    env.ledger().with_mut(|li| li.network_id = id);
+}
+
+pub fn demo_passphrase(env: &soroban_sdk::Env) -> soroban_sdk::String {
+    soroban_sdk::String::from_bytes(env, DEMO_PASSPHRASE)
+}
 pub const DEMO_EPOCH: u64 = 20788;
 pub const DEMO_LEDGER_TS: u64 = 1796083200;
 pub const DEMO_EXPIRY_EPOCH: u64 = 21000;

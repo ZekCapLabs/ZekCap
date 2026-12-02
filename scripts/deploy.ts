@@ -33,20 +33,6 @@ function stellar(args: string[]): string {
   }).trim();
 }
 
-function tryStellar(args: string[]): { ok: boolean; out: string } {
-  try {
-    return {
-      ok: true,
-      out: execFileSync("stellar", args, {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      }).trim(),
-    };
-  } catch (err: unknown) {
-    const e = err as { stdout?: string; stderr?: string };
-    return { ok: false, out: `${e.stdout || ""}\n${e.stderr || ""}`.trim() };
-  }
-}
 
 function sha256File(pathStr: string): string {
   return createHash("sha256").update(readFileSync(pathStr)).digest("hex");
@@ -86,12 +72,12 @@ async function main() {
   runCtg(["build"]);
   runCtg(["deploy", "--network", "testnet", "--source", "zekcap-deployer"]);
 
-  // If invoked with --upgrade on an existing deployment, upgrade changed contracts individually
+  // If invoked with --upgrade on an existing deployment, upgrade changed contracts individually.
+  // zkVerifier is immutable: a new verification key needs a clean deploy.
   if (!cleanMode && process.argv.includes("--upgrade")) {
     for (const name of [
       "credentialRegistry",
       "policyRegistry",
-      "zkVerifier",
       "creditController",
       "marketA",
       "marketB",
@@ -116,53 +102,21 @@ async function main() {
   }
   const ctrlId: string = contracts.creditController.contractId;
 
-  // Bind deterministic creditDomain + proofDomain (once, idempotently)
-  const existingProofDom = tryStellar([
-    "contract",
-    "invoke",
-    "--id",
-    ctrlId,
-    "--source-account",
-    "zekcap-deployer",
-    "--network",
-    "testnet",
-    "--",
-    "get_proof_domain",
-  ]);
+  // All wiring, including the proof domains, runs inside `ctg wire` (postDeploy + postDeployRead).
+  runCtg(["wire", "--network", "testnet", "--source", "zekcap-admin"]);
+
+  // The domains are derived on-chain; check them against the off-chain derivation used by provers.
   const creditDom = await computeCreditDomain(EXPECTED_PASSPHRASE, ctrlId);
   const proofDom = await proofDomainFromCreditDomain(creditDom, CIRCUIT_VERSION_V1_NUM);
   const creditDomHex = hex32FromScalar(creditDom);
   const proofDomHex = hex32FromScalar(proofDom);
-
-  if (!existingProofDom.ok) {
-    console.log(`[controller] Configuring canonical domains on ${ctrlId}...`);
-    stellar([
-      "contract",
-      "invoke",
-      "--id",
-      ctrlId,
-      "--source-account",
-      "zekcap-admin",
-      "--network",
-      "testnet",
-      "--send=yes",
-      "--",
-      "configure_domains",
-      "--credit_domain",
-      creditDomHex,
-      "--proof_domain",
-      proofDomHex,
-    ]);
-  } else {
-    const onChainProofDom = JSON.parse(existingProofDom.out) as string;
-    if (onChainProofDom !== proofDomHex) {
-      throw new Error(`Controller proof_domain mismatch: on-chain=${onChainProofDom}, expected=${proofDomHex}`);
-    }
-    console.log(`[controller] Domains already bound cleanly (proofDomain=${proofDomHex.slice(0, 12)}...).`);
+  const onChain = JSON.parse(
+    stellar(["contract", "invoke", "--id", ctrlId, "--source-account", "zekcap-deployer", "--network", "testnet", "--", "get_proof_domain"])
+  ) as string;
+  if (onChain !== proofDomHex) {
+    throw new Error(`Controller proof_domain mismatch: on-chain=${onChain}, expected=${proofDomHex}`);
   }
-
-  // Wire contract dependencies & roles via Caatinga
-  runCtg(["wire", "--network", "testnet", "--source", "zekcap-admin"]);
+  console.log(`[controller] proof domain on-chain matches provers (${proofDomHex.slice(0, 12)}...)`);
 
   // Generate fresh TypeScript bindings into sdk/bindings
   runCtg(["generate", "--network", "testnet"]);

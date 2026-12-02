@@ -90,7 +90,7 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
       creditDomainHex: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       borrowerAddress: "GD3UG2MEPEDGEVLA3RP55GLXCANHQE2BADZSTMH5MBSPGZGLAOQ77U7Q",
       policy: {
-        marketAddress: "CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5",
+        marketAddress: "CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE",
         version: 1,
         minIncome: 50_000_000_000n,
         maxDtiBps: 2000,

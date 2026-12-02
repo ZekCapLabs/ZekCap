@@ -1,14 +1,14 @@
 {
   "network": "testnet",
-  "executedAt": "2026-12-01T06:11:25.624Z",
-  "latestLedger": 6016367,
-  "existingControllerId": "CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG",
-  "existingPolicyRegistryId": "CA4VDAMFCOG7HDQXRB7M7ZFKZ7SGMIVFWUFWSVEPXJPVC24RDK76WW6V",
-  "marketCContractId": "CDNJHH4STHEP5CH3LJBD2TKVWKGEYWALQZQQ7NM2U5TB6FPCF3ADTTSL",
-  "marketCWasmHash": "d7377b6a4468c94fe6b6e2c4a8d3e8cb4a10bcb4ad7a90559d51e5313ee78e46",
+  "executedAt": "2026-12-02T04:54:26.075Z",
+  "latestLedger": 6032723,
+  "existingControllerId": "CAIJKSJUK3S4ZCIGJA4OLX2PA7JAZZ2FIRYHBYM2A2RSIJ7UFYKQF6HC",
+  "existingPolicyRegistryId": "CAUQAPDFOAKZTM7MOIWYAZQI7LVC6Y3LWVMEHXP4IAMDFFM5ZCY5T6JA",
+  "marketCContractId": "CAW3U53BMNKJJSFPNQTTQ37LYTV72EERXM5AK3QIME6YTYX32HDYXJ3O",
+  "marketCWasmHash": "3888a6914ac899cf14ca4c2913965e10aa0e34c10641f3893da53a943f022472",
   "policyVersion": 1,
-  "policyHash": "2e1faa05125b5e29f343c795f9163a61d03f5cb0b15d138277accd3660f44318",
-  "provingTimeMs": 1658,
+  "policyHash": "090ded932199453ee4850f17644aaf6cd2d8b3b2e816f444ec06a9d9528ebdc1",
+  "provingTimeMs": 2865,
   "loanId": "1",
   "principal": "5000000000",
   "collateral": "7000000000",
@@ -17,32 +17,36 @@
   "marketCExposureAfterRepay": "0",
   "txs": {
     "registerMarket": {
-      "status": "already_registered_prior_step"
+      "txHash": "45e7cc73da9d087966ff803d8e20ed82e301a3625e09ddd65d131548c4e863d2",
+      "ledger": 6032715
     },
     "publishPolicy": {
-      "status": "already_published_prior_step"
+      "txHash": "eb2bcc1ad38c05a86714577d93ecb6f1a56c50be4cefcfef755ecae42b747c80",
+      "ledger": 6032716
     },
     "activatePolicy": {
-      "status": "already_activated_prior_step"
+      "txHash": "46a92ac95c743616bd8b6bf475f672620f94a76f809fb810e740f13bcd6905da",
+      "ledger": 6032717
     },
     "lpDeposit": {
-      "status": "already_deposited_prior_step"
+      "txHash": "97ef98fdc3f9772f317bb4b26db6f90ad25739b73f552a10d0430ad2f3e223fb",
+      "ledger": 6032718
     },
     "borrow500MarketC": {
-      "txHash": "c65632d214e994fdafe56d4b446f9131a11db274e3a27a5fd3333c4072fc03c1",
-      "ledger": 6016364
+      "txHash": "db3b0821298feb2780194ae7c3e0d7967ba25724191ee15eb8c28eb10f3d2a22",
+      "ledger": 6032720
     },
     "repay500MarketC": {
-      "txHash": "be4d5e830813580cb48373a23c70db7c32709d5277c3d4395d2f47b7d31754ec",
-      "ledger": 6016365
+      "txHash": "ec8dbe16148209ccdd0bc6215079e723fd150d6766fb788f09cd95806ccd25c5",
+      "ledger": 6032721
     },
     "lpWithdraw": {
-      "txHash": "71282bd5a8d3eb83b7b1b0aea98b8aad21d205764ac3abb3001ba40024c306f0",
-      "ledger": 6016366
+      "txHash": "36d45d0e57cb9ac6487845dfb775c000d2d08bd002c21e186eec9a16bbcc2f5c",
+      "ledger": 6032722
     },
     "disableMarketAfterDemo": {
-      "txHash": "b1bc1240c06f94a4027a8f4d0da39ba63946a7b91970492fddddb4eb55e83d4b",
-      "ledger": 6016367
+      "txHash": "6110828c94919b00a7853c6b6ddd117f3f3ee71e85e9b7c62c93b02e297da2c7",
+      "ledger": 6032723
     }
   }
 }

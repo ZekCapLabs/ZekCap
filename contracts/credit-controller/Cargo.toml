@@ -16,7 +16,7 @@ soroban-sdk = { workspace = true }
 zekcap-protocol-types = { workspace = true }
 zekcap-interfaces = { workspace = true }
 zekcap-fixed-point = { workspace = true }
-zekcap-sdk = { path = "../../crates/zekcap-sdk", default-features = false }
+zekcap-sdk = { path = "../../crates/zekcap-sdk" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }

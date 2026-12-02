@@ -359,13 +359,10 @@
           "function": {
             "contract_fn": {
               "contract_address": "CC5ZQIATRNUWXGTBOE64IMQRJYO5HENFKCSVADAVDUBVXISN2HWWH5ZJ",
-              "function_name": "configure_domains",
+              "function_name": "init_domains",
               "args": [
                 {
-                  "bytes": "2181b4be0bd66b273ce5a8b9327aa9a0b87ed479d5d5af6ed554175169791edd"
-                },
-                {
-                  "bytes": "25180df6caec559ebfd6aa0a4a3f0b405cde867db99ea849393817501e9e093d"
+                  "string": "Test SDF Network ; September 2015"
                 }
               ]
             }
@@ -2677,7 +2674,7 @@
     "protocol_version": 28,
     "sequence_number": 0,
     "timestamp": 1796083200,
-    "network_id": "0000000000000000000000000000000000000000000000000000000000000000",
+    "network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
     "base_reserve": 0,
     "min_persistent_entry_ttl": 4096,
     "min_temp_entry_ttl": 16,
@@ -3803,27 +3800,14 @@
                   "executable": {
                     "wasm": "fd6c588c7f264c1900d67e02e7dbd87128703163e6287de876a613c87226fd6c"
                   },
-                  "storage": [
-                    {
-                      "key": {
-                        "vec": [
-                          {
-                            "symbol": "Admin"
-                          }
-                        ]
-                      },
-                      "val": {
-                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                      }
-                    }
-                  ]
+                  "storage": null
                 }
               }
             }
           },
           "ext": "v0"
         },
-        "live_until": 518400
+        "live_until": 4095
       },
       {
         "entry": {
@@ -5656,7 +5640,7 @@
           },
           "ext": "v0"
         },
-        "live_until": 518400
+        "live_until": 4095
       }
     ]
   },

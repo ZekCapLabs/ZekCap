@@ -69,7 +69,7 @@ fn setup_stack() -> StackFixture {
     env.register_at(&market_b, TestMarketCaller, ());
     let cred_id = env.register(CredentialRegistry, (admin.clone(),));
     let pol_id = env.register(PolicyRegistry, (admin.clone(),));
-    let ver_id = env.register(ZkVerifier, (admin.clone(),));
+    let ver_id = env.register(ZkVerifier, ());
 
     let c_dom = credit_domain(&env, DEMO_PASSPHRASE, &controller_id);
     let p_dom = proof_domain(
@@ -89,11 +89,16 @@ fn setup_stack() -> StackFixture {
     let ctrl_client = CreditControllerClient::new(&env, &controller_id);
 
     env.mock_all_auths();
-    ctrl_client.configure_domains(&c_dom, &p_dom);
-    // Reject second domain reconfiguration (immutable once bound)
+    zekcap_test_utils::use_testnet_network_id(&env);
     assert_eq!(
-        ctrl_client.try_configure_domains(&c_dom, &p_dom),
-        Err(Ok(ZekCapError::AlreadyInitialized))
+        ctrl_client.init_domains(&zekcap_test_utils::demo_passphrase(&env)),
+        p_dom
+    );
+    assert_eq!(ctrl_client.get_credit_domain(), c_dom);
+    // `ctg wire` runs it on every deploy: a repeat is a no-op and returns the same domain
+    assert_eq!(
+        ctrl_client.init_domains(&zekcap_test_utils::demo_passphrase(&env)),
+        p_dom
     );
     let (_, sig_a, _) = vector_borrow_3000_a(&env);
     cred_client.set_issuer(&issuer, &true);
@@ -417,7 +422,7 @@ fn disabled_market_blocks_new_borrows_allows_release_and_default_freezes_credit(
     );
 
     // Re-enable Market B -> defaulted credit_id remains frozen until admin unfreezes
-    ctrl.register_market(&f.market_b);
+    ctrl.enable_market(&f.market_b);
     assert_eq!(
         ctrl.try_authorize_and_reserve(
             &f.market_b,
@@ -440,6 +445,105 @@ fn disabled_market_blocks_new_borrows_allows_release_and_default_freezes_credit(
         &sig_5k,
     );
     assert_eq!(ctrl.get_exposure(&sig_a.credit_id), 50_000_000_000);
+}
+
+#[test]
+fn init_domains_binds_the_network_and_its_own_address() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let attacker = Address::generate(&env);
+    let (_, _, controller_id, _, _) = canonical_addresses(&env);
+    let cred_id = env.register(CredentialRegistry, (admin.clone(),));
+    let pol_id = env.register(PolicyRegistry, (admin.clone(),));
+    let ver_id = env.register(ZkVerifier, ());
+    env.register_at(
+        &controller_id,
+        CreditController,
+        (
+            admin.clone(),
+            cred_id.clone(),
+            pol_id.clone(),
+            ver_id.clone(),
+        ),
+    );
+    let ctrl = CreditControllerClient::new(&env, &controller_id);
+    let testnet = zekcap_test_utils::demo_passphrase(&env);
+
+    // The ledger is not Testnet yet: the passphrase does not hash to its network id
+    env.mock_all_auths();
+    assert_eq!(
+        ctrl.try_init_domains(&testnet),
+        Err(Ok(ZekCapError::InvalidEncoding))
+    );
+    zekcap_test_utils::use_testnet_network_id(&env);
+    let other =
+        soroban_sdk::String::from_str(&env, "Public Global Stellar Network ; September 2015");
+    assert_eq!(
+        ctrl.try_init_domains(&other),
+        Err(Ok(ZekCapError::InvalidEncoding))
+    );
+
+    // Only the admin may bind the domains
+    assert!(ctrl
+        .mock_auths(&[MockAuth {
+            address: &attacker,
+            invoke: &MockAuthInvoke {
+                contract: &controller_id,
+                fn_name: "init_domains",
+                args: (testnet.clone(),).into_val(&env),
+                sub_invokes: &[],
+            },
+        }])
+        .try_init_domains(&testnet)
+        .is_err());
+    assert_eq!(
+        ctrl.try_get_proof_domain(),
+        Err(Ok(ZekCapError::NotInitialized))
+    );
+
+    env.mock_all_auths();
+    let expected = proof_domain(
+        &env,
+        CIRCUIT_VERSION_V1_NUM,
+        DEMO_PASSPHRASE,
+        &controller_id,
+    );
+    assert_eq!(ctrl.init_domains(&testnet), expected);
+    assert_eq!(ctrl.get_proof_domain(), expected);
+    assert_eq!(
+        ctrl.get_credit_domain(),
+        credit_domain(&env, DEMO_PASSPHRASE, &controller_id)
+    );
+
+    // Wiring read-back getters
+    assert_eq!(ctrl.credential_registry(), cred_id);
+    assert_eq!(ctrl.policy_registry(), pol_id);
+    assert_eq!(ctrl.verifier(), ver_id);
+}
+
+#[test]
+fn rewiring_does_not_enable_a_disabled_market() {
+    let f = setup_stack();
+    let ctrl = CreditControllerClient::new(&f.env, &f.controller_id);
+    f.env.mock_all_auths();
+
+    ctrl.disable_market(&f.market_a);
+    assert!(!ctrl.is_market_enabled(&f.market_a));
+    // `ctg wire` repeats register_market on every deploy
+    ctrl.register_market(&f.market_a);
+    assert!(!ctrl.is_market_enabled(&f.market_a));
+
+    let unknown = Address::generate(&f.env);
+    assert_eq!(
+        ctrl.try_enable_market(&unknown),
+        Err(Ok(ZekCapError::UnknownMarket))
+    );
+    ctrl.enable_market(&f.market_a);
+    assert!(ctrl.is_market_enabled(&f.market_a));
+
+    // A new market still registers as enabled
+    ctrl.register_market(&unknown);
+    assert!(ctrl.is_market_enabled(&unknown));
 }
 
 #[test]

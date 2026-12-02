@@ -1,13 +1,13 @@
 {
   "network": "testnet",
-  "executedAt": "2026-12-01T15:40:21.651Z",
-  "epoch": "20788",
+  "executedAt": "2026-12-02T04:51:29.011Z",
+  "epoch": "20789",
   "method": "Each case first simulates a legitimate borrow (control), then submits the same call with attack arguments, reusing the control footprint and auth tree. Every transaction below was executed by validators and has status FAILED.",
   "cases": {
     "corruptedProof": {
       "description": "Valid public signals with Groth16 points A and C swapped.",
       "market": "A",
-      "contractId": "CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5",
+      "contractId": "CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "InvalidProof",
       "controlSimulationAccepted": true,
@@ -17,10 +17,10 @@
         "raw": "HostError: Error(Contract, #5)"
       },
       "onChain": {
-        "txHash": "3e9bf364ca463e9309a15d4af0ce780552a780c8a1511dc463e28affed7abfe3",
-        "ledger": 6023198,
+        "txHash": "fe495db85cb461ee216fb05941321bb0c8352d0a72d8b6cd7ccc328610174ac5",
+        "ledger": 6032691,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnDb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnFP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 5,
           "name": "InvalidProof"
@@ -31,8 +31,8 @@
         "globalExposure": "0",
         "marketExposure": "0",
         "nullifierUsed": false,
-        "nextLoanId": "7",
-        "availableLiquidity": "501504109592",
+        "nextLoanId": "2",
+        "availableLiquidity": "500369863014",
         "outstandingPrincipal": "0",
         "lockedCollateral": "0"
       }
@@ -40,7 +40,7 @@
     "nonCanonicalNullifier": {
       "description": "Nullifier replaced with nullifier + r, the same BN254 field element in different bytes.",
       "market": "A",
-      "contractId": "CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5",
+      "contractId": "CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "InvalidEncoding",
       "controlSimulationAccepted": true,
@@ -50,10 +50,10 @@
         "raw": "HostError: Error(Contract, #6)"
       },
       "onChain": {
-        "txHash": "79a566000b3b0a1be191e9224fd589b24a992cf6d869a05a82151bdf083dca24",
-        "ledger": 6023200,
+        "txHash": "a22159f8dac3e190cc9948ce34048a0fb63a01b2902f6bd62747d87127b2dbb6",
+        "ledger": 6032693,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnDb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnFP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 6,
           "name": "InvalidEncoding"
@@ -64,8 +64,8 @@
         "globalExposure": "0",
         "marketExposure": "0",
         "nullifierUsed": false,
-        "nextLoanId": "7",
-        "availableLiquidity": "501504109592",
+        "nextLoanId": "2",
+        "availableLiquidity": "500369863014",
         "outstandingPrincipal": "0",
         "lockedCollateral": "0"
       }
@@ -73,7 +73,7 @@
     "stolenProof": {
       "description": "Another account submits the borrower's valid, unused proof as its own.",
       "market": "A",
-      "contractId": "CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5",
+      "contractId": "CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE",
       "submitter": "GDGMJXUPJJYNU6PS6NLHRTT3VKEZSPWBNKA7R7CPU247CXTP2WWGSRKW",
       "expectedError": "InvalidProof",
       "controlSimulationAccepted": true,
@@ -83,10 +83,10 @@
         "raw": "HostError: Error(Contract, #5)"
       },
       "onChain": {
-        "txHash": "f8751361ff587e5f3a304a641b93fff69851ba1f691c0a2a6b87c526b7feef5e",
-        "ledger": 6023202,
+        "txHash": "2968bfdd48f4af4a45c5a0020433a9e80eac10a772a4f69a27b61a8bd6456be9",
+        "ledger": 6032695,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnDb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnFP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 5,
           "name": "InvalidProof"
@@ -97,8 +97,8 @@
         "globalExposure": "0",
         "marketExposure": "0",
         "nullifierUsed": false,
-        "nextLoanId": "7",
-        "availableLiquidity": "501504109592",
+        "nextLoanId": "2",
+        "availableLiquidity": "500369863014",
         "outstandingPrincipal": "0",
         "lockedCollateral": "0"
       }
@@ -106,7 +106,7 @@
     "replayedProof": {
       "description": "The proof that opened the 3,000 ZUSD loan on Market A is submitted again.",
       "market": "A",
-      "contractId": "CAFLK3PXFNNC6ZWPBRPZCTXE4GFYLWB7GTSCGOMQCA5BNRWUJBC7YUK5",
+      "contractId": "CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "Replay",
       "controlSimulationAccepted": true,
@@ -116,10 +116,10 @@
         "raw": "HostError: Error(Contract, #10)"
       },
       "onChain": {
-        "txHash": "2e0674b071ffb294ed1913b072091dc381d51d9c715e277a556adb8fc178467a",
-        "ledger": 6023206,
+        "txHash": "ea6c0e3e438989368c634f3838388c3461ea92c3b6009d6a93fb108a72fa6cfc",
+        "ledger": 6032699,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnDb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnFP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 10,
           "name": "Replay"
@@ -130,8 +130,8 @@
         "globalExposure": "30000000000",
         "marketExposure": "30000000000",
         "nullifierUsed": true,
-        "nextLoanId": "8",
-        "availableLiquidity": "471504109592",
+        "nextLoanId": "3",
+        "availableLiquidity": "470369863014",
         "outstandingPrincipal": "30000000000",
         "lockedCollateral": "39000000000"
       }
@@ -139,7 +139,7 @@
     "sharedAllowanceExceeded": {
       "description": "Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use. The verifier accepts the proof, the controller rejects the loan.",
       "market": "B",
-      "contractId": "CCF2ZFWFFVSQEIAS2KXERUPGD2GK5V6IYCEX22US4X2B3ZCBUZAQ36DD",
+      "contractId": "CD7IB2DQN5BT2U4OWMI4TYAKPKILRIFBATICE7TIMNLA3LMLVFA4LAQT",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "AllowanceExceeded",
       "controlSimulationAccepted": true,
@@ -149,10 +149,10 @@
         "raw": "HostError: Error(Contract, #11)"
       },
       "onChain": {
-        "txHash": "485bccdd6e0744395feac6bc3eb6c72a16499b3de7aeb671d8affaf0abaf85e1",
-        "ledger": 6023210,
+        "txHash": "09252c8d738d6675625623c44b7aae7dc9668af218f711e22e98d98ade4b4e10",
+        "ledger": 6032703,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnD3/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnFL/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 11,
           "name": "AllowanceExceeded"
@@ -163,8 +163,8 @@
         "globalExposure": "55000000000",
         "marketExposure": "25000000000",
         "nullifierUsed": false,
-        "nextLoanId": "6",
-        "availableLiquidity": "479931506850",
+        "nextLoanId": "4",
+        "availableLiquidity": "477958904110",
         "outstandingPrincipal": "25000000000",
         "lockedCollateral": "37500000000"
       }
@@ -172,7 +172,7 @@
     "staleProofAfterPolicyUpgrade": {
       "description": "Valid, unused proof for policy version 3 submitted after version 4 became active.",
       "market": "B",
-      "contractId": "CCF2ZFWFFVSQEIAS2KXERUPGD2GK5V6IYCEX22US4X2B3ZCBUZAQ36DD",
+      "contractId": "CD7IB2DQN5BT2U4OWMI4TYAKPKILRIFBATICE7TIMNLA3LMLVFA4LAQT",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "InactivePolicy",
       "controlSimulationAccepted": true,
@@ -182,10 +182,10 @@
         "raw": "HostError: Error(Contract, #9)"
       },
       "onChain": {
-        "txHash": "a8eec38937b8ca46ad1b9a1e6268e168552cd77132259c772d2794bb4be8a090",
-        "ledger": 6023215,
+        "txHash": "99ffb5df6e1b28b7d0ad1756d1860978fcf01630055a826d1546540c5e02dbfd",
+        "ledger": 6032708,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnD3/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnFL/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 9,
           "name": "InactivePolicy"
@@ -196,8 +196,8 @@
         "globalExposure": "55000000000",
         "marketExposure": "25000000000",
         "nullifierUsed": false,
-        "nextLoanId": "6",
-        "availableLiquidity": "479931506850",
+        "nextLoanId": "4",
+        "availableLiquidity": "477958904110",
         "outstandingPrincipal": "25000000000",
         "lockedCollateral": "37500000000"
       }
@@ -205,24 +205,24 @@
   },
   "supporting": {
     "borrow3000A": {
-      "txHash": "a82ff8b1b59509b8ad0d0939c8cb64c754643a72b02629b805867acff54d7474",
-      "ledger": 6023204
+      "txHash": "81585307d612cb588bb5240122c8a9a6dbbfc6be42778837aad6c95a242fb002",
+      "ledger": 6032697
     },
     "borrow2500B": {
-      "txHash": "eb6af9d00fcf62ceb531cfe2bbea66a4fe1e7d1fb7a816dddcb3c9ee83bbb9b9",
-      "ledger": 6023208
+      "txHash": "602ede622e77c0d2b73d573116a5906aacd98b1ba612868f09c26a1dd08dc2d0",
+      "ledger": 6032701
     },
     "stricterPolicyBPublish": {
-      "txHash": "c17150817440e3e61e6d15620211da749f821afec318e8fe8f03040a98a8982f",
-      "ledger": 6023212
+      "txHash": "4c5fb4a69e75b883bccf325f77f8cdd640e67fe54417d5f04353e5f525fa632b",
+      "ledger": 6032705
     },
     "stricterPolicyBActivate": {
-      "txHash": "7f6ac0865ee5c5f8034226fcd457d30a4669a22da7fe0632506c822bc88ac841",
-      "ledger": 6023213
+      "txHash": "4d54566af1f218cf91bfaf505e7e226ee550e687965b6f07f5101d3faf68cf62",
+      "ledger": 6032706
     },
     "repayLoanOpenedBeforePolicyUpgrade": {
-      "txHash": "f2f1d83a5b928e30c41162db47944e1631da6091773b4a29b4625b2a33841425",
-      "ledger": 6023217
+      "txHash": "76eff119c8a4889a9bae705ce6b3ed9e61c366f810c454014dbb4403ba5d8862",
+      "ledger": 6032709
     },
     "loanPolicyVersionAtRepay": {
       "loanPolicyVersion": 3,
@@ -230,16 +230,16 @@
       "interest": "986301370"
     },
     "restoredPolicyBPublish": {
-      "txHash": "45873236848680f7e77b3e4d6125f92287db4ab7206f0b4b9655218905e62621",
-      "ledger": 6023218
+      "txHash": "379a29a2d59ba429fc26728f4002656853b4622e07b4ef3c642ae8e0ed390a54",
+      "ledger": 6032710
     },
     "restoredPolicyBActivate": {
-      "txHash": "06df2a5a6edfc8340d0fc4e074389c4eae74fdd089b5440757ec8d10f319e615",
-      "ledger": 6023219
+      "txHash": "e5758fda4942f4401efcc1a6dafdcfbf5191ab80786ecb0d7d11d3c2c501efe8",
+      "ledger": 6032711
     },
     "repay3000A": {
-      "txHash": "697b2874d4e390e17592e33ed5dfaa9f2914fb4b1fbf8a90f3a9d6e07b0d9e3a",
-      "ledger": 6023220
+      "txHash": "ed808be7c8b273199e12a0b584ad6613226b36e00eeacf4bf69b0b1462b01d21",
+      "ledger": 6032712
     },
     "finalExposure": "0"
   }

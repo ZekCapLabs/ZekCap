@@ -208,6 +208,14 @@ impl LendingMarket {
         })
     }
 
+    pub fn controller(env: Env) -> Result<Address, ZekCapError> {
+        storage::get_controller(&env)
+    }
+
+    pub fn policy_registry(env: Env) -> Result<Address, ZekCapError> {
+        storage::get_policy_registry(&env)
+    }
+
     pub fn get_shares(env: Env, lp: Address) -> i128 {
         storage::get_lp_shares(&env, &lp)
     }
