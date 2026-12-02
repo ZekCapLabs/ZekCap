@@ -6,16 +6,17 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { ArrowDown, ArrowRight, ShieldAlert } from "lucide-react";
+import { ArrowDown, ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
 import { sha256HexSafe } from "../lib/crypto-safe";
+import { useAppContext } from "./WalletContext";
 
 const TOTAL_DOTS = 66_000;
 const DUST_COUNT = 900;
 const RING_COUNT = 96;
 const RING_RADIUS_PX = 92;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS_PX;
 const MODEL_URL = "/models/m1_pure_crystal.glb";
 const MODEL_MANIFEST_URL = "/models/manifest.json";
-const ARTIFACTS_MANIFEST_URL = "/artifacts/manifest.json";
 const PIVOT_Y = -0.10;
 
 const SCULPT_VERTEX_SHADER = `
@@ -51,12 +52,12 @@ void main() {
   vec3 homePos = uRotMat * (localBreathed - pivot) + pivot;
   vec3 homeNorm = normalize(uRotMat * aNormal + vec3(0.0, 0.0, 1e-5));
 
-  // Ring-to-monolith assembly entrance
-  float t = clamp((uAssemble - aRand * 0.45) / 0.55, 0.0, 1.0);
+  // Smooth ring-to-monolith assembly entrance without chaotic scatter
+  float t = clamp((uAssemble - aRand * 0.30) / 0.70, 0.0, 1.0);
   float e = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
 
   float angle = aRand * 6.2831853 - 1.5707963;
-  float ringR = uRingRadius * (1.0 + (r2 - 0.5) * 0.05);
+  float ringR = uRingRadius * (1.0 + (r2 - 0.5) * 0.03);
   vec3 ringStart = vec3(
     uRingCenter.x + cos(angle) * ringR,
     uRingCenter.y - sin(angle) * ringR,
@@ -66,8 +67,8 @@ void main() {
   vec3 arcOffset = vec3(
     sin(aRand * 40.0 + uTime * 0.3),
     cos(aRand * 31.0),
-    0.85 + r2 * 1.25
-  ) * sin(e * 3.14159265) * 0.40;
+    0.25 + r2 * 0.35
+  ) * sin(e * 3.14159265) * 0.16;
 
   vec3 worldPos = mix(ringStart, homePos, e) + arcOffset;
 
@@ -117,8 +118,9 @@ void main() {
 
   gl_PointSize = max(1.0, uSize * (0.45 + r2 * r2 * 1.15) * (1.0 + shine * 0.45) / depth);
 
-  vBright = b;
-  vAlpha = mix(0.75, 1.0, e);
+  float introAlpha = smoothstep(0.0, 0.18, uAssemble);
+  vBright = b * introAlpha;
+  vAlpha = mix(0.65, 1.0, e) * introAlpha;
   vPart = aPart;
   vGlint = glint;
   vShine = shine;
@@ -231,15 +233,35 @@ function hashCell(ix: number, iy: number, iz: number) {
   return `${ix}|${iy}|${iz}`;
 }
 
-function computeHashGridShading(
+function nextAnimationFrame(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+  return new Promise((resolve, reject) => {
+    const id = requestAnimationFrame(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    });
+    const onAbort = () => {
+      cancelAnimationFrame(id);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function computeHashGridShadingAsync(
   candPos: Float32Array,
   pts: Float32Array,
   norms: Float32Array,
+  signal: AbortSignal,
+  onProgress: (fraction: number) => void,
   radius = 0.048
 ) {
   const halfCand = Math.floor(candPos.length / 6);
   const grid = new Map<string, number[]>();
   const invR = 1 / radius;
+  let sliceStart = performance.now();
 
   for (let i = 0; i < halfCand; i++) {
     const key = hashCell(
@@ -253,12 +275,18 @@ function computeHashGridShading(
       grid.set(key, bucket);
     }
     bucket.push(i);
+    if ((i & 4095) === 4095 && performance.now() - sliceStart >= 10) {
+      onProgress((i / halfCand) * 0.2);
+      await nextAnimationFrame(signal);
+      sliceStart = performance.now();
+    }
   }
 
   const nDots = pts.length / 3;
   const rawRidge = new Float32Array(nDots);
   const counts = new Float32Array(nDots);
   const r2Max = radius * radius;
+  sliceStart = performance.now();
 
   for (let i = 0; i < nDots; i++) {
     const px = pts[i * 3];
@@ -303,6 +331,12 @@ function computeHashGridShading(
     if (cnt > 2) {
       rawRidge[i] = -((sumDx * nx + sumDy * ny + sumDz * nz) / cnt) / radius;
     }
+
+    if ((i & 2047) === 2047 && performance.now() - sliceStart >= 10) {
+      onProgress(0.2 + (i / nDots) * 0.78);
+      await nextAnimationFrame(signal);
+      sliceStart = performance.now();
+    }
   }
 
   const absSorted = Float32Array.from(rawRidge, (v) => Math.abs(v)).sort();
@@ -315,10 +349,15 @@ function computeHashGridShading(
     shade[i * 2] = Math.max(-1, Math.min(1, rawRidge[i] / p90));
     shade[i * 2 + 1] = Math.max(0, Math.min(1, 1 - counts[i] / (0.55 * medCnt)));
   }
+  onProgress(1);
   return shade;
 }
 
-function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
+async function buildMonolithBuffersFromGLTFAsync(
+  gltfScene: THREE.Group,
+  signal: AbortSignal,
+  onStageProgress: (pct: number) => void
+) {
   gltfScene.updateMatrixWorld(true);
   const entries: { geom: THREE.BufferGeometry; part: number }[] = [];
 
@@ -400,6 +439,7 @@ function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
   const nTmp = new THREE.Vector3();
   let writeIdx = 0;
 
+  let sliceStart = performance.now();
   for (let mIdx = 0; mIdx < entries.length; mIdx++) {
     const quota =
       mIdx === entries.length - 1
@@ -418,6 +458,17 @@ function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
       candNorm[writeIdx * 3 + 2] = nTmp.z;
       candPart[writeIdx] = entries[mIdx].part;
       writeIdx++;
+      if ((writeIdx & 4095) === 4095 && performance.now() - sliceStart >= 10) {
+        onStageProgress(0.22 + (writeIdx / nCand) * 0.25);
+        try {
+          await nextAnimationFrame(signal);
+        } catch (err) {
+          for (let k = mIdx; k < entries.length; k++) entries[k].geom.dispose();
+          occMerged.dispose();
+          throw err;
+        }
+        sliceStart = performance.now();
+      }
     }
     entries[mIdx].geom.dispose();
   }
@@ -426,6 +477,7 @@ function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
   const cell = 0.028;
   const invCell = 1 / cell;
   const voxels = new Map<string, number[]>();
+  sliceStart = performance.now();
   for (let i = 0; i < nCand; i++) {
     const key = hashCell(
       Math.floor(candPos[i * 3] * invCell),
@@ -438,6 +490,16 @@ function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
       voxels.set(key, bucket);
     }
     bucket.push(i);
+    if ((i & 4095) === 4095 && performance.now() - sliceStart >= 10) {
+      onStageProgress(0.47 + (i / nCand) * 0.16);
+      try {
+        await nextAnimationFrame(signal);
+      } catch (err) {
+        occMerged.dispose();
+        throw err;
+      }
+      sliceStart = performance.now();
+    }
   }
 
   const bucketCounts = Array.from(voxels.values(), (b) => b.length);
@@ -484,7 +546,15 @@ function buildMonolithBuffersFromGLTF(gltfScene: THREE.Group) {
     rands[i] = i / finalCount;
   }
 
-  const shades = computeHashGridShading(candPos, positions, normals, 0.048);
+  onStageProgress(0.66);
+  const shades = await computeHashGridShadingAsync(
+    candPos,
+    positions,
+    normals,
+    signal,
+    (f) => onStageProgress(0.66 + f * 0.30),
+    0.048
+  );
 
   return { positions, normals, parts, rands, shades, occGeometry: occMerged };
 }
@@ -499,12 +569,13 @@ export interface HeroMetricsProps {
 }
 
 export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps }) {
+  const { appMode } = useAppContext();
+  const isProd = appMode === "production";
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready">("loading");
   const [progress, setProgress] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
-  const [r1csCount, setR1csCount] = useState<number | null>(null);
 
   useEffect(() => {
     const container = stageRef.current;
@@ -512,15 +583,6 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
 
     let disposed = false;
     const abortCtrl = new AbortController();
-
-    fetch(ARTIFACTS_MANIFEST_URL, { signal: abortCtrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((artJson: { nonLinearConstraints?: number } | null) => {
-        if (!disposed && artJson && typeof artJson.nonLinearConstraints === "number") {
-          setR1csCount(artJson.nonLinearConstraints);
-        }
-      })
-      .catch(() => {});
 
     const reducedMotion =
       typeof window !== "undefined" &&
@@ -545,7 +607,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
-    renderer.setClearColor(0x090a0c, 1);
+    renderer.setClearColor(0x0b0809, 1);
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -566,10 +628,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       uLight: { value: new THREE.Vector3(-1.1, 1.35, 2.5) },
       uRingCenter: { value: new THREE.Vector2(0, PIVOT_Y) },
       uRingRadius: { value: 0.4 },
-      uInk: { value: new THREE.Color("#c9d4b8") },
-      uBlue: { value: new THREE.Color("#7fa8a3") },
-      uCream: { value: new THREE.Color("#f0e5c8") },
-      uViolet: { value: new THREE.Color("#9c64ff") },
+      uInk: { value: new THREE.Color("#dcd8b1") },
+      uBlue: { value: new THREE.Color("#86e8b7") },
+      uCream: { value: new THREE.Color("#dcd8b1") },
+      uViolet: { value: new THREE.Color("#4d1212") },
     };
 
     const lightGeo = new THREE.BufferGeometry();
@@ -578,7 +640,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     const lightUniforms = {
       uSize: { value: 210 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
-      uCream: { value: new THREE.Color("#f0e5c8") },
+      uCream: { value: new THREE.Color("#dcd8b1") },
     };
     const lightMat = new THREE.ShaderMaterial({
       vertexShader: LIGHT_VERTEX_SHADER,
@@ -610,7 +672,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       uTime: { value: 0 },
       uSize: { value: 19 * dpr },
       uOn: { value: reducedMotion ? 1 : 0 },
-      uInk: { value: new THREE.Color("#c9d4b8") },
+      uInk: { value: new THREE.Color("#86e8b7") },
     };
     const dustMat = new THREE.ShaderMaterial({
       vertexShader: DUST_VERTEX_SHADER,
@@ -630,10 +692,16 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       const h = Math.max(container.clientHeight, 1);
       const aspect = w / h;
       const tanHalf = Math.tan((15 * Math.PI) / 180);
-      const dist = Math.max(2.35 / tanHalf, 1.9 / (tanHalf * aspect));
+      const dist = Math.max(2.25 / tanHalf, 1.85 / (tanHalf * aspect));
       camera.aspect = aspect;
       camera.position.set(0, PIVOT_Y, dist);
       camera.lookAt(target);
+      if (w >= 1024) {
+        // Shift 3D monolith cleanly into the right focal third so left 62px-68px display copy breathes freely
+        camera.setViewOffset(w, h, -Math.round(w * 0.19), 0, w, h);
+      } else {
+        camera.clearViewOffset();
+      }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
 
@@ -685,10 +753,17 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     let occMesh: THREE.Mesh | null = null;
 
     let rafId = 0;
+    let loaderRafId = 0;
     let simStartMs = 0;
     let prevMs = 0;
     let glintCycleStart = 4.2;
-    let phaseFlipped = reducedMotion;
+    let phaseFlipped = false;
+    let assetsReady = false;
+    let targetProgress = 0;
+    let visualProgress = 0;
+    let lastShownTick = -1;
+    let loaderHoldUntilMs = 0;
+    let loaderPrevMs = performance.now();
 
     const renderLoop = (nowMs: number) => {
       if (disposed) return;
@@ -717,10 +792,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       sculptUniforms.uTime.value = t;
       dustUniforms.uTime.value = t;
 
-      const assemble = Math.min(1, t / 2.4);
+      const assemble = Math.min(1, t / 1.85);
       sculptUniforms.uAssemble.value = assemble;
 
-      if (!phaseFlipped && assemble > 0.55) {
+      if (!phaseFlipped && assemble > 0.02) {
         phaseFlipped = true;
         setPhase("ready");
       }
@@ -785,10 +860,56 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
       rafId = requestAnimationFrame(renderLoop);
     };
 
-    // Stream M1 GLB with true byte download progress driving the 96-circle loader ring
+    const loaderLoop = (nowMs: number) => {
+      if (disposed) return;
+      const dt = Math.min(0.033, Math.max(0.001, (nowMs - loaderPrevMs) / 1000));
+      loaderPrevMs = nowMs;
+
+      if (loaderHoldUntilMs > 0) {
+        if (nowMs >= loaderHoldUntilMs) {
+          if (sculptPoints) sculptPoints.visible = true;
+          if (occMesh && reducedMotion) occMesh.visible = true;
+          if (!phaseFlipped) {
+            phaseFlipped = true;
+            setPhase("ready");
+          }
+          rafId = requestAnimationFrame(renderLoop);
+          return;
+        }
+        loaderRafId = requestAnimationFrame(loaderLoop);
+        return;
+      }
+
+      // Advance smoothly per frame (dt-clamped) around the full 360° ring without jumping over intermediate counts,
+      // including when prefers-reduced-motion is set so the determinate 000->100 status indicator never snaps.
+      const maxStep = dt * 0.78;
+      const ceiling = assetsReady ? 1 : Math.min(0.96, Math.max(targetProgress, 0.08));
+      visualProgress = Math.min(ceiling, visualProgress + maxStep);
+
+      if (assetsReady && visualProgress >= 0.995) {
+        visualProgress = 1;
+        setProgress(1);
+        loaderHoldUntilMs = nowMs + 280;
+        loaderRafId = requestAnimationFrame(loaderLoop);
+        return;
+      }
+
+      const nextTick = Math.min(99, Math.round(visualProgress * 100));
+      const nextRingTick = Math.floor(visualProgress * RING_COUNT);
+      const packedTick = nextTick * 100 + nextRingTick;
+      if (packedTick !== lastShownTick) {
+        lastShownTick = packedTick;
+        setProgress(visualProgress);
+      }
+      loaderRafId = requestAnimationFrame(loaderLoop);
+    };
+    loaderRafId = requestAnimationFrame(loaderLoop);
+
+    // Stream M1 GLB with byte download progress feeding the smooth 96-dot + arc clockwise loader ring
     // and verify its SHA-256 checksum against public model manifest.
     (async () => {
       try {
+        await nextAnimationFrame(abortCtrl.signal);
         renderer.render(scene, camera);
         const [modelManifestRes, res] = await Promise.all([
           fetch(MODEL_MANIFEST_URL, { signal: abortCtrl.signal }),
@@ -812,8 +933,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
             if (disposed) return;
             chunks.push(value);
             received += value.byteLength;
-            const pct = contentLen > 0 ? Math.min(0.95, received / contentLen) : Math.min(0.95, received / 10_000);
-            setProgress(pct);
+            targetProgress = contentLen > 0 ? Math.min(0.16, (received / contentLen) * 0.16) : Math.min(0.16, received / 60_000);
           }
           combined = new Uint8Array(received);
           let off = 0;
@@ -825,6 +945,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           combined = new Uint8Array(await res.arrayBuffer());
         }
         if (disposed) return;
+        targetProgress = Math.max(targetProgress, 0.18);
 
         if (modelManifest.sha256) {
           const digest = await sha256HexSafe(combined);
@@ -833,6 +954,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           }
         }
         if (disposed) return;
+        targetProgress = Math.max(targetProgress, 0.21);
 
         const arrayBuf = combined.buffer.slice(
           combined.byteOffset,
@@ -843,8 +965,15 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           new GLTFLoader().parse(arrayBuf, "", resolve, reject);
         });
         if (disposed) return;
+        targetProgress = Math.max(targetProgress, 0.22);
 
-        const built = buildMonolithBuffersFromGLTF(gltf.scene);
+        const built = await buildMonolithBuffersFromGLTFAsync(
+          gltf.scene,
+          abortCtrl.signal,
+          (p) => {
+            targetProgress = Math.max(targetProgress, p);
+          }
+        );
         if (disposed) {
           built.occGeometry.dispose();
           return;
@@ -863,7 +992,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         occMesh = new THREE.Mesh(occGeo, occMat);
         occMesh.position.set(0, PIVOT_Y, 0);
         occMesh.rotation.order = "YXZ";
-        occMesh.visible = reducedMotion;
+        occMesh.visible = false;
         occMesh.renderOrder = 1;
         scene.add(occMesh);
 
@@ -886,20 +1015,15 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         });
         sculptPoints = new THREE.Points(sculptGeo, sculptMat);
         sculptPoints.frustumCulled = false;
+        sculptPoints.visible = false;
         sculptPoints.renderOrder = 2;
         scene.add(sculptPoints);
 
-        setProgress(1);
-        if (reducedMotion) {
-          setPhase("ready");
-          rafId = requestAnimationFrame(renderLoop);
-        } else {
-          window.setTimeout(() => {
-            if (!disposed) rafId = requestAnimationFrame(renderLoop);
-          }, 300);
-        }
+        targetProgress = 1;
+        assetsReady = true;
       } catch (err) {
         if (!disposed && !(err instanceof DOMException && err.name === "AbortError")) {
+          cancelAnimationFrame(loaderRafId);
           setLoadFailed(true);
         }
       }
@@ -908,6 +1032,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     return () => {
       disposed = true;
       abortCtrl.abort();
+      cancelAnimationFrame(loaderRafId);
       cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
@@ -925,39 +1050,50 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
     };
   }, []);
 
+  const clampedProgress = Math.min(1, Math.max(0, progress));
+  const litDots = Math.round(clampedProgress * RING_COUNT);
   const ringCircles = Array.from({ length: RING_COUNT }, (_, i) => {
     const angle = (i / RING_COUNT) * Math.PI * 2 - Math.PI / 2;
     const cx = (RING_RADIUS_PX * Math.cos(angle)).toFixed(2);
     const cy = (RING_RADIUS_PX * Math.sin(angle)).toFixed(2);
-    const lit = i / RING_COUNT < progress;
-    return { i, cx, cy, lit };
+    const lit = i < litDots;
+    const head = !loadFailed && clampedProgress > 0 && clampedProgress < 1 && i === litDots;
+    return { i, cx, cy, lit, head };
   });
+  const headAngle = clampedProgress * Math.PI * 2 - Math.PI / 2;
+  const headX = (RING_RADIUS_PX * Math.cos(headAngle)).toFixed(2);
+  const headY = (RING_RADIUS_PX * Math.sin(headAngle)).toFixed(2);
+  const arcOffset = RING_CIRCUMFERENCE * (1 - clampedProgress);
 
-  const roundedPct = String(Math.round(progress * 100)).padStart(3, "0");
+  const roundedPct = String(Math.min(100, Math.round(clampedProgress * 100))).padStart(3, "0");
 
   return (
     <section
       data-phase={phase}
-      className="zekcap-grain relative w-full min-h-[calc(100svh-4rem)] flex flex-col justify-between overflow-hidden bg-[#090a0c] border-b border-zinc-800/80 select-none"
+      className="zekcap-grain relative w-full min-h-[calc(100svh-4rem)] flex flex-col justify-between overflow-hidden bg-[#0b0809] border-b border-[#321a1c] select-none"
     >
       <div
         ref={stageRef}
         aria-hidden="true"
         className={`absolute inset-0 z-0 ${
           webglFailed
-            ? "bg-radial from-violet-950/35 via-[#090a0c] to-[#090a0c]"
+            ? "bg-[radial-gradient(circle_at_60%_50%,rgba(77,18,18,0.45)_0%,#0b0809_65%)]"
             : ""
         }`}
       />
 
-      {/* Perimeter contrast protection keeping center M1 proof monolith crisp */}
+      {/* Deep burgundy ambient focal halo + perimeter contrast scrim framing right-aligned M1 proof monolith */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#090a0c] via-transparent to-[#090a0c]/50"
+        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_50%_62%,rgba(77,18,18,0.34)_0%,transparent_54%)] lg:bg-[radial-gradient(circle_at_69%_48%,rgba(77,18,18,0.42)_0%,transparent_52%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#090a0c]/90 via-transparent to-[#090a0c]/86"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#0b0809] via-transparent to-[#0b0809]/55"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-[#0b0809]/95 via-[#0b0809]/25 to-[#0b0809]/85"
       />
 
       {/* 96-Dot Ring Loader */}
@@ -967,147 +1103,162 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
-        className={`pointer-events-none absolute inset-0 z-[6] grid place-items-center transition-opacity duration-500 delay-150 ${
+        className={`pointer-events-none absolute inset-0 z-[6] grid place-items-center transition-opacity duration-300 ${
           phase === "ready" ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="relative w-[220px] h-[220px]">
+        <div className="relative w-[220px] h-[220px] lg:translate-x-[19vw]">
           <svg
             viewBox="-110 -110 220 220"
             className="w-full h-full overflow-visible"
             aria-hidden="true"
           >
+            <circle
+              cx="0"
+              cy="0"
+              r={RING_RADIUS_PX}
+              fill="none"
+              stroke="rgba(220, 216, 177, 0.14)"
+              strokeWidth="1"
+            />
+            {clampedProgress > 0 && !loadFailed && (
+              <circle
+                cx="0"
+                cy="0"
+                r={RING_RADIUS_PX}
+                fill="none"
+                stroke="#dcd8b1"
+                strokeOpacity="0.78"
+                strokeWidth="2"
+                strokeLinecap="round"
+                transform="rotate(-90)"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={arcOffset}
+                style={{ filter: "drop-shadow(0 0 5px rgba(134, 232, 183, 0.35))" }}
+              />
+            )}
             {ringCircles.map((c) => (
               <circle
                 key={c.i}
                 cx={c.cx}
                 cy={c.cy}
-                r={c.lit ? 2.2 : 1.6}
-                fill={c.lit ? "#f0e5c8" : "rgba(240, 229, 200, 0.18)"}
-                style={{ transition: "fill 0.25s ease, r 0.25s ease" }}
+                r={c.head ? 3.2 : c.lit ? 2.25 : 1.4}
+                fill={c.head ? "#86e8b7" : c.lit ? "#dcd8b1" : "rgba(220, 216, 177, 0.16)"}
               />
             ))}
+            {!loadFailed && clampedProgress > 0 && clampedProgress < 1 && (
+              <circle
+                cx={headX}
+                cy={headY}
+                r={6}
+                fill="none"
+                stroke="rgba(134, 232, 183, 0.65)"
+                strokeWidth="1.25"
+              />
+            )}
           </svg>
-          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] font-mono text-[34px] tracking-[0.02em] tabular-nums text-[#f0e5c8] whitespace-nowrap">
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] font-mono text-[34px] tracking-[0.02em] tabular-nums text-[#DCD8B1] whitespace-nowrap">
             {loadFailed ? "Error" : roundedPct}
           </span>
-          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[26px] font-mono text-[11px] uppercase tracking-[0.12em] text-[#f0e5c8]/50 whitespace-nowrap">
-            {loadFailed ? "Refresh to retry" : "66,000 dots"}
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[26px] font-mono text-[11px] uppercase tracking-[0.14em] text-[#86E8B7]/75 whitespace-nowrap">
+            {loadFailed ? "Refresh to retry" : "66,000 DOTS"}
           </span>
         </div>
       </div>
 
-      {/* Top Editorial Bar */}
-      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-9 flex flex-wrap items-center justify-between gap-3">
+      {/* Main Split Editorial Hero Stage */}
+      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-10 pb-3 flex-1 flex flex-col justify-between lg:justify-center pointer-events-none">
         <div
-          className={`transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            phase === "ready" ? "opacity-90 translate-y-0" : "opacity-0 translate-y-2.5"
+          className={`pointer-events-auto lg:max-w-[700px] space-y-5 sm:space-y-6 rounded-2xl lg:rounded-none bg-[#0b0809]/55 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-4 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
           }`}
         >
-          <span className="font-serif italic text-2xl sm:text-[28px] tracking-tight text-[#f0e5c8]">
-            ZekCap.
-          </span>
-          <span className="ml-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#7f8a6a]">
-            BN254 ZK Credit
-          </span>
-        </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#4D1212] bg-[#4D1212]/45 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#86E8B7]">
+            <span className="h-2 w-2 rounded-full bg-[#86E8B7]" />
+            <span>{isProd ? "Zero-Knowledge Credit · Stellar" : "Stellar Testnet · Protocol 30"}</span>
+          </div>
 
-        <div
-          className={`inline-flex flex-wrap items-center gap-2 rounded-full border border-[#c9d4b8]/20 bg-[#090a0c]/80 backdrop-blur-md px-3 py-1.5 font-mono text-[11px] text-[#c9d4b8] transition-all duration-[900ms] delay-100 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
-          }`}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Testnet P{metrics.protocolVersion}</span>
-          <span className="text-zinc-600">•</span>
-          <span>{metrics.contractCount} Contracts</span>
-          <span className="text-zinc-600">•</span>
-          <span>{r1csCount !== null ? `${r1csCount.toLocaleString("en-US")} R1CS` : "Groth16 R1CS"}</span>
-        </div>
-      </div>
-
-      {/* Perimeter Editorial Copy */}
-      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-8 flex-1 flex flex-col justify-between lg:flex-row lg:items-center gap-6 pointer-events-none">
-        <div
-          className={`pointer-events-auto lg:max-w-[430px] space-y-4 rounded-2xl lg:rounded-none bg-[#090a0c]/35 lg:bg-transparent backdrop-blur-[1px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
-          }`}
-        >
-          <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-normal tracking-[-0.02em] text-[#f0e5c8] leading-[1.08]">
+          <h1 className="font-display text-[36px] sm:text-5xl lg:text-[56px] xl:text-[64px] font-bold tracking-[-0.04em] text-[#DCD8B1] leading-[1.0]">
             Borrow without showing{" "}
-            <span className="font-serif italic text-[#7fa8a3] font-normal">
+            <br className="hidden lg:block" />
+            <span className="text-[#86E8B7]">
               what you earn.
             </span>
           </h1>
 
-          <p className="text-xs sm:text-sm text-zinc-300/90 leading-relaxed">
-            Your browser proves that you qualify for a loan. Lenders learn only that you pass. Your
-            income, debts and savings stay with you, and one credit limit holds across all lenders.
+          <p className="text-base sm:text-lg text-[#DCD8B1]/80 leading-[1.55] max-w-[44ch]">
+            Your browser proves eligibility locally. Lenders see only pass/fail, and one unified
+            credit limit holds across every pool.
           </p>
 
-          <div className="flex flex-wrap gap-2.5 pt-1">
+          <div className="flex flex-wrap gap-3.5 pt-1">
             <Link
               href="/passport"
-              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs sm:text-sm font-medium text-white shadow-lg shadow-violet-950/50 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 rounded-xl bg-[#86E8B7] hover:bg-[#a2f2ca] active:scale-[0.98] px-6 py-3.5 text-sm sm:text-base font-semibold text-[#140708] shadow-xl shadow-[#0b0809]/80 transition-all whitespace-nowrap"
             >
-              <span>Take a test loan</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>{isProd ? "Apply for credit" : "Take a test loan"}</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/security-lab"
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 bg-[#090a0c]/85 backdrop-blur-md hover:border-zinc-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-zinc-200 transition-colors whitespace-nowrap"
+              href={isProd ? "/proof" : "/security-lab"}
+              className="inline-flex items-center gap-2.5 rounded-xl border border-[#6e2121] bg-[#4D1212]/55 backdrop-blur-md hover:bg-[#4D1212]/85 hover:border-[#DCD8B1]/50 px-5 py-3.5 text-sm sm:text-base font-medium text-[#DCD8B1] transition-colors whitespace-nowrap"
             >
-              <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />
-              <span>See attacks fail</span>
+              {isProd ? (
+                <ShieldCheck className="h-4 w-4 text-[#86E8B7]" />
+              ) : (
+                <ShieldAlert className="h-4 w-4 text-[#86E8B7]" />
+              )}
+              <span>{isProd ? "Verify ZK security" : "See attacks fail"}</span>
             </Link>
           </div>
         </div>
 
-        <div className="h-56 sm:h-64 lg:hidden" aria-hidden="true" />
-
-        <div
-          className={`pointer-events-auto lg:max-w-[290px] lg:text-right space-y-2 rounded-xl lg:rounded-none bg-[#090a0c]/40 lg:bg-transparent backdrop-blur-[1px] lg:backdrop-blur-none p-3 sm:p-0 transition-all duration-[900ms] delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
-          }`}
-        >
-          <div className="font-serif italic text-lg sm:text-2xl text-[#f0e5c8]">
-            Live on Stellar Testnet
-          </div>
-          <div className="font-mono text-[11px] sm:text-xs text-[#7f8a6a] space-y-1">
-            <div>
-              In lending pools:{" "}
-              <span className="text-[#c9d4b8] tabular-nums">
-                {metrics.loadingOnChain ? "Syncing..." : metrics.totalTvlFormatted}
-              </span>
-            </div>
-            <div>Free test money, no sign-up</div>
-          </div>
-        </div>
+        <div className="h-32 sm:h-48 lg:hidden" aria-hidden="true" />
       </div>
 
-      {/* Bottom Interactive Hint & Pill */}
-      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/protocol"
-          className="zekcap-pill-enter inline-flex items-center gap-2 rounded-md bg-white hover:bg-zinc-100 text-[#111] font-mono text-[11px] sm:text-xs tracking-[0.04em] px-3 py-2 shadow-[0_0_0_1px_rgba(17,17,17,0.1),0_10px_24px_-12px_rgba(0,0,0,0.45)] transition-colors whitespace-nowrap"
-        >
-          <span>How it is built</span>
-        </Link>
+      {/* Bottom Hero Telemetry Strip */}
+      <div
+        className={`relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-6 transition-all duration-[900ms] delay-300 ${
+          phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+        }`}
+      >
+        <div className="border-t border-[#4D1212]/80 pt-5 grid grid-cols-2 lg:grid-cols-4 gap-4 items-center">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
+              {isProd ? "Protocol Liquidity" : "Live Pool Liquidity"}
+            </div>
+            <div className="font-display text-xl sm:text-2xl font-semibold text-[#86E8B7] tabular-nums mt-0.5">
+              {metrics.loadingOnChain ? "Syncing..." : metrics.totalTvlFormatted}
+            </div>
+          </div>
 
-        <div
-          className={`hidden sm:flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#f0e5c8]/45 transition-all duration-[900ms] delay-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            phase === "ready" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5"
-          }`}
-        >
-          <span>Move light across the proof monolith</span>
-          <span>•</span>
-          <a
-            href="#how-it-works"
-            className="inline-flex items-center gap-1 text-[#c9d4b8]/75 hover:text-[#f0e5c8] transition-colors"
-          >
-            <span>How it works</span>
-            <ArrowDown className="h-3 w-3" />
-          </a>
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
+              Client Proving
+            </div>
+            <div className="font-display text-xl sm:text-2xl font-semibold text-[#DCD8B1] tabular-nums mt-0.5">
+              ~1.95s Groth16
+            </div>
+          </div>
+
+          <div className="hidden lg:block">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
+              Exposure Guard
+            </div>
+            <div className="font-display text-xl sm:text-2xl font-semibold text-[#DCD8B1] mt-0.5">
+              Unified Credit Cap
+            </div>
+          </div>
+
+          <div className="col-span-2 lg:col-span-1 flex lg:justify-end">
+            <a
+              href="#how-it-works"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#321a1c] bg-[#130c0d]/85 hover:border-[#86E8B7]/60 px-3.5 py-2 font-mono text-xs uppercase tracking-[0.16em] text-[#DCD8B1] hover:text-[#86E8B7] transition-colors"
+            >
+              <span>How it works</span>
+              <ArrowDown className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
     </section>

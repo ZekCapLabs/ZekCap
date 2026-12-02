@@ -2,16 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  Activity,
   AlertOctagon,
   CheckCircle2,
   ExternalLink,
   FlaskConical,
   Radio,
   ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
+import { Disclosure } from "@/components/FunnelSteps";
 import { loadDemoEvidence, loadRejectionCases, type RejectionCase } from "@/lib/manifest";
 import { createProtocolClients, fetchZusdBalance } from "@/lib/rpc";
 import {
@@ -41,6 +40,37 @@ import type {
 const NON_CANONICAL_R_PLUS_101_HEX =
   "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000066";
 const STELLAR_EXPERT_TESTNET = "https://stellar.expert/explorer/testnet";
+
+const ATTACK_TITLES: Record<string, string> = {
+  corruptedProof: "Altered proof",
+  nonCanonicalNullifier: "Same number, different bytes",
+  stolenProof: "Someone else's proof",
+  replayedProof: "Proof used twice",
+  sharedAllowanceExceeded: "Over the shared credit limit",
+  staleProofAfterPolicyUpgrade: "Proof for old lender rules",
+};
+
+const OUTCOME_LABELS: Record<ProbeLog["outcome"], string> = {
+  REJECTED_AS_EXPECTED: "Refused as expected",
+  VERIFIED_OK: "As expected",
+  ERROR: "Unexpected result",
+};
+
+interface LabCheck {
+  id: string;
+  label: string;
+  what: string;
+  busyKeys: string[];
+  run: () => Promise<void>;
+  send?: () => Promise<void>;
+}
+
+interface CheckGroup {
+  id: string;
+  title: string;
+  hint: string;
+  checks: LabCheck[];
+}
 
 interface ProbeLog {
   id: string;
@@ -143,6 +173,7 @@ export default function SecurityLabPage() {
   const [rejections, setRejections] = useState<Record<string, RejectionCase> | null>(null);
   const [logs, setLogs] = useState<ProbeLog[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [groupBusy, setGroupBusy] = useState<string | null>(null);
 
   useEffect(() => {
     loadDemoEvidence().then(setEvidence);
@@ -332,7 +363,7 @@ export default function SecurityLabPage() {
           mode: "ON_CHAIN",
           outcome: ok === false ? "REJECTED_AS_EXPECTED" : "ERROR",
           expected: "false (< BN254_R canonical guard)",
-          observed: `On-chain verifier returned ${String(ok)} — blocked n+r aliasing before host Bn254Fr reduction.`,
+          observed: `On-chain verifier returned ${String(ok)}: blocked n+r aliasing before host Bn254Fr reduction.`,
           typedError: "ZekCapError #6 (InvalidEncoding)",
           cpuInsns: stats.cpuInsns,
           minResourceFee: stats.minResourceFee,
@@ -348,7 +379,7 @@ export default function SecurityLabPage() {
           mode: "SIMULATION",
           outcome: ok === false ? "REJECTED_AS_EXPECTED" : "ERROR",
           expected: "false (< BN254_R canonical guard)",
-          observed: `Simulation returned ${String(ok)} — big-endian < R_BE guard rejected n+r scalar.`,
+          observed: `Simulation returned ${String(ok)}: big-endian < R_BE guard rejected n+r scalar.`,
           typedError: "ZekCapError #6 (InvalidEncoding)",
           cpuInsns: stats.cpuInsns,
           minResourceFee: stats.minResourceFee,
@@ -539,7 +570,7 @@ export default function SecurityLabPage() {
           outcome: "VERIFIED_OK",
           expected: "global_exposure + amount <= allowance (ZekCapError #11 if exceeded)",
           observed: `Live global exposure: ${formatZusd(liveExp)} vs ${allowanceNote} (Market A maxPrincipal: ${formatZusd(polA.max_principal)}).`,
-          typedError: "ZekCapError #11 (AllowanceExceeded — see the recorded on-chain rejection below)",
+          typedError: "ZekCapError #11 (AllowanceExceeded, see the recorded on-chain rejection above)",
         });
       }
     } catch (err: unknown) {
@@ -604,268 +635,257 @@ export default function SecurityLabPage() {
 
   const evSteps = (evidence?.steps ?? {}) as Record<string, Record<string, unknown>>;
 
+  const checkGroups: CheckGroup[] = [
+    {
+      id: "proofs",
+      title: "Fake or altered proofs",
+      hint: "A real proof passes. A forged one and one with a number written in two ways are refused.",
+      checks: [
+        {
+          id: "valid",
+          label: "Real proof (control)",
+          what: "Your browser proves a synthetic borrower and asks the verifier. Expected: accepted.",
+          busyKeys: ["valid_sim", "valid_onchain"],
+          run: () => runValidProofProbe(false),
+          send: () => runValidProofProbe(true),
+        },
+        {
+          id: "corrupt",
+          label: "Forged proof",
+          what: "Valid curve points that are not a proof. Expected: refused, #5 InvalidProof.",
+          busyKeys: ["corrupt_sim", "corrupt_onchain"],
+          run: () => runCorruptedProofProbe(false),
+          send: () => runCorruptedProofProbe(true),
+        },
+        {
+          id: "noncanon",
+          label: "Same number, different bytes",
+          what: "The nonce is replaced with nonce + r, the same field element in other bytes. Expected: refused, #6 InvalidEncoding.",
+          busyKeys: ["noncanon_sim", "noncanon_onchain"],
+          run: () => runNonCanonicalScalarProbe(false),
+          send: () => runNonCanonicalScalarProbe(true),
+        },
+      ],
+    },
+    {
+      id: "binding",
+      title: "Wrong borrower, old data, replay",
+      hint: "A proof only works for its own borrower, the current passport list and the current lender rules, and only once.",
+      checks: [
+        {
+          id: "wrong_borrower",
+          label: "Proof made for someone else",
+          what: "Borrow on Lender A with a proof bound to another address. Expected: refused, #5.",
+          busyKeys: ["wrong_borrower"],
+          run: () => runBorrowGuardSimulation("wrong_borrower"),
+        },
+        {
+          id: "revoked_root",
+          label: "Passport list that is not active",
+          what: "Borrow with a passport root the registry does not know. Expected: refused, #8 InactiveRoot.",
+          busyKeys: ["revoked_root"],
+          run: () => runBorrowGuardSimulation("revoked_root"),
+        },
+        {
+          id: "old_policy",
+          label: "Old lender rules",
+          what: "Active passport root with a policy hash that is not the active one. Expected: refused, #9 InactivePolicy.",
+          busyKeys: ["old_policy"],
+          run: () => runBorrowGuardSimulation("old_policy"),
+        },
+        {
+          id: "replay",
+          label: "Proof used twice",
+          what: "Reads the controller's list of used proofs. A used one is refused with #10 Replay, see the ledger list above.",
+          busyKeys: ["replay"],
+          run: () => runReplayAndExposureAudit("replay"),
+        },
+      ],
+    },
+    {
+      id: "limits",
+      title: "Limits and custody",
+      hint: "Only registered lenders can lend, one limit covers all of them, and each pool holds the money it reports.",
+      checks: [
+        {
+          id: "unauth_market",
+          label: "Unregistered lender",
+          what: "Asks the controller about a contract that is not a registered lender. Expected: not enabled, #12 UnknownMarket.",
+          busyKeys: ["unauth_market"],
+          run: runUnauthorizedMarketProbe,
+        },
+        {
+          id: "exposure",
+          label: "Shared credit limit",
+          what: "Reads the live amount used against your limit. Going over is refused with #11 AllowanceExceeded.",
+          busyKeys: ["exposure"],
+          run: () => runReplayAndExposureAudit("exposure"),
+        },
+        {
+          id: "invariants",
+          label: "Pool balances and proof domain",
+          what: "Each pool's token balance covers free liquidity plus locked collateral, and the on-chain proof domain matches the provers.",
+          busyKeys: ["invariants"],
+          run: runLiveInvariantCheck,
+        },
+      ],
+    },
+  ];
+
+  const runGroup = async (group: CheckGroup) => {
+    setGroupBusy(group.id);
+    try {
+      for (const c of group.checks) await c.run();
+    } finally {
+      setGroupBusy(null);
+    }
+  };
+
+  const locked = busy !== null || groupBusy !== null || !manifest;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-50 flex items-center gap-2.5">
-          <ShieldAlert className="h-6 w-6 text-rose-400" />
-          <span>Adversarial &amp; Security Lab</span>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#DCD8B1] flex items-center gap-2.5">
+          <ShieldAlert className="h-6 w-6 text-[#86E8B7]" />
+          <span>Security Lab</span>
         </h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          Interactive verification harness testing valid proofs, corrupted pairings, BN254 `n + r`
-          malleability, borrower binding, revoked roots, stale policies, unauthorized markets,
-          replay, exposure caps, and live SAC custody on Stellar Testnet.
+        <p className="text-sm text-[#b5b08f] mt-1 max-w-2xl">
+          Attacks sent to the live contracts on Stellar Testnet. Each one was refused. Open the
+          transaction to check it, or run the checks yourself below.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-zinc-100">
-                1. Valid Proof (Web Worker)
-              </span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-mono">
-                Expect: true
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Generates a real BN254 Groth16 proof in Web Worker against active Market A policy and verifies on `ZkVerifier`.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => runValidProofProbe(false)}
-              disabled={busy !== null || !manifest}
-              className="flex-1 rounded-lg border border-zinc-700 hover:border-zinc-500 py-2 px-3 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{busy === "valid_sim" ? "Proving..." : "Prove & Simulate"}</span>
-            </button>
-            <button
-              onClick={() => (wallet ? runValidProofProbe(true) : connectWallet())}
-              disabled={busy !== null || !manifest}
-              className="flex-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 py-2 px-3 text-xs font-medium text-white flex items-center justify-center gap-1.5"
-            >
-              <Radio className="h-3.5 w-3.5" />
-              <span>{wallet ? "Send On-Chain" : "Connect to Send"}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-zinc-100">
-                2. Corrupted Proof Attack
-              </span>
-              <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-mono">
-                Expect: false
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Submits forged G1/G2 pairing coordinates to `ZkVerifier.verify()`, rejecting on-chain with zero state mutation.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => runCorruptedProofProbe(false)}
-              disabled={busy !== null || !manifest}
-              className="flex-1 rounded-lg border border-zinc-700 hover:border-zinc-500 py-2 px-3 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"
-            >
-              <FlaskConical className="h-3.5 w-3.5 text-amber-400" />
-              <span>RPC Simulate</span>
-            </button>
-            <button
-              onClick={() => (wallet ? runCorruptedProofProbe(true) : connectWallet())}
-              disabled={busy !== null || !manifest}
-              className="flex-1 rounded-lg bg-violet-600 hover:bg-violet-500 py-2 px-3 text-xs font-medium text-white flex items-center justify-center gap-1.5"
-            >
-              <Radio className="h-3.5 w-3.5" />
-              <span>{wallet ? "Send On-Chain" : "Connect to Send"}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-zinc-100">
-                3. BN254 `n + r` Malleability
-              </span>
-              <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-mono">
-                Expect: false (#6)
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Injects `BN254_R + 101` into public signal #7 (`nonce`), proving canonical `&lt; R_BE` enforcement.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => runNonCanonicalScalarProbe(false)}
-              disabled={busy !== null || !manifest}
-              className="flex-1 rounded-lg border border-zinc-700 hover:border-zinc-500 py-2 px-3 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5"
-            >
-              <FlaskConical className="h-3.5 w-3.5 text-amber-400" />
-              <span>RPC Simulate</span>
-            </button>
-            <button
-              onClick={() => (wallet ? runNonCanonicalScalarProbe(true) : connectWallet())}
-              disabled={busy !== null || !manifest}
-              className="flex-1 rounded-lg bg-violet-600 hover:bg-violet-500 py-2 px-3 text-xs font-medium text-white flex items-center justify-center gap-1.5"
-            >
-              <Radio className="h-3.5 w-3.5" />
-              <span>{wallet ? "Send On-Chain" : "Connect to Send"}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-zinc-100">4. Wrong Borrower Binding</div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              Simulates `MarketA.borrow()` with proof bound to Market B instead of caller (`Error #5`).
-            </p>
-          </div>
-          <button
-            onClick={() => runBorrowGuardSimulation("wrong_borrower")}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg border border-zinc-700 hover:border-zinc-500 py-1.5 px-3 text-xs text-zinc-200"
-          >
-            Simulate #5 Rejection
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-zinc-100">5. Revoked / Inactive Root</div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              Simulates `MarketA.borrow()` against unapproved root on `CredentialRegistry` (`Error #8`).
-            </p>
-          </div>
-          <button
-            onClick={() => runBorrowGuardSimulation("revoked_root")}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg border border-zinc-700 hover:border-zinc-500 py-1.5 px-3 text-xs text-zinc-200"
-          >
-            Simulate #8 Rejection
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-zinc-100">6. Old / Stale Policy</div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              Valid active Issuer root paired with outdated `policy_hash` triggers `InactivePolicy` (`Error #9`).
-            </p>
-          </div>
-          <button
-            onClick={() => runBorrowGuardSimulation("old_policy")}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg border border-zinc-700 hover:border-zinc-500 py-1.5 px-3 text-xs text-zinc-200"
-          >
-            Simulate #9 Rejection
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-zinc-100">7. Unauthorized Market</div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              Queries `CreditController.is_market_enabled()` for unregistered contract (`UnknownMarket #12`).
-            </p>
-          </div>
-          <button
-            onClick={runUnauthorizedMarketProbe}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg border border-zinc-700 hover:border-zinc-500 py-1.5 px-3 text-xs text-zinc-200"
-          >
-            Verify Market Gate
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-zinc-100">8. Nullifier Replay Guard</div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              Queries `CreditController.is_nullifier_used()` &amp; verifies consumed replay protection (`Error #10`).
-            </p>
-          </div>
-          <button
-            onClick={() => runReplayAndExposureAudit("replay")}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg border border-zinc-700 hover:border-zinc-500 py-1.5 px-3 text-xs text-zinc-200"
-          >
-            Check Replay Guard
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-zinc-100">9. Shared Exposure Cap</div>
-            <p className="text-[11px] text-zinc-400 mt-1">
-              Checks live shared controller exposure vs allowance &amp; Testnet `#11 AllowanceExceeded` proof.
-            </p>
-          </div>
-          <button
-            onClick={() => runReplayAndExposureAudit("exposure")}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg border border-zinc-700 hover:border-zinc-500 py-1.5 px-3 text-xs text-zinc-200"
-          >
-            Audit Global Cap
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 md:col-span-2 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-100">
-              10. Live SAC Custody &amp; Domain Parity Audit
-            </span>
-            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-mono">
-              Invariant #8
-            </span>
-          </div>
-          <p className="text-[11px] text-zinc-400">
-            Verifies `sac.balance(market) &gt;= liquidity + locked_collateral` on Market A &amp; Market B plus `proof_domain` parity.
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">Refused on the ledger</h2>
+          <p className="text-xs text-[#8a8569] mt-0.5">
+            Real transactions with status FAILED, executed by validators. Not simulations.
           </p>
-          <button
-            onClick={runLiveInvariantCheck}
-            disabled={busy !== null || !manifest}
-            className="w-full rounded-lg bg-emerald-600/90 hover:bg-emerald-500 py-1.5 px-3 text-xs font-medium text-white flex items-center justify-center gap-1.5"
-          >
-            <Activity className="h-3.5 w-3.5" />
-            <span>Run Live Invariant Audit</span>
-          </button>
         </div>
-      </div>
+        {rejections ? (
+          <ul className="rounded-xl border border-[#4D1212] bg-[#130c0d]/90 divide-y divide-[#321a1c]">
+            {Object.entries(rejections).map(([name, c]) => (
+              <li
+                key={name}
+                className="p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-[#DCD8B1]">{ATTACK_TITLES[name] ?? name}</div>
+                  <div className="text-xs text-[#b5b08f] mt-0.5">{c.description}</div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="rounded bg-[#4D1212] border border-[#a94444]/60 px-2 py-0.5 text-[11px] font-mono text-[#f5d0cc]">
+                    #{c.onChain.error.code} {c.onChain.error.name}
+                  </span>
+                  <a
+                    href={`${STELLAR_EXPERT_TESTNET}/tx/${c.onChain.txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`${c.onChain.txHash}, ledger ${c.onChain.ledger}`}
+                    className="inline-flex items-center gap-1 text-xs text-[#86E8B7] hover:text-[#a8f3cd]"
+                  >
+                    <span>{c.onChain.status} tx</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="text-xs font-mono text-[#8a8569]">Unavailable</div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">Run the checks yourself</h2>
+          <p className="text-xs text-[#8a8569] mt-0.5">
+            Runs as a free simulation against the live contracts. No wallet needed. To send a
+            proof check as a real transaction, open the group.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {checkGroups.map((g) => (
+            <div
+              key={g.id}
+              className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 flex flex-col gap-4"
+            >
+              <div className="flex-1 space-y-1.5">
+                <h3 className="font-display text-sm font-semibold text-[#DCD8B1]">{g.title}</h3>
+                <p className="text-xs text-[#b5b08f]">{g.hint}</p>
+              </div>
+              <button
+                onClick={() => runGroup(g)}
+                disabled={locked}
+                className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-50 py-2 px-3 text-xs font-semibold text-[#140708] flex items-center justify-center gap-1.5"
+              >
+                <FlaskConical className="h-3.5 w-3.5" />
+                <span>
+                  {groupBusy === g.id ? "Running..." : `Run ${g.checks.length} checks`}
+                </span>
+              </button>
+              <details data-section={`lab-${g.id}`} className="group text-xs">
+                <summary className="cursor-pointer select-none text-[#b5b08f] hover:text-[#DCD8B1]">
+                  Each check, one by one
+                </summary>
+                <ul className="mt-3 space-y-3">
+                  {g.checks.map((c) => (
+                    <li key={c.id} className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 space-y-2">
+                      <div className="text-[#DCD8B1] font-medium">{c.label}</div>
+                      <p className="text-[#b5b08f]">{c.what}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => c.run()}
+                          disabled={locked}
+                          className="rounded-md border border-[#321a1c] hover:border-[#DCD8B1]/50 disabled:opacity-50 py-1 px-2.5 text-[#DCD8B1]"
+                        >
+                          {busy !== null && c.busyKeys.includes(busy) ? "Running..." : "Simulate"}
+                        </button>
+                        {c.send && (
+                          <button
+                            onClick={() => (wallet ? c.send?.() : connectWallet())}
+                            disabled={locked}
+                            className="rounded-md border border-[#4D1212] bg-[#4D1212]/40 hover:border-[#86E8B7]/60 disabled:opacity-50 py-1 px-2.5 text-[#86E8B7] inline-flex items-center gap-1"
+                          >
+                            <Radio className="h-3 w-3" />
+                            <span>{wallet ? "Send to Testnet" : "Connect wallet to send"}</span>
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {logs.length > 0 && (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-zinc-100">Probe Execution Log</h2>
+        <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 space-y-3">
+          <h2 className="font-display text-base font-semibold text-[#DCD8B1]">Results</h2>
           <div className="space-y-2">
             {logs.map((l) => (
               <div
                 key={l.id}
-                className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs font-mono space-y-1"
+                className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 text-xs space-y-1"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-zinc-100">{l.title}</span>
+                  <span className="font-semibold text-[#DCD8B1]">{l.title}</span>
                   <div className="flex items-center gap-2">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] ${
                         l.mode === "ON_CHAIN"
-                          ? "bg-violet-500/20 text-violet-300 border border-violet-500/30"
-                          : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                          ? "bg-[#86E8B7]/15 text-[#86E8B7] border border-[#86E8B7]/35"
+                          : "bg-[#4D1212]/50 text-[#DCD8B1] border border-[#4D1212]"
                       }`}
                     >
-                      {l.mode === "ON_CHAIN" ? "SIGNED TESTNET TX" : "RPC SIMULATION ONLY"}
+                      {l.mode === "ON_CHAIN" ? "Signed Testnet transaction" : "Simulation only"}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 ${
-                        l.outcome === "ERROR" ? "text-rose-400" : "text-emerald-400"
+                        l.outcome === "ERROR" ? "text-[#f5d0cc]" : "text-[#86E8B7]"
                       }`}
                     >
                       {l.outcome === "ERROR" ? (
@@ -873,127 +893,123 @@ export default function SecurityLabPage() {
                       ) : (
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       )}
-                      {l.outcome}
+                      {OUTCOME_LABELS[l.outcome]}
                     </span>
                   </div>
                 </div>
-                <div className="text-zinc-400">Expected: {l.expected}</div>
-                <div className="text-zinc-200">Observed: {l.observed}</div>
-                {l.typedError && <div className="text-rose-300">Error Type: {l.typedError}</div>}
-                {l.stateNote && <div className="text-zinc-400">State: {l.stateNote}</div>}
+                <div className="text-[#8a8569]">Expected: {l.expected}</div>
+                <div className="text-[#DCD8B1]">Observed: {l.observed}</div>
+                {l.typedError && <div className="text-[#f5d0cc]">Error: {l.typedError}</div>}
+                {l.stateNote && <div className="text-[#b5b08f]">State: {l.stateNote}</div>}
                 {(l.cpuInsns != null || l.minResourceFee != null) && (
-                  <div className="text-zinc-500">
+                  <div className="text-[#8a8569] font-mono">
                     Resources: {l.cpuInsns != null ? `${l.cpuInsns.toLocaleString()} CPU insns` : "sim rejected"}
-                    {l.minResourceFee != null ? ` • minResourceFee: ${l.minResourceFee.toLocaleString()} stroops` : ""}
+                    {l.minResourceFee != null ? `, min resource fee ${l.minResourceFee.toLocaleString()} stroops` : ""}
                   </div>
                 )}
                 {l.txHash && (
-                  <div>
-                    <a
-                      href={`${STELLAR_EXPERT_TESTNET}/tx/${l.txHash}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-violet-400 hover:text-violet-300 underline"
-                    >
-                      <span>Testnet Tx: {l.txHash}</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
+                  <a
+                    href={`${STELLAR_EXPERT_TESTNET}/tx/${l.txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#86E8B7] hover:text-[#a8f3cd] underline font-mono"
+                  >
+                    <span>Testnet tx {shortenHash(l.txHash, 12, 8)}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
                 )}
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-zinc-100">Attacks rejected on-chain</h2>
-        <p className="text-xs text-zinc-400">
-          Recorded Testnet transactions, executed by validators with status FAILED. Not simulations.
-        </p>
-        {rejections ? (
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
-            {Object.entries(rejections).map(([name, c]) => (
-              <li
-                key={name}
-                className="rounded-lg border border-rose-500/30 bg-rose-950/15 p-3 space-y-1"
-              >
-                <div className="text-rose-300 font-semibold">
-                  {c.onChain.status} #{c.onChain.error.code} {c.onChain.error.name}
-                </div>
-                <div className="text-zinc-300">{c.description}</div>
-                <a
-                  href={`${STELLAR_EXPERT_TESTNET}/tx/${c.onChain.txHash}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-violet-400 hover:text-violet-300 underline"
-                >
-                  <span>
-                    {shortenHash(c.onChain.txHash, 12, 8)}, ledger {c.onChain.ledger}
-                  </span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="text-xs font-mono text-zinc-500">Unavailable</div>
-        )}
-      </div>
-
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-zinc-100">
-          Verified On-Chain Testnet Security Evidence (`deployments/testnet/demo-evidence.json`)
-        </h2>
+      <Disclosure title="Other transactions from the recorded demo run" testId="lab-demo-evidence">
         {evidence ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {evSteps.borrow3000A && (
-              <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-1">
-                <div className="text-emerald-300 font-semibold">Valid Borrow 3,000 ZUSD (Market A)</div>
-                <div className="text-zinc-400">Tx: {shortenHash(String(evSteps.borrow3000A.txHash), 12, 8)} • Ledger {String(evSteps.borrow3000A.ledger)}</div>
-                <div className="text-zinc-500">CPU: {Number(evSteps.borrow3000A.cpuInsns).toLocaleString()} insns • Proving {String(evSteps.borrow3000A.provingTimeMs)} ms</div>
-              </div>
+              <EvidenceItem
+                tone="ok"
+                title="Loan of 3,000 ZUSD on Lender A"
+                tx={String(evSteps.borrow3000A.txHash)}
+                lines={[
+                  `Ledger ${String(evSteps.borrow3000A.ledger)}`,
+                  `${Number(evSteps.borrow3000A.cpuInsns).toLocaleString()} CPU insns, proof in ${String(evSteps.borrow3000A.provingTimeMs)} ms`,
+                ]}
+              />
             )}
             {evSteps.borrow2500B && (
-              <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-1">
-                <div className="text-emerald-300 font-semibold">Split Borrow 2,500 ZUSD (Market B)</div>
-                <div className="text-zinc-400">Tx: {shortenHash(String(evSteps.borrow2500B.txHash), 12, 8)} • Shared Exposure: {formatZusd(String(evSteps.borrow2500B.globalExposure))}</div>
-                <div className="text-zinc-500">CPU: {Number(evSteps.borrow2500B.cpuInsns).toLocaleString()} insns • Proving {String(evSteps.borrow2500B.provingTimeMs)} ms</div>
-              </div>
+              <EvidenceItem
+                tone="ok"
+                title="Second loan of 2,500 ZUSD on Lender B"
+                tx={String(evSteps.borrow2500B.txHash)}
+                lines={[
+                  `Shared limit used: ${formatZusd(String(evSteps.borrow2500B.globalExposure))}`,
+                  `${Number(evSteps.borrow2500B.cpuInsns).toLocaleString()} CPU insns, proof in ${String(evSteps.borrow2500B.provingTimeMs)} ms`,
+                ]}
+              />
             )}
             {evSteps.onChainInvalidProofRejected && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-950/15 p-3 space-y-1">
-                <div className="text-rose-300 font-semibold">
-                  Tampered Signal ON-CHAIN Rejected (`verify == {String(evSteps.onChainInvalidProofRejected.result)}`)
-                </div>
-                <div className="text-zinc-400">
-                  Tx: {shortenHash(String(evSteps.onChainInvalidProofRejected.txHash), 12, 8)} • Ledger {String(evSteps.onChainInvalidProofRejected.ledger)}
-                </div>
-                <div className="text-zinc-500">
-                  CPU: {Number(evSteps.onChainInvalidProofRejected.cpuInsns).toLocaleString()} insns
-                </div>
-              </div>
+              <EvidenceItem
+                tone="bad"
+                title={`Altered signal, verifier returned ${String(evSteps.onChainInvalidProofRejected.result)} on-chain`}
+                tx={String(evSteps.onChainInvalidProofRejected.txHash)}
+                lines={[
+                  `Ledger ${String(evSteps.onChainInvalidProofRejected.ledger)}`,
+                  `${Number(evSteps.onChainInvalidProofRejected.cpuInsns).toLocaleString()} CPU insns`,
+                ]}
+              />
             )}
             {evSteps.policyV2UpgradeDemo && (
-              <div className="rounded-lg border border-violet-500/30 bg-violet-950/15 p-3 space-y-1">
-                <div className="text-violet-300 font-semibold">
-                  Policy V1 → V2 Upgrade Safety Verified
-                </div>
-                <div className="text-zinc-400">
-                  Activate V2 Tx: {shortenHash(String((evSteps.policyV2UpgradeDemo.activateV2Tx as Record<string, unknown>)?.txHash ?? ""), 12, 8)}
-                </div>
-                <div className="text-zinc-500">
-                  Stale V1 borrow rejected cleanly while active V1 loans repaid unchanged (Final Exposure: {String(evSteps.policyV2UpgradeDemo.finalExposure)}).
-                </div>
-              </div>
+              <EvidenceItem
+                tone="info"
+                title="Lender rules V1 to V2"
+                tx={String((evSteps.policyV2UpgradeDemo.activateV2Tx as Record<string, unknown>)?.txHash ?? "")}
+                lines={[
+                  `New loans need the V2 rules, the open V1 loan was repaid on its old terms (final limit used: ${String(evSteps.policyV2UpgradeDemo.finalExposure)}).`,
+                ]}
+              />
             )}
           </div>
         ) : (
-          <div className="text-xs font-mono text-zinc-500">
-            No demo-evidence.json loaded yet.
-          </div>
+          <div className="text-xs font-mono text-[#8a8569]">No demo evidence loaded yet.</div>
         )}
-      </div>
+      </Disclosure>
+    </div>
+  );
+}
+
+function EvidenceItem({
+  tone,
+  title,
+  tx,
+  lines,
+}: {
+  tone: "ok" | "bad" | "info";
+  title: string;
+  tx: string;
+  lines: string[];
+}) {
+  const color = tone === "ok" ? "text-[#86E8B7]" : tone === "bad" ? "text-[#f5d0cc]" : "text-[#DCD8B1]";
+  return (
+    <div className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 space-y-1">
+      <div className={`${color} font-medium`}>{title}</div>
+      {lines.map((line) => (
+        <div key={line} className="text-[#b5b08f]">
+          {line}
+        </div>
+      ))}
+      {tx && (
+        <a
+          href={`${STELLAR_EXPERT_TESTNET}/tx/${tx}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-mono text-[#86E8B7] hover:text-[#a8f3cd]"
+        >
+          <span>{shortenHash(tx, 12, 8)}</span>
+          <ExternalLink className="h-3 w-3" />
+        </a>
+      )}
     </div>
   );
 }

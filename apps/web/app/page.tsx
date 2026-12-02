@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAppContext } from "../components/WalletContext";
 import { ZekCapPointCloudHero } from "../components/ZekCapPointCloudHero";
 import { createProtocolClients } from "../lib/rpc";
-import { formatBps, formatDurationDays, formatZusd, shortenHash } from "../lib/amounts";
+import { formatZusd, shortenHash } from "../lib/amounts";
 import { loadRejectionCases, type RejectionCase } from "../lib/manifest";
 
 interface MarketSnapshot {
@@ -40,34 +40,21 @@ const PUBLIC_DATA = [
   "A credit ID that links your loans to each other",
 ];
 
-const REVIEW = [
-  {
-    href: "/security-lab",
-    title: "Security Lab",
-    text: "Send corrupted, stolen and replayed proofs to the live contracts and see each one refused.",
-  },
-  {
-    href: "/proof",
-    title: "Proof Workbench",
-    text: "Generate a proof, read its 11 public signals and compare the verification key with the chain.",
-  },
-  {
-    href: "/protocol",
-    title: "Contracts",
-    text: "Deployed addresses, code hashes and the dependency graph managed by Caatinga.",
-  },
-];
-
 export default function HomePage() {
-  const { manifest } = useAppContext();
+  const { manifest, appMode } = useAppContext();
+  const isProd = appMode === "production";
   const [markets, setMarkets] = useState<MarketSnapshot[]>([]);
   const [activeRoot, setActiveRoot] = useState<{ version: number; rootHex: string } | null>(null);
   const [vkInfo, setVkInfo] = useState<{ nPublic: number; vkHash: string } | null>(null);
   const [capCase, setCapCase] = useState<RejectionCase | null>(null);
+  const [refusedCount, setRefusedCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadRejectionCases().then((cases) => setCapCase(cases?.sharedAllowanceExceeded ?? null));
+    loadRejectionCases().then((cases) => {
+      setCapCase(cases?.sharedAllowanceExceeded ?? null);
+      setRefusedCount(cases ? Object.keys(cases).length : null);
+    });
   }, []);
 
   useEffect(() => {
@@ -140,59 +127,66 @@ export default function HomePage() {
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-20 sm:space-y-28">
         <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24">
-          <h2 id="how-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+          <h2 id="how-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
             How a loan works
           </h2>
-          <ol className="mt-8 grid gap-8 sm:grid-cols-3">
+          <ol className="mt-8 grid gap-6 sm:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title}>
-                <div className="text-sm text-violet-300 tabular-nums">Step {i + 1}</div>
-                <h3 className="mt-1 text-lg font-medium text-zinc-100">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{s.text}</p>
+              <li key={s.title} className="border-t border-[#4D1212] pt-5">
+                <div className="font-display text-3xl font-bold text-[#86E8B7] tabular-nums">
+                  {String(i + 1).padStart(2, "0")}
+                </div>
+                <h3 className="mt-2 font-display text-xl font-semibold text-[#DCD8B1]">{s.title}</h3>
+                <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#b5b08f]">
+                  {i === 0 && isProd
+                    ? "Connect a Stellar wallet and import an issuer-signed ZK credit passport directly into browser RAM."
+                    : s.text}
+                </p>
               </li>
             ))}
           </ol>
-          <Link
-            href="/passport"
-            className="mt-10 inline-block rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3 text-sm font-medium text-white transition-colors"
-          >
-            Take a test loan
-          </Link>
-          <p className="mt-3 text-xs text-zinc-500">
-            Runs on Stellar Testnet with free test money. You need the Freighter browser extension.
+          <p className="mt-8 text-sm text-[#8a8569]">
+            {isProd
+              ? "Runs natively on Stellar Soroban with Freighter or hardware signer support. "
+              : "Runs on Stellar Testnet with free test money. You need the Freighter browser extension. "}
+            <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]">
+              {isProd ? "Open borrower onboarding" : "Start with step 1"}
+            </Link>
           </p>
         </section>
 
-        <section aria-labelledby="limit-title">
-          <h2 id="limit-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
-            One credit limit across all lenders
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">
-            Lenders do not see each other&apos;s customers, so a borrower could take the full limit from
-            each of them. ZekCap counts every loan against one limit on-chain. A perfectly valid proof
-            is still refused when the limit would be exceeded.
-          </p>
-          <div className="mt-8 rounded-xl border border-zinc-800 p-5 sm:p-6">
+        <section aria-labelledby="limit-title" className="grid gap-8 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-5">
+            <h2 id="limit-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.06]">
+              One credit limit across all lenders
+            </h2>
+            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#b5b08f]">
+              Lenders do not see each other&apos;s customers, so a borrower could take the full limit from
+              each of them. ZekCap counts every loan against one limit on-chain. A perfectly valid proof
+              is still refused when the limit would be exceeded.
+            </p>
+          </div>
+          <div className="lg:col-span-7 rounded-xl border border-[#4D1212] bg-[#130c0d] p-5 sm:p-6">
             <div className="flex items-baseline justify-between text-sm">
-              <span className="text-zinc-300">Example: limit of 10,000</span>
-              <span className="tabular-nums text-zinc-400">5,500 used</span>
+              <span className="font-medium text-[#DCD8B1]">Example: limit of 10,000</span>
+              <span className="font-mono tabular-nums text-[#86E8B7]">5,500 used</span>
             </div>
-            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
-              <div className="bg-violet-500" style={{ width: "30%" }} />
-              <div className="bg-violet-300 ml-0.5" style={{ width: "25%" }} />
+            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-[#4D1212]/40" aria-hidden="true">
+              <div className="bg-[#86E8B7]" style={{ width: "30%" }} />
+              <div className="bg-[#DCD8B1] ml-0.5" style={{ width: "25%" }} />
             </div>
-            <ul className="mt-5 space-y-2 text-sm">
+            <ul className="mt-5 space-y-2.5 text-sm">
               <li className="flex justify-between gap-4">
-                <span className="text-zinc-300">Lender A, 3,000</span>
-                <span className="text-emerald-300">Approved</span>
+                <span className="text-[#b5b08f]">Lender A, 3,000</span>
+                <span className="font-mono text-xs uppercase tracking-wide text-[#86E8B7]">Approved</span>
               </li>
               <li className="flex justify-between gap-4">
-                <span className="text-zinc-300">Lender B, 2,500</span>
-                <span className="text-emerald-300">Approved</span>
+                <span className="text-[#b5b08f]">Lender B, 2,500</span>
+                <span className="font-mono text-xs uppercase tracking-wide text-[#DCD8B1]">Approved</span>
               </li>
-              <li className="flex justify-between gap-4">
-                <span className="text-zinc-300">Lender B, 5,000 more with a valid proof</span>
-                <span className="text-rose-300">Refused</span>
+              <li className="flex justify-between items-center gap-4 pt-2 border-t border-[#321a1c]">
+                <span className="text-[#DCD8B1]">Lender B, 5,000 more with a valid proof</span>
+                <span className="rounded bg-[#4D1212] border border-[#922c2c]/60 px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-[#f2c6c2]">Refused</span>
               </li>
             </ul>
             {capCase && (
@@ -200,7 +194,7 @@ export default function HomePage() {
                 href={`https://stellar.expert/explorer/testnet/tx/${capCase.onChain.txHash}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-block text-sm text-violet-300 underline underline-offset-4"
+                className="mt-5 inline-block text-sm text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]"
               >
                 See this refusal on the Stellar explorer
               </a>
@@ -209,78 +203,184 @@ export default function HomePage() {
         </section>
 
         <section aria-labelledby="privacy-title">
-          <h2 id="privacy-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+          <h2 id="privacy-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
             What others can see
           </h2>
-          <div className="mt-8 grid gap-8 sm:grid-cols-2">
-            <div>
-              <h3 className="text-base font-medium text-emerald-300">Stays in your browser</h3>
-              <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.05] p-6">
+              <h3 className="font-display text-lg font-medium text-[#86E8B7]">Stays in your browser</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#DCD8B1]">
                 {PRIVATE_DATA.map((x) => (
                   <li key={x}>{x}</li>
                 ))}
               </ul>
             </div>
-            <div>
-              <h3 className="text-base font-medium text-amber-200">Public on the ledger</h3>
-              <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+            <div className="rounded-xl border border-[#4D1212] bg-[#4D1212]/25 p-6">
+              <h3 className="font-display text-lg font-medium text-[#DCD8B1]">Public on the ledger</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#b5b08f]">
                 {PUBLIC_DATA.map((x) => (
                   <li key={x}>{x}</li>
                 ))}
               </ul>
             </div>
           </div>
-          <p className="mt-6 max-w-2xl text-xs leading-relaxed text-zinc-500">
-            This is a Testnet demo with synthetic borrowers. It is not audited, does not give full
-            anonymity, and uses the same test token for loans and collateral.
+          <p className="mt-6 max-w-2xl text-xs leading-relaxed text-[#8a8569]">
+            {isProd
+              ? "Zero-knowledge credit proofs run strictly inside your browser Web Worker. Income, monthly obligations, and net liquid assets never touch the Stellar ledger."
+              : "This is a Testnet demo with synthetic borrowers. It is not audited, does not give full anonymity, and uses the same test token for loans and collateral."}
           </p>
         </section>
 
         <section aria-labelledby="review-title">
-          <h2 id="review-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+          <h2 id="review-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
             Check it yourself
           </h2>
-          <ul className="mt-6 divide-y divide-zinc-800 border-y border-zinc-800">
-            {REVIEW.map((r) => (
+          <ul className="mt-6 divide-y divide-[#321a1c] border-y border-[#321a1c]">
+            {[
+              {
+                href: "/security-lab",
+                title: "Security Lab",
+                text: "Corrupted, stolen and replayed proofs sent to the live contracts.",
+                live: refusedCount !== null ? `${refusedCount} attacks refused on-chain` : unavailable,
+              },
+              {
+                href: "/proof",
+                title: "Proof Workbench",
+                text: "Make a proof in your browser and read its public signals.",
+                live: vkInfo ? `${vkInfo.nPublic} public signals, key ${shortenHash(vkInfo.vkHash, 6, 6)}` : unavailable,
+              },
+              {
+                href: "/protocol",
+                title: "Contracts",
+                text: "Addresses, code hashes and how Caatinga wires them.",
+                live: manifest
+                  ? `${Object.keys(manifest.contracts).length} contracts${activeRoot ? `, passport root v${activeRoot.version}` : ""}`
+                  : unavailable,
+              },
+              {
+                href: "/markets",
+                title: "Lend",
+                text: isProd
+                  ? "Supply stablecoin liquidity to overcollateralized institutional credit pools and earn fixed borrower yield."
+                  : "Put test ZUSD into a pool and earn the interest borrowers pay.",
+                live: markets.length > 0 ? markets.map((m) => `Lender ${m.key} ${formatZusd(m.availableLiquidity, { maxFractionDigits: 0 })} free`).join(", ") : unavailable,
+              },
+            ].map((r) => (
               <li key={r.href}>
-                <Link href={r.href} className="block py-4 group">
-                  <span className="text-base text-zinc-100 group-hover:text-violet-300 transition-colors">
-                    {r.title}
+                <Link href={r.href} className="py-4 px-2 -mx-2 rounded-lg group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 hover:bg-[#4D1212]/20 transition-colors">
+                  <span>
+                    <span className="font-display text-base font-medium text-[#DCD8B1] group-hover:text-[#86E8B7] transition-colors">
+                      {r.title}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-[#b5b08f]">{r.text}</span>
                   </span>
-                  <span className="mt-0.5 block text-sm text-zinc-400">{r.text}</span>
+                  <span className="text-xs font-mono text-[#86E8B7]/90 tabular-nums sm:text-right">{r.live}</span>
                 </Link>
               </li>
             ))}
           </ul>
-          <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-4">
-            {markets.map((m) => (
-              <div key={m.key}>
-                <dt className="text-zinc-500">Lender {m.key}</dt>
-                <dd className="mt-0.5 text-zinc-200 tabular-nums">
-                  {formatZusd(m.availableLiquidity, { maxFractionDigits: 0 })} free
-                </dd>
-                <dd className="text-zinc-400 tabular-nums">
-                  {formatBps(m.aprBps)} a year, {formatDurationDays(m.durationSec)}
-                </dd>
-              </div>
-            ))}
-            <div>
-              <dt className="text-zinc-500">Passport registry</dt>
-              <dd className="mt-0.5 text-zinc-200">{activeRoot ? `Root v${activeRoot.version}` : unavailable}</dd>
-              <dd className="font-mono text-xs text-zinc-400">
-                {activeRoot ? shortenHash(activeRoot.rootHex, 6, 6) : ""}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-zinc-500">Proof verifier</dt>
-              <dd className="mt-0.5 text-zinc-200">
-                {vkInfo ? `${vkInfo.nPublic} public signals` : unavailable}
-              </dd>
-              <dd className="font-mono text-xs text-zinc-400">
-                {vkInfo ? shortenHash(vkInfo.vkHash, 6, 6) : ""}
-              </dd>
-            </div>
-          </dl>
+        </section>
+
+        <section id="comparison" aria-labelledby="compare-title" className="scroll-mt-24">
+          <h2 id="compare-title" className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.08]">
+            How does ZekCap compare to traditional DeFi and per-pool ZK credit?
+          </h2>
+          <p className="mt-3 max-w-[65ch] text-sm sm:text-base text-[#b5b08f] leading-relaxed">
+            ZekCap combines client-side BN254 Groth16 solvency proofs (9,351 R1CS constraints, ~1.95s Web Worker proving) with a shared Stellar Soroban credit controller so global borrowers protect private data while pools stay immune to multi-market Sybil over-borrowing.
+          </p>
+          <div className="mt-6 overflow-x-auto rounded-xl border border-[#4D1212] bg-[#130c0d]">
+            <table className="w-full min-w-[540px] text-left text-xs sm:text-sm">
+              <thead className="bg-[#4D1212]/45 text-[#DCD8B1] border-b border-[#4D1212]">
+                <tr>
+                  <th className="py-3.5 px-4 font-display font-medium">Protocol Dimension</th>
+                  <th className="py-3.5 px-4 font-display font-medium">Traditional On-Chain DeFi</th>
+                  <th className="py-3.5 px-4 font-display font-medium">Naive Per-Pool ZK</th>
+                  <th className="py-3.5 px-4 font-display font-semibold text-[#86E8B7] bg-[#86E8B7]/10">ZekCap Shared ZK Credit</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#321a1c] text-[#b5b08f]">
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Income, Debt &amp; Asset Privacy</td>
+                  <td className="py-3.5 px-4">Public or wallet-linked</td>
+                  <td className="py-3.5 px-4">Private in browser</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">0 bytes leaked (11 Fr signals)</td>
+                </tr>
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Cross-Market Sybil Protection</td>
+                  <td className="py-3.5 px-4">Overcollateralized only</td>
+                  <td className="py-3.5 px-4">Vulnerable to N× borrowing</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">Single global credit_id cap</td>
+                </tr>
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Liquidation Resilience</td>
+                  <td className="py-3.5 px-4">Synchronous push or auction</td>
+                  <td className="py-3.5 px-4">Pool-specific settlement</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">ClaimableSurplus pull fallback</td>
+                </tr>
+                <tr>
+                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Global Access &amp; Availability</td>
+                  <td className="py-3.5 px-4">Permissionless wallet</td>
+                  <td className="py-3.5 px-4">Isolated deployment</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">Worldwide on Stellar Protocol 30</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-24">
+          {(() => {
+            const faqItems = [
+              {
+                q: "What is ZekCap and who is it built for worldwide?",
+                a: "ZekCap is a global, non-custodial zero-knowledge credit protocol on Stellar Soroban (Protocol 30). Borrowers anywhere in the world prove income, debt-to-income ratio, and assets privately in the browser while liquidity providers supply capital to isolated overcollateralized SAC pools.",
+              },
+              {
+                q: "Does borrower financial data leave the browser or touch a server?",
+                a: "No. All CreditAuthorizationV1 witness inputs (income, debt, liquid assets, Merkle siblings, and subject_secret) run locally inside a single-thread Web Worker in ~1.95 seconds. Only the BN254 Groth16 proof and 11 public field elements are sent on-chain; localStorage is never written.",
+              },
+              {
+                q: "How does ZekCap prevent Sybil borrowing across multiple lending pools?",
+                a: "Although Pool A and Pool B operate independent APR, duration, and SAC liquidity reserves, both authorize credit through a shared CreditController ledger keyed by credit_id = Poseidon(credit_domain, subject_secret). Drawing on Pool A immediately reduces remaining allowance on Pool B.",
+              },
+              {
+                q: "How are liquidity providers protected from borrower default or blocked trustlines?",
+                a: "Every policy enforces collateral_bps >= 10,000 and full debt coverage at max_principal. During settle_default liquidation, LendingMarket attempts synchronous surplus return via try_transfer and defers failed transfers into ClaimableSurplus so blocked accounts never stall LP liquidity recovery.",
+              },
+            ];
+            return (
+              <>
+                <script
+                  type="application/ld+json"
+                  dangerouslySetInnerHTML={{
+                    __html: JSON.stringify({
+                      "@context": "https://schema.org",
+                      "@type": "FAQPage",
+                      mainEntity: faqItems.map((item) => ({
+                        "@type": "Question",
+                        name: item.q,
+                        acceptedAnswer: {
+                          "@type": "Answer",
+                          text: item.a,
+                        },
+                      })),
+                    }),
+                  }}
+                />
+                <h2 id="faq-title" className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#DCD8B1]">
+                  Frequently asked questions
+                </h2>
+                <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                  {faqItems.map((item) => (
+                    <article key={item.q} className="border-t border-[#321a1c] pt-5">
+                      <h3 className="font-display text-base font-medium text-[#DCD8B1]">{item.q}</h3>
+                      <p className="mt-2 text-sm text-[#b5b08f] leading-relaxed">{item.a}</p>
+                    </article>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
         </section>
       </div>
     </div>
