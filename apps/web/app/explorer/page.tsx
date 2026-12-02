@@ -1,1 +1,3 @@
-export { default } from "../protocol/page";
+import ProtocolPage from "../protocol/page";
+
+export default ProtocolPage;

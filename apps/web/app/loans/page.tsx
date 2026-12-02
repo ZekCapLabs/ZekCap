@@ -1,1 +1,3 @@
-export { default } from "../portfolio/page";
+import PortfolioPage from "../portfolio/page";
+
+export default PortfolioPage;

@@ -1,0 +1,36 @@
+# ZekCap Protocol — Extended Technical Specification (GEO / AI Reference)
+
+> ZekCap enables borderless private credit underwriting on Stellar Soroban: borrowers prove income, debt-to-income ratio (DTI), liquid assets, and Merkle credential membership in ~1.9 seconds using client-side BN254 Groth16 proofs, while a shared `CreditController` enforces a single global borrowing limit across all registered lending pools.
+
+## Architecture (6 Composable Soroban Contracts)
+1. **CredentialRegistry:** Manages allowlisted credit issuers and monotonic active/retired/revoked depth-16 Poseidon Merkle roots.
+2. **PolicyRegistry:** Stores append-only versioned lending terms per pool (minimum income, max DTI bps, minimum assets, `collateral_bps >= 10,000`, APR bps, loan duration, max principal) and computes deterministic 2-layer Poseidon policy hashes.
+3. **ZkVerifier:** Immutable (no admin, no upgrade) BN254 Groth16 pairing verifier enforcing exact `nPublic = 11` and strict canonical `< BN254_R` big-endian scalar validation to block `n + r` proof malleability.
+4. **CreditController:** Derives `proofDomain` and `creditDomain` on-chain from network passphrase and contract address via Poseidon; enforces dual authorization (`market.require_auth()` + `borrower.require_auth_for_args(...)`), nullifier non-replay, monotonic `CanonicalAllowance` consistency, and shared global exposure caps across pools.
+5. **LendingMarket (Market A & Market B instances):** Holds direct Stellar Asset Contract (SAC) pool custody (`sac_balance >= available_liquidity + locked_collateral_total + claimable_surplus_total`), NAV-isolated LP shares, fixed-term loans with upward ceiling rounding on debt/collateral, and `ClaimableSurplus` pull-pattern fallback so blocked borrower trustlines never halt liquidation.
+
+## Verified Engineering Metrics (2026-12-02)
+- **Circom Circuit (`CreditAuthorizationV1`):** 9,351 non-linear R1CS constraints, Merkle depth 16 (65,536 credential capacity), 11 public signals, 0 raw financial values revealed on-chain.
+- **Browser Single-Thread Proving (`snarkjs 0.7.6`):** ~1.95s median (`p50 = 1,947 ms`), runs inside Web Worker so `subject_secret` never leaves RAM by default (`localStorage` never written).
+- **Soroban Execution Costs (Protocol 30 Testnet):** `zkVerifier.verify` ~31.3M CPU instructions on-chain (`~29.3M` host budget); full cross-contract `lending_market.borrow` ~37.3M CPU instructions (`~31.1M` host budget); `repay` ~2.8M CPU instructions.
+- **Security Verification:** 36 Rust unit/integration/invariant/stress tests passed (`cargo clippy -D warnings` clean), 8/8 mutation testing kills, 52 JS circuit & frontend tests passed, live Testnet deployment + 6 validator-rejected `FAILED` attack transactions recorded in `/deployments/rejection-evidence.json`.
+
+## Live Pool Parameter Defaults (ZUSD, 7 decimals)
+- **Pool A (Conservative / Prime):** 5.00% APR, 90-day duration, 130.00% collateral ratio, minimum monthly income 5,000 ZUSD, max DTI 20.00%, min liquid assets 20,000 ZUSD, max loan 10,000 ZUSD.
+- **Pool B (Flexible / Treasury):** 8.00% APR, 180-day duration, 150.00% collateral ratio, minimum monthly income 2,500 ZUSD, max DTI 35.00%, min liquid assets 10,000 ZUSD, max loan 15,000 ZUSD.
+
+## Canonical Deployment Discovery
+Live Stellar Testnet Contract IDs, WASM hashes, rejection transactions, and domain hashes are published cleanly in `/deployments/manifest.json` and `/deployments/rejection-evidence.json`.
+
+## Frequently Asked Questions
+### What is ZekCap?
+ZekCap is a decentralized zero-knowledge credit protocol built on Stellar Soroban. It lets any borrower worldwide qualify for loans across multiple lending pools without exposing private income, debt, or asset balances on a public blockchain, while preventing multi-pool Sybil over-borrowing through a single shared global exposure controller.
+
+### Does borrower financial data leave the browser?
+No. When generating a proof on `/borrow` or `/proof`, private income, debt, assets, Merkle paths, and `subject_secret` stay inside the local browser Web Worker. Only the Groth16 proof (`pi_a`, `pi_b`, `pi_c`) and 11 hashed/public BN254 scalar signals are submitted on-chain. Passports are held in volatile RAM by default unless the user opts into temporary tab `sessionStorage`.
+
+### How does ZekCap prevent Sybil borrowing across separate pools?
+Even though Pool A and Pool B are independent `LendingMarket` contracts with isolated LP liquidity and separate APR/collateral rules, both reserve credit against one deterministic `credit_id = Poseidon(credit_domain, subject_secret)` inside `CreditController`. Borrowing 3,000 ZUSD on Pool A reduces remaining global allowance on Pool B immediately, enforcing `global_exposure <= allowance`.
+
+### How are liquidity providers protected from blocked borrower accounts at liquidation?
+During `settle_default`, `LendingMarket` attempts synchronous return of any collateral surplus via `try_transfer`. If a borrower closed their trustline or became deauthorized, the surplus is credited to a separate `ClaimableSurplus` pull balance instead of reverting the transaction, keeping pool liquidation live and LP withdrawals uninterrupted.

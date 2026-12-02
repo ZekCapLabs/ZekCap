@@ -226,6 +226,11 @@ impl CreditController {
         Ok(())
     }
 
+    pub fn get_canonical_allowance(env: Env, credit_id: BytesN<32>) -> Option<(u32, i128)> {
+        storage::get_canonical_allowance(&env, &credit_id)
+            .map(|rec| (rec.root_version, rec.allowance))
+    }
+
     pub fn get_exposure(env: Env, credit_id: BytesN<32>) -> i128 {
         storage::get_exposure(&env, &credit_id)
     }

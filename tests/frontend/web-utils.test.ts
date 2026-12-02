@@ -20,7 +20,13 @@ import {
   loadSessionCredential,
   purgeLegacyLocalStorageCredential,
   saveSessionCredential,
+  validateBrowserCredential,
 } from "../../apps/web/lib/passport";
+import {
+  quoteDepositMinShares,
+  quoteLoan,
+  quoteWithdrawMinAmount,
+} from "../../apps/web/lib/funnel";
 import { BN254_R, encodePublicSignalsArray, hexToBytes } from "../../apps/web/lib/proof-codec";
 
 afterEach(() => {
@@ -190,5 +196,116 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
     purgeLegacyLocalStorageCredential();
     saveSessionCredential(null, true);
     expect(sessionStorage.getItem("zekcap_session_passport_v1")).toBeNull();
+  });
+
+  it("computes exact ceiling loan quotes and strictly enforces LP slippage floors", () => {
+    const loanQ = quoteLoan(30_000_000_000n, {
+      collateral_bps: 13_000,
+      apr_bps: 500,
+      duration_seconds: 7_776_000n,
+    });
+    expect(loanQ.collateral).toBe(39_000_000_000n);
+    expect(loanQ.interest).toBe(369_863_014n);
+
+    const dep = quoteDepositMinShares(10_000_000_000n, {
+      available_liquidity: 100_000_000_000n,
+      outstanding_principal: 50_000_000_000n,
+      total_shares: 100_000_000_000n,
+    });
+    expect(dep.expectedShares).toBe(6_666_666_666n);
+    expect(dep.minShares).toBeGreaterThan(0n);
+    expect(dep.minShares).toBeLessThanOrEqual(dep.expectedShares);
+
+    // Rejects sub-dust deposit that rounds down to 0 shares
+    expect(() =>
+      quoteDepositMinShares(1n, {
+        available_liquidity: 100n,
+        outstanding_principal: 0n,
+        total_shares: 1n,
+      })
+    ).toThrow(/dust/i);
+
+    const wd = quoteWithdrawMinAmount(5_000_000_000n, {
+      available_liquidity: 100_000_000_000n,
+      outstanding_principal: 50_000_000_000n,
+      total_shares: 100_000_000_000n,
+    });
+    expect(wd.expectedAmount).toBe(7_500_000_000n);
+    expect(wd.minAmount).toBeGreaterThan(0n);
+    expect(wd.minAmount).toBeLessThanOrEqual(wd.expectedAmount);
+  });
+
+  it("validates untrusted passport JSON strictly before storing or proving", async () => {
+    const valid = await createEphemeralLabCredential({
+      subjectRef: "valid-check",
+      income: "80000000000",
+      monthlyDebt: "9600000000",
+      assets: "500000000000",
+      allowance: "100000000000",
+      expiryEpoch: "22000",
+    });
+    expect(validateBrowserCredential(valid).subjectSecretHex).toBe(valid.subjectSecretHex);
+
+    // Real issuer LocalBorrowerCredential JSON places leafIndex and leafHex on envelope directly
+    const { leafHex, leafIndex, ...issuerMerkle } = valid.envelope.merkle;
+    const issuerShape = {
+      schema: "zekcap.local-credential.v1",
+      subjectSecretHex: valid.subjectSecretHex,
+      envelope: {
+        ...valid.envelope,
+        issuerAddress: "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+        leafIndex,
+        leafHex,
+        merkle: issuerMerkle,
+      },
+    };
+    const normalizedIssuer = validateBrowserCredential(issuerShape);
+    expect(normalizedIssuer.mode).toBe("issuer_imported");
+    expect(normalizedIssuer.envelope.merkle.leafHex).toBe(leafHex);
+    expect(normalizedIssuer.envelope.merkle.leafIndex).toBe(leafIndex);
+
+    // Non-canonical >= r subjectSecretHex
+    expect(() =>
+      validateBrowserCredential({
+        ...valid,
+        subjectSecretHex: "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001",
+      })
+    ).toThrow(/canonical/i);
+
+    // Zero secret rejected
+    expect(() =>
+      validateBrowserCredential({
+        ...valid,
+        subjectSecretHex: "0".repeat(64),
+      })
+    ).toThrow(/canonical/i);
+
+    // Wrong Merkle sibling depth rejected
+    expect(() =>
+      validateBrowserCredential({
+        ...valid,
+        envelope: {
+          ...valid.envelope,
+          merkle: {
+            ...valid.envelope.merkle,
+            siblingsHex: valid.envelope.merkle.siblingsHex.slice(0, 8),
+          },
+        },
+      })
+    ).toThrow(/depth-16/i);
+
+    // Non-binary path index rejected
+    expect(() =>
+      validateBrowserCredential({
+        ...valid,
+        envelope: {
+          ...valid.envelope,
+          merkle: {
+            ...valid.envelope.merkle,
+            pathIndices: [2, ...valid.envelope.merkle.pathIndices.slice(1)],
+          },
+        },
+      })
+    ).toThrow(/0 or 1/i);
   });
 });

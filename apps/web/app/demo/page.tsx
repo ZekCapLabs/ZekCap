@@ -1,1 +1,3 @@
-export { default } from "../security-lab/page";
+import SecurityLabPage from "../security-lab/page";
+
+export default SecurityLabPage;

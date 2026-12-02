@@ -96,17 +96,127 @@ export function saveSessionCredential(
   }
 }
 
+const U64_MAX = (1n << 64n) - 1n;
+
+function assertCanonicalHex32(hex: unknown, label: string, nonZero = false): string {
+  if (typeof hex !== "string") {
+    throw new Error(`Invalid ${label}: expected 64-char hex string.`);
+  }
+  const clean = hex.startsWith("0x") ? hex.slice(2).toLowerCase() : hex.toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(clean)) {
+    throw new Error(`Invalid ${label}: must be exactly 64 hex characters.`);
+  }
+  const val = BigInt("0x" + clean);
+  if (val >= BN254_R || (nonZero && val === 0n)) {
+    throw new Error(`Invalid ${label}: outside canonical BN254 Fr scalar bounds.`);
+  }
+  return clean;
+}
+
+function assertU64Decimal(raw: unknown, label: string, positive = false): string {
+  if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
+    throw new Error(`Invalid attribute "${label}": expected unsigned integer string.`);
+  }
+  const v = BigInt(raw);
+  if (v > U64_MAX || (positive && v <= 0n)) {
+    throw new Error(`Invalid attribute "${label}": out of 64-bit protocol bounds.`);
+  }
+  return v.toString();
+}
+
+/** Validates untrusted JSON/session passport payloads before storing in RAM vault or calling prover. */
+export function validateBrowserCredential(raw: unknown): LocalBrowserCredential {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid ZekCap credential JSON: expected object.");
+  }
+  const obj = raw as Partial<LocalBrowserCredential>;
+  const subjectSecretHex = assertCanonicalHex32(obj.subjectSecretHex, "subjectSecretHex", true);
+  const env = obj.envelope;
+  if (!env || typeof env !== "object") {
+    throw new Error("Invalid ZekCap credential JSON: missing envelope.");
+  }
+  const attrs = env.attributes;
+  if (!attrs || typeof attrs !== "object") {
+    throw new Error("Invalid ZekCap credential JSON: missing attributes.");
+  }
+  const merkle = env.merkle;
+  if (
+    !merkle ||
+    !Array.isArray(merkle.siblingsHex) ||
+    merkle.siblingsHex.length !== MERKLE_DEPTH ||
+    !Array.isArray(merkle.pathIndices) ||
+    merkle.pathIndices.length !== MERKLE_DEPTH
+  ) {
+    throw new Error(
+      `Invalid ZekCap credential JSON: expected depth-${MERKLE_DEPTH} siblingsHex and pathIndices.`
+    );
+  }
+
+  const envRec = env as unknown as Record<string, unknown>;
+  const rootHex = assertCanonicalHex32(env.rootHex, "envelope.rootHex", true);
+  const saltHex = assertCanonicalHex32(env.saltHex, "envelope.saltHex", false);
+  const leafHex = assertCanonicalHex32(
+    merkle.leafHex ?? envRec.leafHex,
+    "envelope.leafHex",
+    true
+  );
+  const rawLeafIndex = merkle.leafIndex ?? envRec.leafIndex;
+  const siblingsHex = merkle.siblingsHex.map((s, i) =>
+    assertCanonicalHex32(s, `envelope.merkle.siblingsHex[${i}]`, false)
+  );
+  const pathIndices = merkle.pathIndices.map((idx, i) => {
+    if (idx !== 0 && idx !== 1) {
+      throw new Error(`Invalid envelope.merkle.pathIndices[${i}]: expected 0 or 1.`);
+    }
+    return idx;
+  });
+
+  const income = assertU64Decimal(attrs.income, "income", true);
+  const monthlyDebt = assertU64Decimal(attrs.monthlyDebt, "monthlyDebt", false);
+  const assets = assertU64Decimal(attrs.assets, "assets", false);
+  const allowance = assertU64Decimal(attrs.allowance, "allowance", false);
+  const expiryEpoch = assertU64Decimal(attrs.expiryEpoch, "expiryEpoch", false);
+  const schemaVer = String(env.schemaVersion ?? "1");
+  if (schemaVer !== "1") {
+    throw new Error(`Unsupported credential schemaVersion: ${schemaVer}`);
+  }
+
+  return {
+    schemaVersion: "1",
+    subjectSecretHex,
+    mode: env.issuerAddress === "LOCAL_EPHEMERAL_LAB" ? "ephemeral_lab" : "issuer_imported",
+    envelope: {
+      subjectRef: typeof env.subjectRef === "string" ? env.subjectRef : "imported-borrower",
+      issuerAddress: typeof env.issuerAddress === "string" ? env.issuerAddress : "UNKNOWN",
+      rootVersion: Number.isFinite(Number(env.rootVersion)) ? Number(env.rootVersion) : 0,
+      rootHex,
+      saltHex,
+      schemaVersion: schemaVer,
+      attributes: {
+        income,
+        monthlyDebt,
+        assets,
+        allowance,
+        expiryEpoch,
+      },
+      merkle: {
+        leafIndex: Number.isInteger(rawLeafIndex) ? Number(rawLeafIndex) : 0,
+        leafHex,
+        siblingsHex,
+        pathIndices,
+      },
+      issuedAt: typeof env.issuedAt === "string" ? env.issuedAt : "",
+    },
+  };
+}
+
 export function loadSessionCredential(): LocalBrowserCredential | null {
   if (typeof window === "undefined") return null;
   purgeLegacyLocalStorageCredential();
   try {
     const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as LocalBrowserCredential;
-    if (!parsed?.subjectSecretHex || !parsed?.envelope?.merkle?.siblingsHex?.length) {
-      return null;
-    }
-    return parsed;
+    return validateBrowserCredential(JSON.parse(raw));
   } catch {
     return null;
   }

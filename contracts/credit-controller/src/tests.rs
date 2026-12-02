@@ -623,3 +623,122 @@ fn rejects_stale_epoch_revoked_root_and_upgraded_policy_hash() {
         Err(Ok(ZekCapError::InactivePolicy))
     );
 }
+
+#[soroban_sdk::contract]
+pub struct AlwaysTrueVerifier;
+
+#[soroban_sdk::contractimpl]
+impl AlwaysTrueVerifier {
+    pub fn verify(
+        _env: Env,
+        _proof: zekcap_protocol_types::Groth16Proof,
+        _pub_signals: soroban_sdk::Vec<soroban_sdk::BytesN<32>>,
+    ) -> Result<bool, ZekCapError> {
+        Ok(true)
+    }
+}
+
+#[test]
+fn enforces_canonical_allowance_consistency_and_root_version_monotonicity() {
+    let env = Env::default();
+    env.ledger()
+        .set_timestamp(zekcap_test_utils::DEMO_LEDGER_TS);
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let (issuer, borrower, controller_id, market_a, market_b) =
+        zekcap_test_utils::canonical_addresses(&env);
+    let cred_id = env.register(CredentialRegistry, (admin.clone(),));
+    let pol_id = env.register(PolicyRegistry, (admin.clone(),));
+    let ver_id = env.register(AlwaysTrueVerifier, ());
+    env.register_at(
+        &controller_id,
+        CreditController,
+        (admin, cred_id.clone(), pol_id.clone(), ver_id),
+    );
+
+    let ctrl = CreditControllerClient::new(&env, &controller_id);
+    let cred = CredentialRegistryClient::new(&env, &cred_id);
+    let pol = PolicyRegistryClient::new(&env, &pol_id);
+
+    zekcap_test_utils::use_testnet_network_id(&env);
+    ctrl.init_domains(&zekcap_test_utils::demo_passphrase(&env));
+
+    let (proof_a, sig_a, _) = vector_borrow_3000_a(&env);
+    let (proof_b, sig_b, _) = vector_borrow_2500_b(&env);
+    let (proof_5k, sig_5k, _) = zekcap_test_utils::vector_borrow_5000_b(&env);
+
+    cred.set_issuer(&issuer, &true);
+    cred.publish_root(
+        &issuer,
+        &sig_a.root,
+        &1,
+        &1000,
+        &zekcap_test_utils::DEMO_EXPIRY_EPOCH,
+    );
+
+    pol.publish_policy(&market_a, &zekcap_test_utils::policy_a_v1_terms());
+    pol.activate_policy(&market_a, &1);
+    pol.publish_policy(&market_b, &zekcap_test_utils::policy_b_v1_terms());
+    pol.activate_policy(&market_b, &1);
+    ctrl.register_market(&market_a);
+    ctrl.register_market(&market_b);
+
+    assert_eq!(ctrl.get_canonical_allowance(&sig_a.credit_id), None);
+
+    // 1. Reserve under root_version=1, allowance=10_000 ZUSD -> sets CanonicalAllowance
+    ctrl.authorize_and_reserve(&market_a, &1, &borrower, &sig_a.amount, &proof_a, &sig_a);
+    assert_eq!(
+        ctrl.get_canonical_allowance(&sig_a.credit_id),
+        Some((1u32, 100_000_000_000i128))
+    );
+
+    // 2. Conflicting allowance under the SAME root_version=1 must fail with InvalidState
+    let mut inflated = sig_b.clone();
+    inflated.allowance = 200_000_000_000;
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(
+            &market_b,
+            &1,
+            &borrower,
+            &inflated.amount,
+            &proof_b,
+            &inflated,
+        ),
+        Err(Ok(ZekCapError::InvalidState))
+    );
+    assert!(!ctrl.is_nullifier_used(&inflated.nullifier));
+
+    // 3. Publish active root_version=2 upgrading allowance to 20_000 ZUSD (keeping v1 active)
+    let mut r2 = sig_a.root.to_array();
+    r2[0] = 0x00;
+    r2[31] ^= 0x05;
+    let r2_bn = soroban_sdk::BytesN::from_array(&env, &r2);
+    cred.publish_root(
+        &issuer,
+        &r2_bn,
+        &2,
+        &1000,
+        &zekcap_test_utils::DEMO_EXPIRY_EPOCH,
+    );
+    let mut upgraded_sig = sig_5k.clone();
+    upgraded_sig.root = r2_bn;
+    upgraded_sig.allowance = 200_000_000_000;
+    ctrl.authorize_and_reserve(
+        &market_b,
+        &1,
+        &borrower,
+        &upgraded_sig.amount,
+        &proof_5k,
+        &upgraded_sig,
+    );
+    assert_eq!(
+        ctrl.get_canonical_allowance(&sig_a.credit_id),
+        Some((2u32, 200_000_000_000i128))
+    );
+
+    // 4. Rolling back to older root_version=1 must fail (CredentialRegistry retired v1 cleanly)
+    assert_eq!(
+        ctrl.try_authorize_and_reserve(&market_b, &2, &borrower, &sig_b.amount, &proof_b, &sig_b),
+        Err(Ok(ZekCapError::InactiveRoot))
+    );
+}

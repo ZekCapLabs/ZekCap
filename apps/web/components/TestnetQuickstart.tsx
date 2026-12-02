@@ -33,13 +33,13 @@ function Step({
     <li className="flex flex-col sm:flex-row sm:items-center gap-3 py-3">
       <div className="flex items-start gap-3 flex-1 min-w-0">
         {done ? (
-          <CheckCircle2 aria-label="Done" className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+          <CheckCircle2 aria-label="Done" className="h-4 w-4 mt-0.5 shrink-0 text-[#86E8B7]" />
         ) : (
-          <Circle aria-label="Not done" className="h-4 w-4 mt-0.5 shrink-0 text-zinc-600" />
+          <Circle aria-label="Not done" className="h-4 w-4 mt-0.5 shrink-0 text-[#8a8569]/60" />
         )}
         <div className="min-w-0">
-          <div className="text-sm text-zinc-100">{title}</div>
-          <div className="text-xs text-zinc-400 break-words">{detail}</div>
+          <div className="text-sm text-[#DCD8B1]">{title}</div>
+          <div className="text-xs text-[#b5b08f] break-words">{detail}</div>
         </div>
       </div>
       {children}
@@ -48,10 +48,10 @@ function Step({
 }
 
 const BUTTON =
-  "shrink-0 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-white transition-colors";
+  "shrink-0 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-3.5 py-2 text-xs font-semibold text-[#140708] transition-colors";
 
 const BUTTON_SECONDARY =
-  "shrink-0 rounded-lg border border-zinc-700 hover:border-zinc-500 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors";
+  "shrink-0 rounded-lg border border-[#4D1212] bg-[#130c0d] hover:border-[#86E8B7]/60 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-[#DCD8B1] transition-colors";
 
 export function TestnetQuickstart() {
   const {
@@ -134,16 +134,16 @@ export function TestnetQuickstart() {
   return (
     <section
       aria-labelledby="quickstart-title"
-      className="rounded-xl border border-violet-500/30 bg-violet-950/10 p-4 sm:p-6"
+      className="rounded-xl border border-[#4D1212] bg-[#4D1212]/20 p-4 sm:p-6"
     >
-      <h2 id="quickstart-title" className="text-base font-semibold text-zinc-100">
+      <h2 id="quickstart-title" className="font-display text-lg font-semibold text-[#DCD8B1]">
         Four things to have
       </h2>
-      <p className="text-xs text-zinc-400 mt-1">
+      <p className="text-xs text-[#b5b08f] mt-1">
         Everything here is free test money. You need the Freighter browser extension set to Testnet.
       </p>
 
-      <ol className="mt-3 divide-y divide-zinc-800/80">
+      <ol className="mt-3 divide-y divide-[#321a1c]">
         <Step
           done={Boolean(wallet)}
           title="Connect wallet"
@@ -175,7 +175,7 @@ export function TestnetQuickstart() {
                 href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-violet-300 underline"
+                className="text-[#86E8B7] underline"
               >
                 Bought in {shortenHash(txHash, 8, 6)}
               </a>
@@ -218,20 +218,20 @@ export function TestnetQuickstart() {
       </ol>
 
       {isPublicDemoPassport(passport) && (
-        <p className="mt-2 text-xs text-amber-200/90">
+        <p className="mt-2 text-xs text-[#DCD8B1]/85">
           Demo passports are public: anyone can read their data and secret, and all visitors share
           their credit limits. A real passport stays only in your browser.
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-rose-300 break-words">
+        <p role="alert" className="mt-2 text-xs text-[#f5d0cc] break-words">
           {error}
         </p>
       )}
       {ready && (
         <Link
           href="/borrow"
-          className="mt-4 block rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3.5 text-center text-base font-medium text-white transition-colors"
+          className="mt-4 block rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-5 py-3.5 text-center font-display text-base font-semibold text-[#140708] transition-colors"
         >
           Continue to borrow
         </Link>

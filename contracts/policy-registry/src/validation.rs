@@ -36,6 +36,7 @@ pub fn validate_and_hash_terms(
         || terms.duration_seconds > MAX_DURATION_SECONDS
         || terms.max_dti_bps > MAX_BPS
         || terms.apr_bps > MAX_BPS
+        || terms.collateral_bps < 10_000
         || terms.collateral_bps > MAX_COLLATERAL_BPS
     {
         return Err(ZekCapError::InvalidTerms);

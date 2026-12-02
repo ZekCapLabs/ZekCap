@@ -1,36 +1,36 @@
 {
   "network": "testnet",
-  "executedAt": "2026-12-02T04:50:06.391Z",
+  "executedAt": "2026-12-02T08:27:44.394Z",
   "epoch": "20789",
   "steps": {
     "borrow3000A": {
-      "provingTimeMs": 2921,
+      "provingTimeMs": 2615,
       "loanId": "1",
       "collateral": "39000000000",
       "interest": "369863014",
-      "txHash": "ced5f2fd2d62ec4acfff29b238823d7beb65e6c0f1b2d0b362649a2a6afca3ce",
-      "ledger": 6032673,
-      "cpuInsns": 37247791,
+      "txHash": "c59c220878fb725c0567489b4e11a9b29baeebee4a96d59440fa40e1c9622993",
+      "ledger": 6035285,
+      "cpuInsns": 37292330,
       "readBytes": 116,
       "writeBytes": 2680,
-      "minResourceFee": 8102049
+      "minResourceFee": 8113764
     },
     "borrow2500B": {
-      "provingTimeMs": 1873,
+      "provingTimeMs": 1708,
       "loanId": "1",
       "globalExposure": "55000000000",
-      "txHash": "77af26c97dfd1ed2d8b7608dbba5bf04432b6aa6c495fbda6ae49b3ff07e1a9d",
-      "ledger": 6032674,
-      "cpuInsns": 37277258,
+      "txHash": "be6ec75c588718aff16e7e56cdb61b93f40707854deb4c9ae5d8137f9c6f9852",
+      "ledger": 6035286,
+      "cpuInsns": 37336424,
       "readBytes": 116,
       "writeBytes": 2680,
-      "minResourceFee": 6319796
+      "minResourceFee": 6328927
     },
     "validProofAllowanceExceeded": {
       "verifierOnChainAccepted": true,
       "verifierOnChainMetrics": {
-        "txHash": "d1530680e957654c94cedc98b20302197df0bdfe6195d3a4e8650f80ffdb7b72",
-        "ledger": 6032675,
+        "txHash": "ca6e404d5cdb458e1acc2825be6075709e992a461f7af784d2abec16d1056d28",
+        "ledger": 6035288,
         "cpuInsns": 31292450,
         "readBytes": 0,
         "writeBytes": 0,
@@ -44,8 +44,8 @@
     },
     "onChainInvalidProofRejected": {
       "result": false,
-      "txHash": "1d61ed77180a1a3b76fb862c3d8675d0b81958a206f0a944ea5aafe9c7a2cadf",
-      "ledger": 6032676,
+      "txHash": "db3fa771360fa9ae432fb350a180b2e15ced5568641bbbe1a29efc2ed78eaca6",
+      "ledger": 6035289,
       "cpuInsns": 31292450,
       "readBytes": 0,
       "writeBytes": 0,
@@ -61,31 +61,31 @@
     "repayMarketA": {
       "loanId": "1",
       "globalExposureAfter": "25000000000",
-      "txHash": "6cb3dab9336d5c799a0abc28275305cf5fda24defb302858e011c882a9743d0f",
-      "ledger": 6032677,
-      "cpuInsns": 2752436,
+      "txHash": "bc7d5df0c45349461e44d472a917b9b1357d19b2136ace499cbed12dc75dab38",
+      "ledger": 6035290,
+      "cpuInsns": 2791369,
       "readBytes": 116,
       "writeBytes": 2320,
-      "minResourceFee": 24294
+      "minResourceFee": 24306
     },
     "borrow5000BAfterRepay": {
-      "provingTimeMs": 1762,
+      "provingTimeMs": 1717,
       "loanId": "2",
       "globalExposureAfter": "75000000000",
-      "txHash": "580055b2a9e9385e3eee9a1fa2d5d53314d2cd1b9680441303835a5e8191c5cb",
-      "ledger": 6032678,
-      "cpuInsns": 37302950,
+      "txHash": "e14d6c84f5b1f843c7b85fb594005c0e675f29596805f2c180a9dbd06619aec5",
+      "ledger": 6035292,
+      "cpuInsns": 37359954,
       "readBytes": 116,
       "writeBytes": 2680,
-      "minResourceFee": 5132117
+      "minResourceFee": 5139523
     },
     "policyV2UpgradeDemo": {
       "v2Version": 2,
-      "v2Hash": "02d67f8b5944ebd05825b2d7be4a1ba1144bd6aa1cc26460bdfcd3c6831ba7bd",
+      "v2Hash": "14d7999443beb2f8e9f56283906a48a3090faf11cfa4a26e08b4c78c4e4db441",
       "activateV2Tx": {
-        "txHash": "3ad21d361be31890de229b1c808d01236476179b6ce9385a929062ffefe7b30e",
-        "ledger": 6032681,
-        "cpuInsns": 1277748,
+        "txHash": "6b5335670fd4329b3bdb2378fc36cb57e88b41220a26755d1b7d9609e73afdbc",
+        "ledger": 6035294,
+        "cpuInsns": 1277752,
         "readBytes": 0,
         "writeBytes": 1316,
         "minResourceFee": 14187
@@ -96,24 +96,24 @@
         "raw": "HostError: Error(Contract, #9)"
       },
       "repayActiveV1LoanB2Tx": {
-        "txHash": "8f9367800872ff9da526ecdb27a9f61b58b29b8dbb815a0ac79c50b950ab4de0",
-        "ledger": 6032682,
-        "cpuInsns": 2752436,
+        "txHash": "dc29a5b8f39b515856167c8c73bc1b1a86d21dc880e72cfb22e2247afc5beb3b",
+        "ledger": 6035295,
+        "cpuInsns": 2791369,
         "readBytes": 116,
         "writeBytes": 2320,
-        "minResourceFee": 24294
+        "minResourceFee": 24306
       },
       "repayActiveV1LoanB1Tx": {
-        "txHash": "f928c5158cfb671f7d889c7c1037416cc25017233c2390183b5a21b15f199aec",
-        "ledger": 6032683,
-        "cpuInsns": 2752436,
+        "txHash": "794ead0e6fbc5c54238b9a82165f1f6fb7a834301a5e21c8048d3599af095616",
+        "ledger": 6035296,
+        "cpuInsns": 2791369,
         "readBytes": 116,
         "writeBytes": 2320,
-        "minResourceFee": 24294
+        "minResourceFee": 24306
       },
       "finalExposure": "0",
       "restoredFlexibleVersion": 3
     }
   },
-  "latestLedger": 6032685
+  "latestLedger": 6035298
 }

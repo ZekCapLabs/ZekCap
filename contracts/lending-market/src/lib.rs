@@ -193,6 +193,23 @@ impl LendingMarket {
         Ok(loan)
     }
 
+    pub fn claim_surplus(env: Env, borrower: Address) -> Result<i128, ZekCapError> {
+        loans::execute_claim_surplus(&env, &borrower)
+    }
+
+    pub fn claimable_surplus(env: Env, borrower: Address) -> i128 {
+        storage::get_claimable_surplus(&env, &borrower)
+    }
+
+    pub fn claimable_surplus_total(env: Env) -> i128 {
+        storage::get_claimable_surplus_total(&env)
+    }
+
+    pub fn extend_claimable_surplus_ttl(env: Env, borrower: Address) {
+        storage::extend_instance(&env);
+        storage::extend_claimable_surplus_ttl(&env, &borrower);
+    }
+
     pub fn get_loan(env: Env, loan_id: u64) -> Result<Loan, ZekCapError> {
         storage::get_loan(&env, loan_id)
     }

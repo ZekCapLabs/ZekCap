@@ -9,12 +9,12 @@
 - **Network:** Stellar Testnet (`Protocol 30`, `"Test SDF Network ; September 2015"`)
 - **ZUSD SAC (`7` decimals):** `CAJ4FL2URH2AUFGJZPBV375HPOHLN57NFEKOLRMFQCWCAOWGXTCLA5CR`
 - **Deployed Contracts (`caatinga.artifacts.json`):**
-  - `credentialRegistry`: `CC734EEAXHXCQVH273XYGO36CYTX5ES2GYLA6H3G4U4VBU25FTT56FH3`
-  - `policyRegistry`: `CAUQAPDFOAKZTM7MOIWYAZQI7LVC6Y3LWVMEHXP4IAMDFFM5ZCY5T6JA`
-  - `zkVerifier`: `CBRSUNEBELW73NM5VGBRUPHIVJ7SG24RQFNVYIR7AV7YRJYYXQW5HKX5`
-  - `creditController`: `CAIJKSJUK3S4ZCIGJA4OLX2PA7JAZZ2FIRYHBYM2A2RSIJ7UFYKQF6HC`
-  - `marketA`: `CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE`
-  - `marketB`: `CD7IB2DQN5BT2U4OWMI4TYAKPKILRIFBATICE7TIMNLA3LMLVFA4LAQT`
+  - `credentialRegistry`: `CBIJFC2OUHROI332RORBDQ2252KKFBMRDDXYYSAYZMEZCFOZFRAAWWK7`
+  - `policyRegistry`: `CCB76F77FBCSFQTMA5D4V4MEUTGLEGRTV25FOLU73DREYRV7NEQ66E2L`
+  - `zkVerifier`: `CALI4THYYDRIXJIPJCW4W23H6HHG6P3SYS524MBQS6JE3JWEHYW4GZOG`
+  - `creditController`: `CDZY6YEHSBJVRZIM4BB3K45BMX25VLGQNCXMUSHBXIVP5VMZ7YENR34O`
+  - `marketA`: `CDXYPNKPPSTDBWJWW42QF7KMP2G7Q6TNYZTXZJOVSCHW7D3WJ6I5KAP2`
+  - `marketB`: `CB53PI6HUZELVQ2ZHFDCLJZDWEVDVZ6PZCUQN4N2B735FIN4ZPAYVOYH`
 
 ---
 
@@ -34,13 +34,13 @@
 
 ### `1:25 – 2:10` | Shared Cross-Market Allowance, Borrow, Repay & Cap Rejection (`/borrow`, `/portfolio`, Testnet Evidence)
 - **Screen:** Show `/borrow` & `/portfolio` alongside live Testnet demo output (`scripts/demo.ts`):
-  1. **Borrow `3,000 ZUSD` on Market A** (`tx: ced5f2fd...`, Ledger `6032673`) -> shared exposure = `3,000`.
-  2. **Borrow `2,500 ZUSD` on Market B** (`tx: 77af26c9...`, Ledger `6032674`) -> shared exposure = `5,500`.
-  3. **Valid `5,000 ZUSD` proof** accepted by `ZkVerifier` (`tx: d1530680...`) yet **blocked** by `CreditController` (`5,500 + 5,000 > 10,000`, `AllowanceExceeded #11`).
-  4. **Repay `3,000 ZUSD` on Market A** (`tx: 6cb3dab9...`) -> exposure drops to `2,500`; fresh **`5,000 ZUSD` on Market B** now succeeds (`tx: 580055b2...`, exposure = `7,500`).
+  1. **Borrow `3,000 ZUSD` on Market A** (`tx: c59c2208...`, Ledger `6035285`) -> shared exposure = `3,000`.
+  2. **Borrow `2,500 ZUSD` on Market B** (`tx: be6ec75c...`, Ledger `6035286`) -> shared exposure = `5,500`.
+  3. **Valid `5,000 ZUSD` proof** accepted by `ZkVerifier` (`tx: ca6e404d...`) yet **blocked** by `CreditController` (`5,500 + 5,000 > 10,000`, `AllowanceExceeded #11`).
+  4. **Repay `3,000 ZUSD` on Market A** (`tx: bc7d5df0...`) -> exposure drops to `2,500`; fresh **`5,000 ZUSD` on Market B** now succeeds (`tx: e14d6c84...`, exposure = `7,500`).
 
 ### `2:10 – 2:50` | Invalid Proof Rejection, Malleability & Policy Upgrade (`/security-lab`)
-- **Screen:** Open `/security-lab`, trigger live **Corrupted Proof Attack** and **BN254 `n + r` Malleability Probe** (showing `RPC SIMULATION ONLY` vs `SIGNED TESTNET TX` badges), point to recorded ON-CHAIN `verify == false` (`tx: 1d61ed77...`, Ledger `6032676`) and Policy V1 -> V2 upgrade (`tx: 3ad21d36...`) where stale V1 borrows fail while active V1 loans repay safely.
+- **Screen:** Open `/security-lab`, trigger live **Corrupted Proof Attack** and **BN254 `n + r` Malleability Probe** (showing `RPC SIMULATION ONLY` vs `SIGNED TESTNET TX` badges), point to recorded ON-CHAIN `verify == false` (`tx: db3fa771...`, Ledger `6035289`) and Policy V1 -> V2 upgrade (`tx: 6b533567...`) where stale V1 borrows fail while active V1 loans repay safely.
 - **Narration:** "Both invalid Groth16 pairings and non-canonical `n + r` Soroban modulus attacks fail cleanly on-chain, replay nullifiers lock double-spends, and versioned policies let pools upgrade without breaking active borrowers."
 
 ---

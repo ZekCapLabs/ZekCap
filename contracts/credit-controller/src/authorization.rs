@@ -114,6 +114,14 @@ pub fn verify_borrow_authorization(
         return Err(ZekCapError::InvalidProof);
     }
 
+    if let Some(canon) = storage::get_canonical_allowance(env, &signals.credit_id) {
+        if canon.root_version > root_rec.version
+            || (canon.root_version == root_rec.version && canon.allowance != signals.allowance)
+        {
+            return Err(ZekCapError::InvalidState);
+        }
+    }
+
     // Aggregate exposure & allowance reduction check
     let current_exposure = storage::get_exposure(env, &signals.credit_id);
     let new_global_exposure = checked_add_nonneg(current_exposure, amount)?;

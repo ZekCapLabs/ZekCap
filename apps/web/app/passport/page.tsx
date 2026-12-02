@@ -23,13 +23,14 @@ import {
   createBrowserCommitmentRequest,
   createEphemeralLabCredential,
   deriveCreditIdHex,
-  type LocalBrowserCredential,
+  validateBrowserCredential,
 } from "../../lib/passport";
 import { createProtocolClients } from "../../lib/rpc";
 import { hexToBytes } from "../../lib/proof-codec";
 
 export default function PassportPage() {
   const {
+    appMode,
     manifest,
     passport,
     setPassport,
@@ -37,6 +38,7 @@ export default function PassportPage() {
     sessionPersistEnabled,
     setSessionPersistEnabled,
   } = useAppContext();
+  const isProd = appMode === "production";
   const [creditIdHex, setCreditIdHex] = useState<string>("");
   const [onChainRootValid, setOnChainRootValid] = useState<boolean | null>(null);
   const [onChainExposure, setOnChainExposure] = useState<bigint | null>(null);
@@ -97,16 +99,7 @@ export default function PassportPage() {
     setErrMsg(null);
     setStatusMsg(null);
     try {
-      const parsed = JSON.parse(rawJson) as LocalBrowserCredential;
-      if (!parsed?.subjectSecretHex || !parsed?.envelope?.merkle?.siblingsHex?.length) {
-        throw new Error(
-          "Invalid ZekCap credential JSON: expected subjectSecretHex and depth-16 merkle envelope."
-        );
-      }
-      const normalized: LocalBrowserCredential = {
-        ...parsed,
-        mode: parsed.envelope.issuerAddress === "LOCAL_EPHEMERAL_LAB" ? "ephemeral_lab" : "issuer_imported",
-      };
+      const normalized = validateBrowserCredential(JSON.parse(rawJson));
       setPassport(normalized);
       setStatusMsg(
         sessionPersistEnabled
@@ -177,41 +170,44 @@ export default function PassportPage() {
       <FunnelSteps current={1} />
 
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Get ready to borrow</h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          A passport is a file with your financial data, confirmed by an issuer. It stays in this
-          browser. For the demo we prepared one for you.
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#DCD8B1]">
+          {isProd ? "Credit Passport & Onboarding" : "Get ready to borrow"}
+        </h1>
+        <p className="text-sm text-[#b5b08f] mt-1">
+          {isProd
+            ? "Import your issuer-verified ZK credit passport directly into volatile browser memory, or generate a blind enrollment commitment for underwriting."
+            : "A passport is a file with your financial data, confirmed by an issuer. It stays in this browser. For the demo we prepared one for you."}
         </p>
       </div>
 
-      <TestnetQuickstart />
+      {!isProd && <TestnetQuickstart />}
 
       {statusMsg && (
-        <div role="status" className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-950/30 text-xs text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+        <div role="status" className="p-3 rounded-lg border border-[#86E8B7]/35 bg-[#86E8B7]/10 text-xs text-[#86E8B7] flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-[#86E8B7] shrink-0" />
           <span>{statusMsg}</span>
         </div>
       )}
       {errMsg && (
-        <div role="alert" className="p-3 rounded-lg border border-rose-500/30 bg-rose-950/30 text-xs text-rose-200 break-words">
+        <div role="alert" className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-xs text-[#f5d0cc] break-words">
           {errMsg}
         </div>
       )}
 
       {passport && (
-        <section aria-labelledby="passport-title" className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-6">
+        <section aria-labelledby="passport-title" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="passport-title" className="text-base font-semibold text-zinc-100">
+              <h2 id="passport-title" className="font-display text-lg font-semibold text-[#DCD8B1]">
                 Your passport
               </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <p className="text-xs text-[#b5b08f] mt-0.5">
                 {passport.envelope.subjectRef}, {passport.mode === "issuer_imported" ? "issued and confirmed" : "sandbox only, cannot borrow"}
               </p>
             </div>
             <button
               onClick={() => setPassport(null)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 hover:border-rose-500/40 px-3 py-1.5 text-xs text-zinc-300 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D1212] bg-[#4D1212]/25 hover:bg-[#4D1212]/60 px-3 py-1.5 text-xs text-[#DCD8B1] transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Remove</span>
@@ -220,17 +216,17 @@ export default function PassportPage() {
 
           <div className="mt-5">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="text-zinc-300">Credit limit</span>
-              <span className="tabular-nums text-zinc-100">
+              <span className="text-[#b5b08f]">Credit limit</span>
+              <span className="font-mono tabular-nums text-[#DCD8B1]">
                 {formatZusd(used, { maxFractionDigits: 0 })} used of {formatZusd(allowance, { maxFractionDigits: 0 })}
               </span>
             </div>
-            <div className="mt-2 h-2 rounded-full bg-zinc-800 overflow-hidden">
-              <div className="h-full bg-violet-500 transition-all" style={{ width: `${Math.min(100, Math.max(0, pctUsed))}%` }} />
+            <div className="mt-2 h-2 rounded-full bg-[#4D1212]/45 overflow-hidden">
+              <div className="h-full bg-[#86E8B7] transition-all" style={{ width: `${Math.min(100, Math.max(0, pctUsed))}%` }} />
             </div>
           </div>
 
-          <p className={`mt-4 text-xs ${onChainRootValid === false ? "text-amber-300" : "text-zinc-400"}`}>
+          <p className={`mt-4 text-xs ${onChainRootValid === false ? "text-[#f5d0cc]" : "text-[#8a8569]"}`}>
             {onChainRootValid === null
               ? "Checking the passport registry..."
               : onChainRootValid
@@ -242,7 +238,7 @@ export default function PassportPage() {
             type="button"
             onClick={() => setShowPrivate((v) => !v)}
             aria-expanded={showPrivate}
-            className="mt-4 text-xs text-violet-300 underline underline-offset-4"
+            className="mt-4 text-xs text-[#86E8B7] underline underline-offset-4"
           >
             {showPrivate ? "Hide private data" : "Show private data"}
           </button>
@@ -258,11 +254,11 @@ export default function PassportPage() {
                 ],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-zinc-500">{k}</dt>
-                  <dd className="mt-0.5 text-sm tabular-nums text-zinc-100">{v}</dd>
+                  <dt className="text-[#8a8569]">{k}</dt>
+                  <dd className="mt-0.5 text-sm font-mono tabular-nums text-[#DCD8B1]">{v}</dd>
                 </div>
               ))}
-              <div className="col-span-2 sm:col-span-4 text-zinc-500 font-mono break-all">
+              <div className="col-span-2 sm:col-span-4 text-[#8a8569] font-mono break-all">
                 Credit ID {creditIdHex ? shortenHash(creditIdHex, 10, 8) : "..."}, root v{passport.envelope.rootVersion}{" "}
                 {shortenHash(passport.envelope.rootHex, 10, 8)}
               </div>
@@ -271,139 +267,89 @@ export default function PassportPage() {
         </section>
       )}
 
-      <Disclosure title="I have my own passport file" testId="import">
-        <div className="space-y-4">
-          <p className="text-xs text-zinc-400">
-            Load the JSON file your issuer gave you. It contains your secret, so keep it private. It is read in this browser and not uploaded.
-          </p>
-          <input
-            type="file"
-            accept=".json,application/json"
-            onChange={handleFileUpload}
-            className="block w-full text-xs text-zinc-300 file:mr-3 file:rounded-lg file:border-0 file:bg-violet-600/20 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-violet-300 hover:file:bg-violet-600/30"
-          />
-          <textarea
-            value={importText}
-            onChange={(e) => setImportText(e.target.value)}
-            placeholder="Or paste LocalBorrowerCredential JSON here..."
-            rows={4}
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-violet-500"
-          />
-          <button
-            onClick={() => handleImportJson(importText)}
-            disabled={!importText.trim()}
-            className="rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 px-4 py-2 text-xs font-medium text-white transition-colors"
-          >
-            Load Credential into Browser Vault
-          </button>
-        <label className="flex items-start gap-3 text-xs text-zinc-300 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={sessionPersistEnabled}
-          onChange={(e) => setSessionPersistEnabled(e.target.checked)}
-          className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-violet-500 focus:ring-violet-500"
-        />
-        <span>
-          <span className="font-medium text-zinc-100">
-            Keep it until I close this tab
-          </span>
-          <span className="block text-zinc-400 mt-0.5">
-            Off by default: the passport disappears when you reload. Either way it is never written to disk.
-          </span>
-        </span>
-      </label>
-        </div>
-      </Disclosure>
-
-      <Disclosure title="Tools for testers (not needed for a loan)" testId="tools">
-        <div className="space-y-8">
-          <section className="space-y-4">
+      {isProd ? (
+        <div className="space-y-6">
+          <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6 space-y-4">
             <div>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                <FlaskConical className="h-4 w-4 text-amber-400" />
-                <span>Sandbox passport</span>
-              </h3>
-              <p className="mt-1 text-xs text-zinc-400">
-                Made in this browser with numbers you choose. Good for proofs in the workbench. It is not
-                in the registry, so lenders refuse it.
+              <h2 className="font-display text-base font-semibold text-[#DCD8B1]">
+                1. Import Issuer Passport File
+              </h2>
+              <p className="mt-1 text-xs text-[#b5b08f]">
+                Load the `LocalBorrowerCredential` JSON issued by an authorized credit attestor. Your secret stays strictly in browser RAM and never uploads on-chain.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <label className="space-y-1">
-                <span className="text-zinc-400">Monthly Income (ZUSD)</span>
-                <input
-                  value={labIncome}
-                  onChange={(e) => setLabIncome(e.target.value)}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono text-zinc-100"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-zinc-400">Monthly Debt (ZUSD)</span>
-                <input
-                  value={labDebt}
-                  onChange={(e) => setLabDebt(e.target.value)}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono text-zinc-100"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-zinc-400">Liquid Assets (ZUSD)</span>
-                <input
-                  value={labAssets}
-                  onChange={(e) => setLabAssets(e.target.value)}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono text-zinc-100"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-zinc-400">Global Allowance (ZUSD)</span>
-                <input
-                  value={labAllowance}
-                  onChange={(e) => setLabAllowance(e.target.value)}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono text-zinc-100"
-                />
-              </label>
-            </div>
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFileUpload}
+              className="block w-full text-xs text-[#b5b08f] file:mr-3 file:rounded-lg file:border file:border-[#4D1212] file:bg-[#4D1212]/40 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#DCD8B1] hover:file:bg-[#4D1212]/70"
+            />
+            <textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder="Or paste LocalBorrowerCredential JSON here..."
+              rows={4}
+              className="w-full rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 text-xs font-mono text-[#DCD8B1] focus:outline-none focus:border-[#86E8B7]"
+            />
             <button
-              onClick={handleCreateLabPassport}
-              disabled={busy}
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-4 py-2 text-xs font-medium text-amber-200 transition-colors"
+              onClick={() => handleImportJson(importText)}
+              disabled={!importText.trim()}
+              className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-4 py-2 text-xs font-semibold text-[#140708] transition-colors"
             >
-              Generate Local Proof Lab Passport
+              Load Credential into Browser Vault
             </button>
+            <label className="flex items-start gap-3 text-xs text-[#b5b08f] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sessionPersistEnabled}
+                onChange={(e) => setSessionPersistEnabled(e.target.checked)}
+                className="mt-0.5 rounded border-[#4D1212] bg-[#0b0809] accent-[#86E8B7]"
+              />
+              <span>
+                <span className="font-medium text-[#DCD8B1]">
+                  Keep in volatile tab memory until closed
+                </span>
+                <span className="block text-[#8a8569] mt-0.5">
+                  Off by default: clears on reload. Never written to persistent disk or localStorage.
+                </span>
+              </span>
+            </label>
           </section>
-          <section className="space-y-3">
+
+          <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6 space-y-3">
             <div>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                <KeyRound className="h-4 w-4 text-emerald-400" />
-                <span>Enrollment commitment</span>
-              </h3>
-              <p className="mt-1 text-xs text-zinc-400">
-                What a borrower would send to an issuer. The secret stays here, only its hash leaves.
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#DCD8B1]">
+                <KeyRound className="h-4 w-4 text-[#86E8B7]" />
+                <span>2. Blind Enrollment Commitment</span>
+              </h2>
+              <p className="mt-1 text-xs text-[#b5b08f]">
+                Generate a fresh CSPRNG secret commitment locally before requesting underwriting from an issuer. Only the Poseidon commitment leaves your device.
               </p>
             </div>
             <div className="flex gap-2">
               <input
                 value={subjectRefInput}
                 onChange={(e) => setSubjectRefInput(e.target.value)}
-                placeholder="subject-ref-id"
-                className="flex-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
+                placeholder="Organization / applicant reference ID"
+                className="flex-1 rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1.5 text-xs font-mono text-[#DCD8B1]"
               />
               <button
                 onClick={handleGenerateCommitment}
                 disabled={busy}
-                className="rounded-md bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-100 flex items-center gap-1.5"
+                className="rounded-md border border-[#4D1212] bg-[#4D1212]/40 hover:bg-[#4D1212]/70 px-3 py-1.5 text-xs font-medium text-[#DCD8B1] flex items-center gap-1.5"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#86E8B7]" />
                 <span>Generate Commitment</span>
               </button>
             </div>
             {commitmentOut && (
               <div className="relative">
-                <pre className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-[11px] font-mono text-zinc-300 overflow-x-auto max-h-40">
+                <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 text-[11px] font-mono text-[#DCD8B1] overflow-x-auto max-h-40">
                   {commitmentOut}
                 </pre>
                 <button
                   onClick={() => navigator.clipboard.writeText(commitmentOut)}
-                  className="absolute top-2 right-2 p-1.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white"
+                  className="absolute top-2 right-2 p-1.5 rounded bg-[#130c0d] border border-[#321a1c] text-[#DCD8B1] hover:text-[#86E8B7]"
                   title="Copy commitment payload"
                 >
                   <Copy className="h-3 w-3" />
@@ -412,7 +358,152 @@ export default function PassportPage() {
             )}
           </section>
         </div>
-      </Disclosure>
+      ) : (
+        <>
+          <Disclosure title="I have my own passport file" testId="import">
+            <div className="space-y-4">
+              <p className="text-xs text-[#b5b08f]">
+                Load the JSON file your issuer gave you. It contains your secret, so keep it private. It is read in this browser and not uploaded.
+              </p>
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={handleFileUpload}
+                className="block w-full text-xs text-[#b5b08f] file:mr-3 file:rounded-lg file:border file:border-[#4D1212] file:bg-[#4D1212]/40 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#DCD8B1] hover:file:bg-[#4D1212]/70"
+              />
+              <textarea
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder="Or paste LocalBorrowerCredential JSON here..."
+                rows={4}
+                className="w-full rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 text-xs font-mono text-[#DCD8B1] focus:outline-none focus:border-[#86E8B7]"
+              />
+              <button
+                onClick={() => handleImportJson(importText)}
+                disabled={!importText.trim()}
+                className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-4 py-2 text-xs font-semibold text-[#140708] transition-colors"
+              >
+                Load Credential into Browser Vault
+              </button>
+            <label className="flex items-start gap-3 text-xs text-[#b5b08f] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sessionPersistEnabled}
+              onChange={(e) => setSessionPersistEnabled(e.target.checked)}
+              className="mt-0.5 rounded border-[#4D1212] bg-[#0b0809] accent-[#86E8B7]"
+            />
+            <span>
+              <span className="font-medium text-[#DCD8B1]">
+                Keep it until I close this tab
+              </span>
+              <span className="block text-[#8a8569] mt-0.5">
+                Off by default: the passport disappears when you reload. Either way it is never written to disk.
+              </span>
+            </span>
+          </label>
+            </div>
+          </Disclosure>
+
+          <Disclosure title="Tools for testers (not needed for a loan)" testId="tools">
+            <div className="space-y-8">
+              <section className="space-y-4">
+                <div>
+                  <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-[#DCD8B1]">
+                    <FlaskConical className="h-4 w-4 text-[#DCD8B1]" />
+                    <span>Sandbox passport</span>
+                  </h3>
+                  <p className="mt-1 text-xs text-[#b5b08f]">
+                    Made in this browser with numbers you choose. Good for proofs in the workbench. It is not
+                    in the registry, so lenders refuse it.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[#8a8569]">Monthly Income (ZUSD)</span>
+                    <input
+                      value={labIncome}
+                      onChange={(e) => setLabIncome(e.target.value)}
+                      className="w-full rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1.5 font-mono text-[#DCD8B1]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#8a8569]">Monthly Debt (ZUSD)</span>
+                    <input
+                      value={labDebt}
+                      onChange={(e) => setLabDebt(e.target.value)}
+                      className="w-full rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1.5 font-mono text-[#DCD8B1]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#8a8569]">Liquid Assets (ZUSD)</span>
+                    <input
+                      value={labAssets}
+                      onChange={(e) => setLabAssets(e.target.value)}
+                      className="w-full rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1.5 font-mono text-[#DCD8B1]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#8a8569]">Global Allowance (ZUSD)</span>
+                    <input
+                      value={labAllowance}
+                      onChange={(e) => setLabAllowance(e.target.value)}
+                      className="w-full rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1.5 font-mono text-[#DCD8B1]"
+                    />
+                  </label>
+                </div>
+                <button
+                  onClick={handleCreateLabPassport}
+                  disabled={busy}
+                  className="rounded-lg border border-[#DCD8B1]/35 bg-[#4D1212]/35 hover:bg-[#4D1212]/65 px-4 py-2 text-xs font-medium text-[#DCD8B1] transition-colors"
+                >
+                  Generate Local Proof Lab Passport
+                </button>
+              </section>
+              <section className="space-y-3">
+                <div>
+                  <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-[#DCD8B1]">
+                    <KeyRound className="h-4 w-4 text-[#86E8B7]" />
+                    <span>Enrollment commitment</span>
+                  </h3>
+                  <p className="mt-1 text-xs text-[#b5b08f]">
+                    What a borrower would send to an issuer. The secret stays here, only its hash leaves.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={subjectRefInput}
+                    onChange={(e) => setSubjectRefInput(e.target.value)}
+                    placeholder="subject-ref-id"
+                    className="flex-1 rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1.5 text-xs font-mono text-[#DCD8B1]"
+                  />
+                  <button
+                    onClick={handleGenerateCommitment}
+                    disabled={busy}
+                    className="rounded-md border border-[#4D1212] bg-[#4D1212]/40 hover:bg-[#4D1212]/70 px-3 py-1.5 text-xs font-medium text-[#DCD8B1] flex items-center gap-1.5"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#86E8B7]" />
+                    <span>Generate Commitment</span>
+                  </button>
+                </div>
+                {commitmentOut && (
+                  <div className="relative">
+                    <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 text-[11px] font-mono text-[#DCD8B1] overflow-x-auto max-h-40">
+                      {commitmentOut}
+                    </pre>
+                    <button
+                      onClick={() => navigator.clipboard.writeText(commitmentOut)}
+                      className="absolute top-2 right-2 p-1.5 rounded bg-[#130c0d] border border-[#321a1c] text-[#DCD8B1] hover:text-[#86E8B7]"
+                      title="Copy commitment payload"
+                    >
+                      <Copy className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </Disclosure>
+        </>
+      )}
     </div>
   );
 }

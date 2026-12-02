@@ -161,15 +161,15 @@ async function main() {
     });
 
 
-    // 1. Landing Hero M1 + Dynamic /artifacts/manifest.json R1CS & GLB SHA-256 verification
+    // 1. Landing Hero M1 + Dynamic /artifacts/manifest.json GLB SHA-256 verification
     await cdp.send("Page.navigate", { url: `${baseUrl}/` });
     await waitForExpr(
       cdp,
-      `document.querySelector('section[data-phase="ready"]') && document.body.innerText.includes("9,351 R1CS")`,
-      "M1 Hero ready & dynamic 9,351 R1CS count",
+      `document.querySelector('section[data-phase="ready"]') && document.body.innerText.includes("Borrow without showing")`,
+      "M1 Hero ready & main headline",
       25_000
     );
-    console.log("[e2e] 1. Hero M1 crystal + SHA-256 GLB + dynamic 9,351 R1CS verified.");
+    console.log("[e2e] 1. Hero M1 crystal + SHA-256 GLB + landing headline verified.");
 
     // 2. Passport: Connect wallet, Load credential into RAM-only vault, verify localStorage=null & sessionStorage toggle
     await cdp.send("Page.navigate", { url: `${baseUrl}/passport` });

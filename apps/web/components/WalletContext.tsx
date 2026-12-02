@@ -19,7 +19,17 @@ import {
   type LocalBrowserCredential,
 } from "../lib/passport";
 
+export type AppMode = "demo" | "production";
+
+const APP_MODE_STORAGE_KEY = "zekcap_app_mode_v1";
+const ENV_DEFAULT_MODE: AppMode =
+  process.env.NEXT_PUBLIC_APP_MODE === "production" ? "production" : "demo";
+const ENV_LOCK_MODE = process.env.NEXT_PUBLIC_LOCK_APP_MODE === "true";
+
 interface AppContextValue {
+  appMode: AppMode;
+  setAppMode: (mode: AppMode) => void;
+  modeLocked: boolean;
   manifest: DeploymentManifest | null;
   manifestError: string | null;
   wallet: WalletConnection | null;
@@ -59,6 +69,19 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [passport, setPassportState] = useState<LocalBrowserCredential | null>(null);
   const [sessionPersistEnabled, setSessionPersistEnabledState] = useState(false);
   const [activeLoanCount, setActiveLoanCount] = useState(0);
+  const [appMode, setAppModeState] = useState<AppMode>(ENV_DEFAULT_MODE);
+
+  const setAppMode = useCallback((next: AppMode) => {
+    if (ENV_LOCK_MODE) return;
+    setAppModeState(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem(APP_MODE_STORAGE_KEY, next);
+      } catch {
+        // Ignore restricted storage contexts
+      }
+    }
+  }, []);
 
   const setPassport = useCallback(
     (cred: LocalBrowserCredential | null, persistSession?: boolean) => {
@@ -103,6 +126,22 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    if (!ENV_LOCK_MODE && typeof window !== "undefined") {
+      try {
+        const param = new URLSearchParams(window.location.search).get("mode");
+        if (param === "production" || param === "demo") {
+          setAppModeState(param);
+          window.sessionStorage.setItem(APP_MODE_STORAGE_KEY, param);
+        } else {
+          const saved = window.sessionStorage.getItem(APP_MODE_STORAGE_KEY);
+          if (saved === "production" || saved === "demo") {
+            setAppModeState(saved);
+          }
+        }
+      } catch {
+        // Ignore URL/storage read errors
+      }
+    }
     purgeLegacyLocalStorageCredential();
     const restored = loadSessionCredential();
     if (restored) {
@@ -167,6 +206,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider
       value={{
+        appMode,
+        setAppMode,
+        modeLocked: ENV_LOCK_MODE,
         manifest,
         manifestError,
         wallet,

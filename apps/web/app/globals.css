@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
 @theme inline {
+  --font-display: var(--font-space-grotesk), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
 
 :root {
   color-scheme: dark;
-  --bg: #090a0c;
-  --color-night: #0c0e0c;
-  --color-paper: #f0e5c8;
-  --color-dots: #c9d4b8;
-  --color-tech: #7fa8a3;
-  --color-muted: #7f8a6a;
-  --surface: #111216;
-  --surface-elevated: #18191f;
-  --border: #27272a;
-  --accent: #8b5cf6;
-  --accent-muted: #6d28d9;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
+  --brand-mint: #86e8b7;
+  --brand-sand: #dcd8b1;
+  --brand-burgundy: #4d1212;
+  --bg: #0b0809;
+  --color-night: #0f0a0b;
+  --color-paper: #dcd8b1;
+  --color-dots: #dcd8b1;
+  --color-tech: #86e8b7;
+  --color-muted: #8a8569;
+  --surface: #130c0d;
+  --surface-elevated: #1c1012;
+  --border: #321a1c;
+  --accent: #86e8b7;
+  --accent-muted: #4d1212;
+  --text-primary: #dcd8b1;
+  --text-secondary: #b5b08f;
 }
 
 * {
@@ -41,7 +44,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fine SVG fractalNoise film grain overlay adapted from the studio shader aesthetic */
+/* Fine SVG fractalNoise film grain overlay */
 .zekcap-grain {
   position: relative;
 }
@@ -55,7 +58,7 @@ body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.7 0 0 0 -0.6'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   background-repeat: repeat;
   filter: invert(1);
-  opacity: 0.045;
+  opacity: 0.04;
 }
 
 @keyframes zekcapPillRise {
@@ -87,14 +90,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090a0c;
+  background: #0b0809;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #4d1212;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #6c1c1c;
 }

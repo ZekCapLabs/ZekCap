@@ -112,7 +112,7 @@ async function main() {
       let box: { right: number; scroll: number } | null = null;
       for (let attempt = 0; attempt < 80 && !box; attempt++) {
         box = await cdp.evaluate<{ right: number; scroll: number } | null>(
-          `(() => { const b = document.querySelector('button[aria-label="Toggle navigation"]'); return b && document.body.innerText.includes("ZekCap Protocol") ? { right: b.getBoundingClientRect().right, scroll: document.documentElement.scrollWidth } : null; })()`
+          `(() => { const b = document.querySelector('button[aria-label="Toggle navigation"]'); return b && document.body.innerText.includes(${JSON.stringify(r.mustMatch)}) ? { right: b.getBoundingClientRect().right, scroll: document.documentElement.scrollWidth } : null; })()`
         );
         if (!box) await new Promise((res) => setTimeout(res, 250));
       }

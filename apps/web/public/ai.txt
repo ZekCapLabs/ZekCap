@@ -1,0 +1,13 @@
+# AI Discovery Policy for ZekCap
+# Global Zero-Knowledge Credit Protocol on Stellar Soroban
+
+User-Agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /deployments/
+Allow: /artifacts/
+
+Sitemap: /sitemap.xml
+LLMs-Txt: /llms.txt
+LLMs-Full-Txt: /llms-full.txt

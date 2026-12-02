@@ -66,20 +66,35 @@ export default function PortfolioPage() {
         setExpB(bSim.result);
       }
 
+      const marketDefs = [
+        { key: "A" as const, id: manifest.contracts.marketA.contractId, client: clients.marketA },
+        { key: "B" as const, id: manifest.contracts.marketB.contractId, client: clients.marketB },
+      ];
+      const nextIds = await Promise.all(
+        marketDefs.map(async (m) => ({
+          ...m,
+          nextId: (await (await m.client.next_loan_id()).simulate()).result,
+        }))
+      );
+
+      const CONCURRENCY = 12;
       const gathered: LoanEntry[] = [];
-      for (const [mKey, mId, mClient] of [
-        ["A", manifest.contracts.marketA.contractId, clients.marketA],
-        ["B", manifest.contracts.marketB.contractId, clients.marketB],
-      ] as const) {
-        const nextIdSim = await (await mClient.next_loan_id()).simulate();
-        const nextId = nextIdSim.result;
-        const startId = nextId > 25n ? nextId - 25n : 1n;
-        for (let id = nextId - 1n; id >= startId && id >= 1n; id--) {
-          const lSim = await (await mClient.get_loan({ loan_id: id })).simulate();
-          if (lSim.result.isOk()) {
-            const loan = lSim.result.unwrap();
-            if (!wallet || loan.borrower === wallet.address) {
-              gathered.push({ marketKey: mKey, marketId: mId, loan });
+      for (const m of nextIds) {
+        const ids: bigint[] = [];
+        for (let id = m.nextId - 1n; id >= 1n; id--) {
+          ids.push(id);
+        }
+        for (let i = 0; i < ids.length; i += CONCURRENCY) {
+          const batch = ids.slice(i, i + CONCURRENCY);
+          const sims = await Promise.all(
+            batch.map(async (id) => (await m.client.get_loan({ loan_id: id })).simulate())
+          );
+          for (const lSim of sims) {
+            if (lSim.result.isOk()) {
+              const loan = lSim.result.unwrap();
+              if (!wallet || loan.borrower === wallet.address) {
+                gathered.push({ marketKey: m.key, marketId: m.id, loan });
+              }
             }
           }
         }
@@ -115,8 +130,8 @@ export default function PortfolioPage() {
       const sent = await submitWithRestoreCheck(assembled);
       sent.result.unwrap();
       const txHash = sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
-      setStatusMsg({ text: `Loan repaid. Your collateral of ${formatZusd(entry.loan.collateral)} is back in your wallet.`, txHash });
       await Promise.all([refreshPortfolio(), refreshWalletState()]);
+      setStatusMsg({ text: `Loan repaid. Your collateral of ${formatZusd(entry.loan.collateral)} is back in your wallet.`, txHash });
     } catch (err: unknown) {
       setErrMsg(formatProtocolError(err));
     } finally {
@@ -139,8 +154,8 @@ export default function PortfolioPage() {
       const sent = await submitWithRestoreCheck(assembled);
       sent.result.unwrap();
       const txHash = sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
-      setStatusMsg({ text: `Overdue loan #${entry.loan.id} settled. The debt went to the pool, the rest of the collateral to the borrower.`, txHash });
       await Promise.all([refreshPortfolio(), refreshWalletState()]);
+      setStatusMsg({ text: `Overdue loan #${entry.loan.id} settled. The debt went to the pool, the rest of the collateral to the borrower.`, txHash });
     } catch (err: unknown) {
       setErrMsg(formatProtocolError(err));
     } finally {
@@ -154,7 +169,7 @@ export default function PortfolioPage() {
   const loanTable = (
     <div className="overflow-x-auto">
       <table className="block md:table w-full text-left text-xs font-mono">
-        <thead className="hidden md:table-header-group bg-zinc-950/70 text-zinc-400 border-b border-zinc-800">
+        <thead className="hidden md:table-header-group bg-[#0b0809] text-[#8a8569] border-b border-[#321a1c]">
           <tr>
             <th className="px-4 py-3">Loan</th>
             <th className="px-4 py-3">Amount</th>
@@ -165,7 +180,7 @@ export default function PortfolioPage() {
             <th className="px-4 py-3">Action</th>
           </tr>
         </thead>
-        <tbody className="block md:table-row-group divide-y divide-zinc-800/70">
+        <tbody className="block md:table-row-group divide-y divide-[#321a1c]">
           {loans.map((entry) => {
             const st = Number(entry.loan.status);
             const stLabel =
@@ -179,27 +194,27 @@ export default function PortfolioPage() {
             const pastDue = st === LoanStatus.Active && isLoanPastDue(entry.loan.due_at, ledgerTimestampSec);
             const dueText = formatDueCountdown(entry.loan.due_at, ledgerTimestampSec);
             return (
-              <tr key={tag} className="grid grid-cols-2 py-2 md:table-row md:py-0 hover:bg-zinc-900/50">
-                <td data-label="Loan" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-zinc-100">
+              <tr key={tag} className="grid grid-cols-2 py-2 md:table-row md:py-0 hover:bg-[#4D1212]/20">
+                <td data-label="Loan" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-[#DCD8B1]">
                   Lender {entry.marketKey}, loan {entry.loan.id.toString()}
                 </td>
-                <td data-label="Amount" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums">{formatZusd(entry.loan.principal)}</td>
-                <td data-label="Interest" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-zinc-300">
+                <td data-label="Amount" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-[#DCD8B1]">{formatZusd(entry.loan.principal)}</td>
+                <td data-label="Interest" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-[#b5b08f]">
                   {formatZusd(entry.loan.interest)}
                 </td>
-                <td data-label="Collateral" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-zinc-300">
+                <td data-label="Collateral" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-[#b5b08f]">
                   {formatZusd(entry.loan.collateral)}
                 </td>
-                <td data-label="Rules" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">v{entry.loan.policy_version}</td>
-                <td data-label="Status" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">
+                <td data-label="Rules" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-[#b5b08f]">v{entry.loan.policy_version}</td>
+                <td data-label="Status" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] ${
                         st === LoanStatus.Active
-                          ? "bg-violet-500/15 text-violet-300"
+                          ? "bg-[#4D1212] text-[#DCD8B1]"
                           : st === LoanStatus.Repaid
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-rose-500/15 text-rose-300"
+                          ? "bg-[#86E8B7]/15 text-[#86E8B7]"
+                          : "bg-[#4D1212]/70 text-[#f5d0cc]"
                       }`}
                     >
                       {stLabel}
@@ -208,8 +223,8 @@ export default function PortfolioPage() {
                       <span
                         className={`px-2 py-0.5 rounded text-[11px] border ${
                           pastDue
-                            ? "bg-rose-500/10 text-rose-300 border-rose-500/30"
-                            : "bg-zinc-800/80 text-zinc-400 border-zinc-700/60"
+                            ? "bg-[#4D1212]/60 text-[#f5d0cc] border-[#a94444]/60"
+                            : "bg-[#130c0d] text-[#b5b08f] border-[#321a1c]"
                         }`}
                       >
                         {dueText}
@@ -217,14 +232,14 @@ export default function PortfolioPage() {
                     )}
                   </div>
                 </td>
-                <td data-label="Action" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-zinc-500 max-md:before:content-[attr(data-label)] max-md:col-span-2 px-4 py-2 md:py-3">
+                <td data-label="Action" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] max-md:col-span-2 px-4 py-2 md:py-3">
                   {st === LoanStatus.Active ? (
                     <div className="flex flex-wrap items-center gap-2">
                       {wallet && wallet.address === entry.loan.borrower && (
                         <button
                           onClick={() => handleRepay(entry)}
                           disabled={actionBusy === tag || actionBusy === settleTag}
-                          className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3.5 py-2 text-sm font-sans font-medium text-white"
+                          className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-50 px-3.5 py-2 text-sm font-sans font-semibold text-[#140708]"
                         >
                           {actionBusy === tag
                                   ? "Repaying..."
@@ -235,20 +250,20 @@ export default function PortfolioPage() {
                         <button
                           onClick={() => handleSettleDefault(entry)}
                           disabled={actionBusy === settleTag || actionBusy === tag}
-                          className="rounded bg-rose-600 hover:bg-rose-500 disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-white"
+                          className="rounded border border-[#a94444]/60 bg-[#4D1212] hover:bg-[#641919] disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-[#DCD8B1]"
                         >
                           {actionBusy === settleTag ? "Settling..." : "Settle Default"}
                         </button>
                       )}
                       {(!wallet || (!pastDue && wallet.address !== entry.loan.borrower)) && (
-                        <span className="text-zinc-500 inline-flex items-center gap-1">
+                        <span className="text-[#8a8569] inline-flex items-center gap-1">
                           <ShieldAlert className="h-3 w-3" />{" "}
                           {pastDue ? "Anyone can settle it" : "Only the borrower can repay"}
                         </span>
                       )}
                     </div>
                   ) : (
-                    <span className="text-zinc-500">Closed</span>
+                    <span className="text-[#8a8569]">Closed</span>
                   )}
                 </td>
               </tr>
@@ -265,13 +280,13 @@ export default function PortfolioPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">My loans</h1>
-          <p className="text-sm text-zinc-400 mt-1">Repay a loan to get your collateral and your credit limit back.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#DCD8B1]">My loans</h1>
+          <p className="text-sm text-[#b5b08f] mt-1">Repay a loan to get your collateral and your credit limit back.</p>
         </div>
         <button
           onClick={refreshPortfolio}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 hover:border-zinc-500 px-3 py-2 text-xs text-zinc-200"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#4D1212] bg-[#130c0d] hover:border-[#86E8B7]/60 px-3 py-2 text-xs text-[#DCD8B1]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>Refresh</span>
@@ -279,9 +294,9 @@ export default function PortfolioPage() {
       </div>
 
       {statusMsg && (
-        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 sm:p-5">
-          <p className="flex items-start gap-2 text-sm text-emerald-100">
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+        <div role="status" className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.08] p-4 sm:p-5">
+          <p className="flex items-start gap-2 text-sm text-[#DCD8B1]">
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-[#86E8B7]" />
             <span>{statusMsg.text}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -289,69 +304,72 @@ export default function PortfolioPage() {
               href={`https://stellar.expert/explorer/testnet/tx/${statusMsg.txHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-violet-300 underline underline-offset-4"
+              className="text-[#86E8B7] underline underline-offset-4"
             >
               View transaction
             </a>
-            <Link href="/borrow" className="text-violet-300 underline underline-offset-4">
+            <Link href="/borrow" className="text-[#86E8B7] underline underline-offset-4">
               Take another loan
             </Link>
-            <Link href="/security-lab" className="text-violet-300 underline underline-offset-4">
+            <Link href="/security-lab" className="text-[#86E8B7] underline underline-offset-4">
               See how attacks are refused
             </Link>
           </div>
         </div>
       )}
       {errMsg && (
-        <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-950/30 text-xs text-rose-200">
+        <div className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-xs text-[#f5d0cc]">
           {errMsg}
         </div>
       )}
 
       {!wallet ? (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
-          <p className="text-sm text-zinc-300">Connect the wallet you borrowed with to see and repay your loans.</p>
+        <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 sm:p-6">
+          <h2 className="font-display text-base font-semibold text-[#DCD8B1] mb-2">
+            Connect wallet to inspect and repay loans
+          </h2>
+          <p className="text-sm text-[#b5b08f]">Connect the wallet you borrowed with to see and repay your loans.</p>
           <button
             onClick={connectWallet}
-            className="mt-4 rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3 text-sm font-medium text-white"
+            className="mt-4 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-5 py-3 text-sm font-semibold text-[#140708]"
           >
             Show my loans
           </button>
         </section>
       ) : loans.length === 0 ? (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
-          <p className="text-sm text-zinc-300">
+        <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 sm:p-6">
+          <p className="text-sm text-[#b5b08f]">
             {loading ? "Looking for your loans..." : "You have no loans among the latest ones."}
           </p>
           {!loading && (
             <Link
               href="/borrow"
-              className="mt-4 inline-block rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3 text-sm font-medium text-white"
+              className="mt-4 inline-block rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-5 py-3 text-sm font-semibold text-[#140708]"
             >
               Take a loan
             </Link>
           )}
         </section>
       ) : (
-        <section aria-label="Your loans" className="rounded-xl border border-zinc-800 bg-zinc-900/40 overflow-hidden">
+        <section aria-label="Your loans" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 overflow-hidden">
           {loanTable}
         </section>
       )}
 
       {passport && (
-        <section aria-labelledby="limit-title" className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-6">
+        <section aria-labelledby="limit-title" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6">
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <h2 id="limit-title" className="text-zinc-300">
+            <h2 id="limit-title" className="font-display text-[#DCD8B1]">
               Credit limit of this passport
             </h2>
-            <span className="tabular-nums text-zinc-100">
+            <span className="font-mono tabular-nums text-[#86E8B7]">
               {formatZusd(globalExp, { maxFractionDigits: 0 })} of {formatZusd(allowance, { maxFractionDigits: 0 })}
             </span>
           </div>
-          <div className="mt-2 h-2 rounded-full bg-zinc-800 overflow-hidden">
-            <div className="h-full bg-violet-500 transition-all" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+          <div className="mt-2 h-2 rounded-full bg-[#4D1212]/45 overflow-hidden">
+            <div className="h-full bg-[#86E8B7] transition-all" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
           </div>
-          <p className="mt-3 text-xs tabular-nums text-zinc-400">
+          <p className="mt-3 text-xs tabular-nums text-[#8a8569]">
             Lender A {formatZusd(expA, { maxFractionDigits: 0 })}, lender B {formatZusd(expB, { maxFractionDigits: 0 })}. Credit ID{" "}
             <span className="font-mono">{creditIdHex ? shortenHash(creditIdHex, 8, 6) : "..."}</span>
           </p>

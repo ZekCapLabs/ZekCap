@@ -3,8 +3,8 @@
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "protocolVersion": 30,
-  "deployedAt": "2026-12-02T04:46:23.110Z",
-  "deployDurationMs": 190838,
+  "deployedAt": "2026-12-02T08:26:50.190Z",
+  "deployDurationMs": 211586,
   "asset": {
     "code": "ZUSD",
     "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
@@ -12,8 +12,8 @@
     "decimals": 7
   },
   "domains": {
-    "creditDomainHex": "1f51f94cdf9d04c4736cd5c29c929511ee83a8b91af888e28fd0110a879b10ec",
-    "proofDomainHex": "2fed9f26a9e7e48a9450f6938598b136ce87bc491944fd0458c5e746340d0b0d",
+    "creditDomainHex": "23e0b164a99fadcdfcc926de2a2877b143cd2a8347af69803f1a4162af423e86",
+    "proofDomainHex": "144521e260fea3e4d2d9d0c2945d22a08527751df121e2884c066d3094b4c61e",
     "circuitVersion": 1
   },
   "circuit": {
@@ -25,26 +25,26 @@
   },
   "contracts": {
     "credentialRegistry": {
-      "contractId": "CC734EEAXHXCQVH273XYGO36CYTX5ES2GYLA6H3G4U4VBU25FTT56FH3",
+      "contractId": "CBIJFC2OUHROI332RORBDQ2252KKFBMRDDXYYSAYZMEZCFOZFRAAWWK7",
       "wasmHash": "ce41acbd5e90ce5b59a91a15d791c1c5abf807768e998b11884843ad974ded6c",
       "deployTxHash": null,
       "dependsOn": []
     },
     "policyRegistry": {
-      "contractId": "CAUQAPDFOAKZTM7MOIWYAZQI7LVC6Y3LWVMEHXP4IAMDFFM5ZCY5T6JA",
-      "wasmHash": "0c299286ed55e883b576df082e1551e02d0f7e62f792f281a4abc5208e52c9df",
+      "contractId": "CCB76F77FBCSFQTMA5D4V4MEUTGLEGRTV25FOLU73DREYRV7NEQ66E2L",
+      "wasmHash": "4cc2c9e5d8b187988f2a0d57b7987d607bea35748d541f6cf2aef2c4c755111a",
       "deployTxHash": null,
       "dependsOn": []
     },
     "zkVerifier": {
-      "contractId": "CBRSUNEBELW73NM5VGBRUPHIVJ7SG24RQFNVYIR7AV7YRJYYXQW5HKX5",
+      "contractId": "CALI4THYYDRIXJIPJCW4W23H6HHG6P3SYS524MBQS6JE3JWEHYW4GZOG",
       "wasmHash": "6cf76f3c51ea54692d6f0e0b7b1c5f7f091e28537ab0b090a57903c21e98141d",
       "deployTxHash": null,
       "dependsOn": []
     },
     "creditController": {
-      "contractId": "CAIJKSJUK3S4ZCIGJA4OLX2PA7JAZZ2FIRYHBYM2A2RSIJ7UFYKQF6HC",
-      "wasmHash": "6f051a53fd0ed0a382e72053ed8b80bfa95d64de684ce55908661540ae290cdf",
+      "contractId": "CDZY6YEHSBJVRZIM4BB3K45BMX25VLGQNCXMUSHBXIVP5VMZ7YENR34O",
+      "wasmHash": "7f58d073dc96efb8c076e61f6f860779294e1536324fa546b9a968a919ccb62c",
       "deployTxHash": null,
       "dependsOn": [
         "credentialRegistry",
@@ -53,8 +53,8 @@
       ]
     },
     "marketA": {
-      "contractId": "CDOO7WHPEQWHFXJ4F6RB6EW7ZW24HYTKCTIIQXRWSS4524ZNN6DOF7DE",
-      "wasmHash": "3888a6914ac899cf14ca4c2913965e10aa0e34c10641f3893da53a943f022472",
+      "contractId": "CDXYPNKPPSTDBWJWW42QF7KMP2G7Q6TNYZTXZJOVSCHW7D3WJ6I5KAP2",
+      "wasmHash": "96c0045811a33eb60fbc87dbc7475d80c5fc02d62302fa67190918e21584354c",
       "deployTxHash": null,
       "dependsOn": [
         "creditController",
@@ -62,8 +62,8 @@
       ]
     },
     "marketB": {
-      "contractId": "CD7IB2DQN5BT2U4OWMI4TYAKPKILRIFBATICE7TIMNLA3LMLVFA4LAQT",
-      "wasmHash": "3888a6914ac899cf14ca4c2913965e10aa0e34c10641f3893da53a943f022472",
+      "contractId": "CB53PI6HUZELVQ2ZHFDCLJZDWEVDVZ6PZCUQN4N2B735FIN4ZPAYVOYH",
+      "wasmHash": "96c0045811a33eb60fbc87dbc7475d80c5fc02d62302fa67190918e21584354c",
       "deployTxHash": null,
       "dependsOn": [
         "creditController",
@@ -73,10 +73,10 @@
   },
   "localWasmChecksums": {
     "credentialRegistry": "ce41acbd5e90ce5b59a91a15d791c1c5abf807768e998b11884843ad974ded6c",
-    "policyRegistry": "0c299286ed55e883b576df082e1551e02d0f7e62f792f281a4abc5208e52c9df",
+    "policyRegistry": "4cc2c9e5d8b187988f2a0d57b7987d607bea35748d541f6cf2aef2c4c755111a",
     "zkVerifier": "6cf76f3c51ea54692d6f0e0b7b1c5f7f091e28537ab0b090a57903c21e98141d",
-    "creditController": "6f051a53fd0ed0a382e72053ed8b80bfa95d64de684ce55908661540ae290cdf",
-    "lendingMarket": "3888a6914ac899cf14ca4c2913965e10aa0e34c10641f3893da53a943f022472"
+    "creditController": "7f58d073dc96efb8c076e61f6f860779294e1536324fa546b9a968a919ccb62c",
+    "lendingMarket": "96c0045811a33eb60fbc87dbc7475d80c5fc02d62302fa67190918e21584354c"
   },
-  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ──────────────────────────────────────────────\nℹ credentialRegistry  CC734…6FH3   ce41acbd   ✓         fresh     —\nℹ policyRegistry      CAUQA…T6JA   0c299286   ✓         fresh     —\nℹ zkVerifier          CBRSU…HKX5   6cf76f3c   ✓         fresh     —\nℹ creditController    CAIJK…F6HC   6f051a53   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CDOO7…F7DE   3888a691   ✓         fresh     creditController, policyRegistry\nℹ marketB             CD7IB…LAQT   3888a691   ✓         fresh     creditController, policyRegistry"
+  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ──────────────────────────────────────────────\nℹ credentialRegistry  CBIJF…WWK7   ce41acbd   ✓         fresh     —\nℹ policyRegistry      CCB76…6E2L   4cc2c9e5   ✓         fresh     —\nℹ zkVerifier          CALI4…GZOG   6cf76f3c   ✓         fresh     —\nℹ creditController    CDZY6…R34O   7f58d073   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CDXYP…KAP2   96c00458   ✓         fresh     creditController, policyRegistry\nℹ marketB             CB53P…VOYH   96c00458   ✓         fresh     creditController, policyRegistry"
 }

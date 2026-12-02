@@ -44,3 +44,50 @@ export function quoteLoan(
     ),
   };
 }
+
+/** Matches `lending-market::math::quote_deposit_shares` floor rounding and derives safe `min_shares`. */
+export function quoteDepositMinShares(
+  depositAmount: bigint,
+  pool: { available_liquidity: bigint; outstanding_principal: bigint; total_shares: bigint },
+  slippageBps = 50n
+): { expectedShares: bigint; minShares: bigint } {
+  if (depositAmount <= 0n) {
+    throw new Error("Deposit amount must be greater than zero.");
+  }
+  const nav = pool.available_liquidity + pool.outstanding_principal;
+  let expectedShares: bigint;
+  if (pool.total_shares === 0n) {
+    if (nav !== 0n) {
+      throw new Error("Pool has non-zero NAV with zero total shares.");
+    }
+    expectedShares = depositAmount;
+  } else {
+    if (nav <= 0n) {
+      throw new Error("Pool NAV is zero while shares exist.");
+    }
+    expectedShares = (depositAmount * pool.total_shares) / nav;
+  }
+  if (expectedShares <= 0n) {
+    throw new Error("Deposit amount is below the minimum dust threshold (0 shares).");
+  }
+  const floored = (expectedShares * (BPS - slippageBps)) / BPS;
+  return { expectedShares, minShares: floored > 0n ? floored : 1n };
+}
+
+/** Matches `lending-market::math::quote_withdraw_amount` floor rounding and derives safe `min_amount`. */
+export function quoteWithdrawMinAmount(
+  shares: bigint,
+  pool: { available_liquidity: bigint; outstanding_principal: bigint; total_shares: bigint },
+  slippageBps = 50n
+): { expectedAmount: bigint; minAmount: bigint } {
+  if (shares <= 0n || pool.total_shares <= 0n || shares > pool.total_shares) {
+    throw new Error("Share amount exceeds valid pool shares.");
+  }
+  const nav = pool.available_liquidity + pool.outstanding_principal;
+  const expectedAmount = (shares * nav) / pool.total_shares;
+  if (expectedAmount <= 0n) {
+    throw new Error("Share withdrawal produces zero underlying assets.");
+  }
+  const floored = (expectedAmount * (BPS - slippageBps)) / BPS;
+  return { expectedAmount, minAmount: floored > 0n ? floored : 1n };
+}

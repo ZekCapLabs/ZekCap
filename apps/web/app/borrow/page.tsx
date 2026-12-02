@@ -43,10 +43,21 @@ const LENDERS = [
   { key: "B" as const, name: "Lender B", about: "Longer, softer rules" },
 ];
 
-function BorrowContent() {
+function MarketQuerySync({ onMarket }: { onMarket: (m: "A" | "B") => void }) {
   const searchParams = useSearchParams();
-  const initialMarket = searchParams.get("market")?.toUpperCase() === "B" ? "B" : "A";
+  const marketParam = searchParams.get("market");
+  useEffect(() => {
+    const upper = marketParam?.toUpperCase();
+    if (upper === "A" || upper === "B") {
+      onMarket(upper);
+    }
+  }, [marketParam, onMarket]);
+  return null;
+}
+
+export default function BorrowPage() {
   const {
+    appMode,
     manifest,
     wallet,
     passport,
@@ -58,8 +69,9 @@ function BorrowContent() {
     activeLoanCount,
     setActiveLoanCount,
   } = useAppContext();
+  const isProd = appMode === "production";
 
-  const [marketKey, setMarketKey] = useState<"A" | "B">(initialMarket);
+  const [marketKey, setMarketKey] = useState<"A" | "B">("A");
   const [amountInput, setAmountInput] = useState("3000");
   const [policies, setPolicies] = useState<Partial<Record<"A" | "B", Policy>>>({});
   const [availLiquidity, setAvailLiquidity] = useState<bigint>(0n);
@@ -226,8 +238,8 @@ function BorrowContent() {
       );
       const clients = createProtocolClients(manifest, wallet.address);
       const mClient = marketKey === "A" ? clients.marketA : clients.marketB;
-      const maxCol = quote.collateral + 10_000_000n;
-      const maxInt = quote.interest + 10_000_000n;
+      const maxCol = quote.collateral;
+      const maxInt = quote.interest;
 
       const assembled = await mClient.borrow({
         borrower: wallet.address,
@@ -281,12 +293,12 @@ function BorrowContent() {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
         <FunnelSteps current={2} />
-        <section className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-5 sm:p-8">
-          <CheckCircle2 aria-hidden="true" className="h-7 w-7 text-emerald-400" />
-          <h1 className="mt-3 text-2xl font-semibold text-zinc-50">
+        <section className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.08] p-5 sm:p-8">
+          <CheckCircle2 aria-hidden="true" className="h-7 w-7 text-[#86E8B7]" />
+          <h2 className="mt-3 font-display text-2xl font-semibold text-[#DCD8B1]">
             You received {formatZusd(received.principal)}
-          </h1>
-          <p className="mt-2 text-sm text-zinc-300">
+          </h2>
+          <p className="mt-2 text-sm text-[#b5b08f]">
             The lender saw a valid proof, not your income. Repay by{" "}
             {new Date(Number(received.due) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}{" "}
             and your collateral comes back in the same transaction.
@@ -294,7 +306,7 @@ function BorrowContent() {
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
               href="/portfolio"
-              className="rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3 text-sm font-medium text-white"
+              className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-5 py-3 text-sm font-semibold text-[#140708]"
             >
               Next: repay the loan
             </Link>
@@ -302,11 +314,11 @@ function BorrowContent() {
               href={`https://stellar.expert/explorer/testnet/tx/${received.txHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-violet-300 underline underline-offset-4"
+              className="text-sm text-[#86E8B7] underline underline-offset-4"
             >
               View transaction
             </a>
-            <button onClick={() => setReceived(null)} className="text-sm text-zinc-400 hover:text-zinc-200">
+            <button onClick={() => setReceived(null)} className="text-sm text-[#8a8569] hover:text-[#DCD8B1]">
               Borrow again
             </button>
           </div>
@@ -317,18 +329,25 @@ function BorrowContent() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      <Suspense fallback={null}>
+        <MarketQuerySync onMarket={setMarketKey} />
+      </Suspense>
       <FunnelSteps current={2} />
 
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Take a loan</h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          First your browser proves that you qualify. Then you sign and the money arrives.
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#DCD8B1]">
+          {isProd ? "Credit Draw" : "Take a loan"}
+        </h1>
+        <p className="text-sm text-[#b5b08f] mt-1">
+          {isProd
+            ? "Your browser generates a Groth16 solvency proof against the pool's active policy, then executes the draw in one Stellar transaction."
+            : "First your browser proves that you qualify. Then you sign and the money arrives."}
         </p>
       </div>
 
       {blockedBySetup.length > 0 && (
-        <section className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <p className="text-sm text-amber-100">
+        <section className="rounded-xl border border-[#4D1212] bg-[#4D1212]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-[#DCD8B1]">
             {missing.includes("wallet") && missing.includes("passport")
               ? "Finish step 1 first: connect a wallet and load a passport."
               : missing.includes("wallet")
@@ -337,7 +356,7 @@ function BorrowContent() {
           </p>
           <Link
             href="/passport"
-            className="shrink-0 rounded-lg bg-violet-600 hover:bg-violet-500 px-4 py-2.5 text-sm font-medium text-white text-center"
+            className="shrink-0 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-4 py-2.5 text-sm font-semibold text-[#140708] text-center"
           >
             Go to step 1
           </Link>
@@ -345,22 +364,22 @@ function BorrowContent() {
       )}
 
       {errMsg && (
-        <div role="alert" className="p-3 rounded-lg border border-rose-500/30 bg-rose-950/30 text-sm text-rose-200 break-words">
+        <div role="alert" className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-sm text-[#f5d0cc] break-words">
           {errMsg}
         </div>
       )}
 
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-6 space-y-6">
+      <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6 space-y-6">
         <fieldset disabled={proving || txBusy}>
-          <legend className="text-sm text-zinc-300">Lender</legend>
+          <legend className="text-sm text-[#DCD8B1]">Lender</legend>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {LENDERS.map((l) => {
               const p = policies[l.key];
               return (
                 <label
                   key={l.key}
-                  className={`block rounded-lg border p-4 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-400 ${
-                    marketKey === l.key ? "border-violet-500 bg-violet-600/10" : "border-zinc-800 hover:border-zinc-600"
+                  className={`block rounded-lg border p-4 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#86E8B7] ${
+                    marketKey === l.key ? "border-[#86E8B7] bg-[#4D1212]/35" : "border-[#321a1c] hover:border-[#4D1212]"
                   }`}
                 >
                   <input
@@ -371,9 +390,15 @@ function BorrowContent() {
                     onChange={() => setMarketKey(l.key)}
                     className="sr-only"
                   />
-                  <span className="block text-sm font-medium text-zinc-100">{l.name}</span>
-                  <span className="block text-xs text-zinc-400">{l.about}</span>
-                  <span className="mt-2 block text-sm tabular-nums text-zinc-200">
+                  <span className="block font-display text-sm font-medium text-[#DCD8B1]">
+                    {isProd
+                      ? l.key === "A"
+                        ? "Pool A — Prime Institutional"
+                        : "Pool B — Flexible Treasury"
+                      : l.name}
+                  </span>
+                  <span className="block text-xs text-[#b5b08f]">{l.about}</span>
+                  <span className="mt-2 block text-sm font-mono tabular-nums text-[#86E8B7]">
                     {p
                       ? `${formatBps(p.apr_bps)} a year, ${formatDurationDays(p.duration_seconds)}`
                       : "Loading terms..."}
@@ -386,11 +411,11 @@ function BorrowContent() {
 
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor="amount" className="text-sm text-zinc-300">
+            <label htmlFor="amount" className="text-sm text-[#DCD8B1]">
               Amount, ZUSD
             </label>
             {remaining !== null && (
-              <span className="text-xs tabular-nums text-zinc-400">
+              <span className="text-xs font-mono tabular-nums text-[#86E8B7]">
                 Your limit allows {formatZusd(remaining, { maxFractionDigits: 0 })} more
               </span>
             )}
@@ -401,7 +426,7 @@ function BorrowContent() {
             value={amountInput}
             disabled={proving || txBusy}
             onChange={(e) => setAmountInput(e.target.value)}
-            className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-xl tabular-nums text-zinc-50 focus:outline-none focus:border-violet-500"
+            className="mt-2 w-full rounded-lg border border-[#321a1c] bg-[#0b0809] px-4 py-3 text-xl font-mono tabular-nums text-[#DCD8B1] focus:outline-none focus:border-[#86E8B7]"
             placeholder="3000"
           />
         </div>
@@ -416,62 +441,62 @@ function BorrowContent() {
             ].map(([k, v], n, all) => (
               <div
                 key={k}
-                className={`flex justify-between gap-4 ${n === all.length - 1 ? "border-t border-zinc-800 pt-2 text-zinc-50" : "text-zinc-300"}`}
+                className={`flex justify-between gap-4 ${n === all.length - 1 ? "border-t border-[#321a1c] pt-2 text-[#DCD8B1] font-medium" : "text-[#b5b08f]"}`}
               >
                 <dt>{k}</dt>
-                <dd className="tabular-nums whitespace-nowrap">{v}</dd>
+                <dd className="font-mono tabular-nums whitespace-nowrap">{v}</dd>
               </div>
             ))}
           </dl>
         ) : null}
 
         {failed.length > 0 && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-3 text-sm text-rose-200">
+          <div className="rounded-lg border border-[#a94444]/60 bg-[#4D1212]/45 p-3 text-sm text-[#f5d0cc]">
             This lender would refuse: {failed.map((c) => c.label).join("; ")}.
           </div>
         )}
         {shortOfLiquidity && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-3 text-sm text-rose-200">
+          <div className="rounded-lg border border-[#a94444]/60 bg-[#4D1212]/45 p-3 text-sm text-[#f5d0cc]">
             This lender has only {formatZusd(availLiquidity, { maxFractionDigits: 0 })} free.
           </div>
         )}
         {shortOfCollateral && quote && zusdBalance !== null && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
+          <div className="rounded-lg border border-[#DCD8B1]/35 bg-[#4D1212]/30 p-3 text-sm text-[#DCD8B1]">
             You have {formatZusd(zusdBalance)} and need {formatZusd(quote.collateral)} as collateral.{" "}
-            <Link href="/passport" className="underline underline-offset-4">
+            <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4">
               Get more test ZUSD
             </Link>
           </div>
         )}
         {rootActive === false && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
+          <div className="rounded-lg border border-[#DCD8B1]/35 bg-[#4D1212]/30 p-3 text-sm text-[#DCD8B1]">
             This passport is not in the registry, so lenders refuse it.{" "}
-            <Link href="/passport" className="underline underline-offset-4">
+            <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4">
               Use a demo passport
             </Link>
           </div>
         )}
         {nearEpochBoundary && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
-            <AlertTriangle aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-amber-400" />
+          <div className="flex items-start gap-2 rounded-lg border border-[#DCD8B1]/35 bg-[#4D1212]/30 p-3 text-sm text-[#DCD8B1]">
+            <AlertTriangle aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-[#DCD8B1]" />
             <span>Proofs are valid for one UTC day and the day ends in less than two minutes. Wait a moment, then prove.</span>
           </div>
         )}
         {proofResult && !validBoundProof && (
-          <p className="text-sm text-amber-200">You changed the loan, so the proof no longer fits. Prove again.</p>
+          <p className="text-sm text-[#DCD8B1]">You changed the loan, so the proof no longer fits. Prove again.</p>
         )}
 
         <div aria-live="polite">
           {validBoundProof ? (
             <div className="space-y-3">
-              <p className="flex items-center gap-2 text-sm text-emerald-300">
+              <p className="flex items-center gap-2 text-sm text-[#86E8B7]">
                 <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
                 Proof ready. It was made in this browser.
               </p>
               <button
                 onClick={handleSubmitBorrow}
                 disabled={txBusy}
-                className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-3.5 text-base font-medium text-white"
+                className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-50 px-5 py-3.5 text-base font-semibold text-[#140708]"
               >
                 {txBusy ? "Waiting for Testnet..." : `Sign and get ${formatZusd(parsedAmount ?? 0n)}`}
               </button>
@@ -481,11 +506,11 @@ function BorrowContent() {
               <button
                 onClick={handleGenerateProof}
                 disabled={!canProve || blockedBySetup.length > 0}
-                className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 px-5 py-3.5 text-base font-medium text-white"
+                className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-5 py-3.5 text-base font-semibold text-[#140708]"
               >
                 {proving ? "Proving..." : "Prove that I qualify"}
               </button>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[#8a8569]">
                 {proveStage ?? "Takes a few seconds. Your income, debt and assets are not sent anywhere."}
               </p>
             </div>
@@ -495,15 +520,17 @@ function BorrowContent() {
 
       {passport && (
         <Disclosure title="What the proof shows about you" testId="checks">
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#b5b08f]">
             Lender {marketKey}, rules version {policy?.version ?? "..."}. These checks run in your browser. The lender
             only learns that all of them pass.
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             {eligibilityChecks.map((c) => (
               <li key={c.label} className="flex justify-between gap-4">
-                <span className="text-zinc-300">{c.label}</span>
-                <span className={c.ok ? "text-emerald-300" : "text-rose-300"}>{c.ok ? "Pass" : "Fail"}</span>
+                <span className="text-[#DCD8B1]">{c.label}</span>
+                <span className={c.ok ? "text-[#86E8B7] font-mono text-xs uppercase" : "text-[#f5d0cc] font-mono text-xs uppercase"}>
+                  {c.ok ? "Pass" : "Fail"}
+                </span>
               </li>
             ))}
           </ul>
@@ -521,23 +548,24 @@ function BorrowContent() {
             ["Proving time", validBoundProof ? `${validBoundProof.provingTimeMs} ms` : "no proof yet"],
           ].map(([k, v]) => (
             <div key={k} className="min-w-0">
-              <dt className="text-zinc-500">{k}</dt>
-              <dd className="font-mono text-zinc-300 break-all">{v}</dd>
+              <dt className="text-[#8a8569]">{k}</dt>
+              <dd className="font-mono text-[#DCD8B1] break-all">{v}</dd>
             </div>
           ))}
         </dl>
-        <Link href="/proof" className="mt-4 inline-block text-sm text-violet-300 underline underline-offset-4">
+        <Link href="/proof" className="mt-4 inline-block text-sm text-[#86E8B7] underline underline-offset-4">
           Inspect proofs in the workbench
         </Link>
       </Disclosure>
-    </div>
-  );
-}
 
-export default function BorrowPage() {
-  return (
-    <Suspense fallback={<div className="text-xs font-mono text-zinc-400">Loading borrow interface...</div>}>
-      <BorrowContent />
-    </Suspense>
+      <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/50 p-5 space-y-2">
+        <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
+          How private ZK borrowing works on Stellar Soroban
+        </h2>
+        <p className="text-xs text-[#b5b08f] leading-relaxed">
+          Your browser computes a CreditAuthorizationV1 Groth16 proof in a Web Worker against the active Merkle root and selected pool policy, then escrows ZUSD collateral while CreditController enforces your unified global exposure cap across every market.
+        </p>
+      </section>
+    </div>
   );
 }

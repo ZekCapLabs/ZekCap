@@ -21,6 +21,40 @@ pub enum DataKey {
     LockedCollateralTotal,
     LpShares(Address),
     Loan(u64),
+    ClaimableSurplus(Address),
+    ClaimableSurplusTotal,
+}
+
+pub fn get_claimable_surplus(env: &Env, borrower: &Address) -> i128 {
+    let key = DataKey::ClaimableSurplus(borrower.clone());
+    env.storage().persistent().get(&key).unwrap_or(0)
+}
+
+pub fn set_claimable_surplus(env: &Env, borrower: &Address, amount: i128) {
+    let key = DataKey::ClaimableSurplus(borrower.clone());
+    if amount <= 0 {
+        env.storage().persistent().remove(&key);
+    } else {
+        env.storage().persistent().set(&key, &amount);
+        extend_persistent(env, &key);
+    }
+}
+
+pub fn extend_claimable_surplus_ttl(env: &Env, borrower: &Address) {
+    extend_persistent(env, &DataKey::ClaimableSurplus(borrower.clone()));
+}
+
+pub fn get_claimable_surplus_total(env: &Env) -> i128 {
+    env.storage()
+        .instance()
+        .get(&DataKey::ClaimableSurplusTotal)
+        .unwrap_or(0)
+}
+
+pub fn set_claimable_surplus_total(env: &Env, amount: i128) {
+    env.storage()
+        .instance()
+        .set(&DataKey::ClaimableSurplusTotal, &amount);
 }
 
 pub fn extend_instance(env: &Env) {

@@ -178,6 +178,23 @@ fn rejects_invalid_bps_undercollateralized_policies_and_verifies_golden_hash() {
         Err(Ok(ZekCapError::InvalidTerms))
     );
 
+    // Even at 0% APR, collateral_bps < 100% (10_000) must be rejected; 10_000 at 0% APR succeeds
+    let mut sub_100 = demo_terms();
+    sub_100.apr_bps = 0;
+    sub_100.collateral_bps = 9999;
+    assert_eq!(
+        client.try_publish_policy(&market_a_c, &sub_100),
+        Err(Ok(ZekCapError::InvalidTerms))
+    );
+    let market_zero_apr = Address::generate(&env);
+    let mut exact_100 = demo_terms();
+    exact_100.apr_bps = 0;
+    exact_100.collateral_bps = 10000;
+    assert_eq!(
+        client.publish_policy(&market_zero_apr, &exact_100).version,
+        1
+    );
+
     // Valid publish matches cross-language golden policyHashHex
     let valid = client.publish_policy(&market_a_c, &demo_terms());
     let expected_hash: [u8; 32] = [

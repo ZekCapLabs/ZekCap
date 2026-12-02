@@ -85,6 +85,7 @@ pub trait CreditControllerInterface {
     ) -> Result<(), ZekCapError>;
     fn release(env: Env, market: Address, loan_id: u64, defaulted: bool)
         -> Result<(), ZekCapError>;
+    fn get_canonical_allowance(env: Env, credit_id: BytesN<32>) -> Option<(u32, i128)>;
     fn get_exposure(env: Env, credit_id: BytesN<32>) -> i128;
     fn get_market_exposure(env: Env, market: Address, credit_id: BytesN<32>) -> i128;
     fn get_reservation(env: Env, market: Address, loan_id: u64)
@@ -114,6 +115,9 @@ pub trait LendingMarketInterface {
     ) -> Result<Loan, ZekCapError>;
     fn repay(env: Env, borrower: Address, loan_id: u64) -> Result<Loan, ZekCapError>;
     fn settle_default(env: Env, loan_id: u64) -> Result<Loan, ZekCapError>;
+    fn claim_surplus(env: Env, borrower: Address) -> Result<i128, ZekCapError>;
+    fn claimable_surplus(env: Env, borrower: Address) -> i128;
+    fn claimable_surplus_total(env: Env) -> i128;
     fn get_loan(env: Env, loan_id: u64) -> Result<Loan, ZekCapError>;
     fn get_pool(env: Env) -> Result<PoolState, ZekCapError>;
     fn get_shares(env: Env, lp: Address) -> i128;
