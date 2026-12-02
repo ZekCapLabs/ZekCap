@@ -16,15 +16,20 @@ import { useAppContext } from "./WalletContext";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { formatZusd, shortenHash } from "../lib/amounts";
 
-const NAV_ITEMS = [
-  { href: "/passport", label: "Passport" },
-  { href: "/markets", label: "Markets" },
-  { href: "/borrow", label: "Borrow" },
-  { href: "/portfolio", label: "Portfolio" },
-  { href: "/proof", label: "Proof Workbench" },
-  { href: "/security-lab", label: "Security Lab" },
-  { href: "/protocol", label: "Protocol" },
+const MAIN_NAV = [
+  { href: "/passport", label: "Borrow", match: ["/passport", "/borrow"] },
+  { href: "/portfolio", label: "My loans", match: ["/portfolio", "/loans"] },
+  { href: "/markets", label: "Lend", match: ["/markets"] },
 ];
+
+const REVIEW_NAV = [
+  { href: "/security-lab", label: "Security Lab", hint: "Attack the protocol and watch it refuse" },
+  { href: "/proof", label: "Proof Workbench", hint: "Inspect a proof and its public signals" },
+  { href: "/protocol", label: "Contracts", hint: "Deployment, wiring and code hashes" },
+];
+
+const isActive = (pathname: string, paths: readonly string[]) =>
+  paths.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -36,7 +41,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     walletBusy,
     walletError,
     zusdBalance,
-    ledgerEpoch,
     ledgerSeq,
     secondsToUtcMidnight,
     nearEpochBoundary,
@@ -58,40 +62,69 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="font-semibold tracking-tight text-sm text-zinc-100">
                   ZekCap
                 </span>
-                <span className="text-[10px] font-mono text-zinc-400">
-                  Soroban ZK Credit
+                <span className="hidden sm:block text-[10px] font-mono text-zinc-400">
+                  Private credit on Stellar
                 </span>
               </div>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-1">
-              {NAV_ITEMS.map((item) => {
-                const active =
-                  pathname === item.href ||
-                  (item.href !== "/" && pathname.startsWith(item.href + "/"));
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
+              {MAIN_NAV.map((item) => {
+                const active = isActive(pathname, item.match);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    aria-current={active ? "page" : undefined}
+                    className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
                       active
-                        ? "bg-violet-600/20 text-violet-300 border border-violet-500/30"
-                        : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900"
+                        ? "bg-violet-600/20 text-violet-200"
+                        : "text-zinc-300 hover:text-zinc-100 hover:bg-zinc-900"
                     }`}
                   >
                     {item.label}
                   </Link>
                 );
               })}
+              <details
+                key={pathname}
+                className="relative"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") e.currentTarget.removeAttribute("open");
+                }}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.removeAttribute("open");
+                }}
+              >
+                <summary
+                  className={`list-none cursor-pointer px-3 py-1.5 rounded-md text-sm transition-colors ${
+                    isActive(pathname, REVIEW_NAV.map((r) => r.href))
+                      ? "bg-violet-600/20 text-violet-200"
+                      : "text-zinc-300 hover:text-zinc-100 hover:bg-zinc-900"
+                  }`}
+                >
+                  Proof &amp; security
+                </summary>
+                <div className="absolute left-0 top-full mt-2 w-72 rounded-xl border border-zinc-800 bg-[#111216] p-1.5 shadow-xl">
+                  {REVIEW_NAV.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="block rounded-lg px-3 py-2 hover:bg-zinc-900"
+                    >
+                      <span className="block text-sm text-zinc-100">{item.label}</span>
+                      <span className="block text-xs text-zinc-400">{item.hint}</span>
+                    </Link>
+                  ))}
+                </div>
+              </details>
             </nav>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-3">
             <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono text-zinc-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span>Testnet P{manifest?.protocolVersion ?? 30}</span>
-              <span className="text-zinc-600">|</span>
-              <span>Epoch {ledgerEpoch.toString()}</span>
+              <span>Testnet</span>
             </div>
 
             {wallet ? (
@@ -126,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-[11px] sm:text-xs font-medium text-white transition-colors whitespace-nowrap shrink-0"
               >
                 <Wallet className="h-3.5 w-3.5 shrink-0" />
-                <span>{walletBusy ? "Connecting..." : "Connect Freighter"}</span>
+                <span>{walletBusy ? "Connecting..." : "Connect wallet"}</span>
               </button>
             )}
 
@@ -141,20 +174,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {mobileOpen && (
-          <nav className="lg:hidden border-t border-zinc-800 px-4 py-3 flex flex-col gap-1 bg-[#09090b]">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`px-3 py-2 rounded-md text-sm font-medium ${
-                  pathname === item.href
-                    ? "bg-violet-600/20 text-violet-300"
-                    : "text-zinc-300 hover:bg-zinc-900"
-                }`}
-              >
-                {item.label}
-              </Link>
+          <nav aria-label="Main" className="lg:hidden border-t border-zinc-800 px-4 py-3 flex flex-col gap-1 bg-[#09090b]">
+            {[...MAIN_NAV, ...REVIEW_NAV].map((item, i) => (
+              <React.Fragment key={item.href}>
+                {i === MAIN_NAV.length && (
+                  <div className="px-3 pt-3 pb-1 text-xs text-zinc-500">Proof &amp; security</div>
+                )}
+                <Link
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`px-3 py-2.5 rounded-md text-sm ${
+                    pathname === item.href
+                      ? "bg-violet-600/20 text-violet-200"
+                      : "text-zinc-300 hover:bg-zinc-900"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </React.Fragment>
             ))}
           </nav>
         )}
@@ -190,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={
           pathname === "/"
             ? "flex-1 w-full"
-            : "flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8"
+            : "flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8"
         }
       >
         <ErrorBoundary>{children}</ErrorBoundary>

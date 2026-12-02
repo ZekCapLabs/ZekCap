@@ -6,12 +6,10 @@ import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
-  Cpu,
-  Lock,
-  Send,
-  ShieldCheck,
 } from "lucide-react";
+import { Disclosure, FunnelSteps } from "@/components/FunnelSteps";
 import { useAppContext } from "@/components/WalletContext";
+import { missingForLoan, quoteLoan } from "@/lib/funnel";
 import {
   buildBrowserWitnessInput,
   deriveCreditIdHex,
@@ -27,6 +25,7 @@ import { hexToBytes, toSorobanProofAndSignals } from "@/lib/proof-codec";
 import {
   computeDtiBps,
   formatBps,
+  formatDurationDays,
   formatZusd,
   parseZusdInput,
   shortenHash,
@@ -39,12 +38,10 @@ import type {
   ProverWorkerSuccess,
 } from "@/workers/prover.worker";
 
-const SECONDS_PER_YEAR = 31_536_000n;
-const BPS_DENOM = 10_000n;
-
-function ceilDiv(num: bigint, denom: bigint): bigint {
-  return num % denom === 0n ? num / denom : num / denom + 1n;
-}
+const LENDERS = [
+  { key: "A" as const, name: "Lender A", about: "Cheaper, stricter rules" },
+  { key: "B" as const, name: "Lender B", about: "Longer, softer rules" },
+];
 
 function BorrowContent() {
   const searchParams = useSearchParams();
@@ -53,17 +50,18 @@ function BorrowContent() {
     manifest,
     wallet,
     passport,
+    zusdBalance,
     ledgerEpoch,
+    ledgerTimestampSec,
     nearEpochBoundary,
-    secondsToUtcMidnight,
-    connectWallet,
     refreshWalletState,
+    activeLoanCount,
+    setActiveLoanCount,
   } = useAppContext();
 
   const [marketKey, setMarketKey] = useState<"A" | "B">(initialMarket);
   const [amountInput, setAmountInput] = useState("3000");
-  const [borrowerInput, setBorrowerInput] = useState("");
-  const [policy, setPolicy] = useState<Policy | null>(null);
+  const [policies, setPolicies] = useState<Partial<Record<"A" | "B", Policy>>>({});
   const [availLiquidity, setAvailLiquidity] = useState<bigint>(0n);
   const [creditIdHex, setCreditIdHex] = useState<string>("");
   const [onChainExposure, setOnChainExposure] = useState<bigint>(0n);
@@ -75,14 +73,10 @@ function BorrowContent() {
     (ProverWorkerSuccess & { bindingKey: string }) | null
   >(null);
   const [txBusy, setTxBusy] = useState(false);
-  const [txSuccess, setTxSuccess] = useState<string | null>(null);
+  const [received, setReceived] = useState<{ principal: bigint; due: bigint; txHash: string } | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (wallet?.address && !borrowerInput) {
-      setBorrowerInput(wallet.address);
-    }
-  }, [wallet?.address, borrowerInput]);
+  const policy = policies[marketKey] ?? null;
 
   const targetMarketId = manifest
     ? marketKey === "A"
@@ -94,11 +88,12 @@ function BorrowContent() {
     if (!manifest || !targetMarketId) return;
     const clients = createProtocolClients(manifest);
     const mClient = marketKey === "A" ? clients.marketA : clients.marketB;
-    const [polSim, poolSim] = await Promise.all([
-      clients.policyRegistry.get_active_policy({ market: targetMarketId }).then((tx) => tx.simulate()),
+    const [polA, polB, poolSim] = await Promise.all([
+      clients.policyRegistry.get_active_policy({ market: manifest.contracts.marketA.contractId }),
+      clients.policyRegistry.get_active_policy({ market: manifest.contracts.marketB.contractId }),
       mClient.get_pool().then((tx) => tx.simulate()),
     ]);
-    setPolicy(polSim.result.unwrap());
+    setPolicies({ A: polA.result.unwrap(), B: polB.result.unwrap() });
     setAvailLiquidity(poolSim.result.unwrap().available_liquidity);
 
     if (passport) {
@@ -116,7 +111,7 @@ function BorrowContent() {
   }, [manifest, targetMarketId, marketKey, passport, ledgerEpoch]);
 
   useEffect(() => {
-    loadMarketAndCredit();
+    loadMarketAndCredit().catch((err: unknown) => setErrMsg(formatProtocolError(err)));
   }, [loadMarketAndCredit]);
 
   const parsedAmount = useMemo(() => {
@@ -129,15 +124,10 @@ function BorrowContent() {
 
   const quote = useMemo(() => {
     if (!policy || !parsedAmount || parsedAmount <= 0n) return null;
-    const collateral = ceilDiv(parsedAmount * BigInt(policy.collateral_bps), BPS_DENOM);
-    const interest = ceilDiv(
-      parsedAmount * BigInt(policy.apr_bps) * policy.duration_seconds,
-      BPS_DENOM * SECONDS_PER_YEAR
-    );
-    return { collateral, interest };
+    return quoteLoan(parsedAmount, policy);
   }, [policy, parsedAmount]);
 
-  const activeBorrower = (wallet?.address || borrowerInput).trim();
+  const activeBorrower = wallet?.address ?? "";
   const currentBindingKey = `${targetMarketId}:${parsedAmount?.toString() ?? ""}:${activeBorrower}:${policy?.version ?? ""}:${ledgerEpoch.toString()}`;
   const validBoundProof =
     proofResult && proofResult.bindingKey === currentBindingKey ? proofResult : null;
@@ -151,24 +141,24 @@ function BorrowContent() {
     const expiry = BigInt(passport.envelope.attributes.expiryEpoch);
     const dtiBps = computeDtiBps(debt, inc);
     return [
-      { label: `Income ≥ ${formatZusd(policy.min_income, { maxFractionDigits: 0 })}`, ok: inc >= policy.min_income },
-      { label: `DTI (${formatBps(dtiBps)}) ≤ ${formatBps(policy.max_dti_bps)}`, ok: debt * 10_000n <= inc * BigInt(policy.max_dti_bps) },
-      { label: `Assets ≥ ${formatZusd(policy.min_assets, { maxFractionDigits: 0 })}`, ok: assets >= policy.min_assets },
-      { label: `Borrow ≤ Pool Cap (${formatZusd(policy.max_principal, { maxFractionDigits: 0 })})`, ok: parsedAmount > 0n && parsedAmount <= policy.max_principal },
-      { label: `Global Exposure (${formatZusd(onChainExposure)} + ${formatZusd(parsedAmount)}) ≤ Allowance (${formatZusd(allowance)})`, ok: onChainExposure + parsedAmount <= allowance },
-      { label: `Credential Unexpired (epoch ${ledgerEpoch} ≤ ${expiry})`, ok: ledgerEpoch <= expiry },
+      { label: `Income of at least ${formatZusd(policy.min_income, { maxFractionDigits: 0 })}`, ok: inc >= policy.min_income },
+      { label: `Debt at most ${formatBps(policy.max_dti_bps)} of income (yours ${formatBps(dtiBps)})`, ok: debt * 10_000n <= inc * BigInt(policy.max_dti_bps) },
+      { label: `Assets of at least ${formatZusd(policy.min_assets, { maxFractionDigits: 0 })}`, ok: assets >= policy.min_assets },
+      { label: `Amount up to ${formatZusd(policy.max_principal, { maxFractionDigits: 0 })}`, ok: parsedAmount > 0n && parsedAmount <= policy.max_principal },
+      { label: `All loans together within your limit of ${formatZusd(allowance, { maxFractionDigits: 0 })}`, ok: onChainExposure + parsedAmount <= allowance },
+      { label: "Passport not expired", ok: ledgerEpoch <= expiry },
     ];
   }, [passport, policy, parsedAmount, onChainExposure, ledgerEpoch]);
 
   const handleGenerateProof = async () => {
     if (!manifest || !passport || !policy || !parsedAmount || parsedAmount <= 0n || !activeBorrower) {
-      setErrMsg("Load a local ZK passport, enter a valid Stellar address, and specify a positive amount.");
+      setErrMsg("Enter an amount greater than zero.");
       return;
     }
     setErrMsg(null);
-    setTxSuccess(null);
+    setReceived(null);
     setProving(true);
-    setProveStage("Spawning dedicated Web Worker...");
+    setProveStage("Starting...");
     try {
       const witnessInput = await buildBrowserWitnessInput({
         cred: passport,
@@ -228,7 +218,7 @@ function BorrowContent() {
     if (!manifest || !wallet || !validBoundProof || !parsedAmount || !quote) return;
     setTxBusy(true);
     setErrMsg(null);
-    setTxSuccess(null);
+    setReceived(null);
     try {
       const payload = toSorobanProofAndSignals(
         validBoundProof.proof,
@@ -251,9 +241,8 @@ function BorrowContent() {
       const sent = await submitWithRestoreCheck(assembled);
       const loan = sent.result.unwrap();
       const txHash = sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
-      setTxSuccess(
-        `Borrowed ${formatZusd(loan.principal)} from Market ${marketKey} (Loan #${loan.id}). Tx: ${txHash}`
-      );
+      setReceived({ principal: loan.principal, due: loan.due_at, txHash });
+      setActiveLoanCount(activeLoanCount + 1);
       setProofResult(null);
       await Promise.all([loadMarketAndCredit(), refreshWalletState()]);
     } catch (err: unknown) {
@@ -267,202 +256,280 @@ function BorrowContent() {
     }
   };
 
+  const missing = missingForLoan({ wallet, zusdBalance, passport });
+  const blockedBySetup = missing.filter((m) => m !== "zusd");
+  const failed = eligibilityChecks.filter((c) => !c.ok);
+  const shortOfCollateral = quote !== null && zusdBalance !== null && zusdBalance < quote.collateral;
+  const shortOfLiquidity = parsedAmount !== null && policy !== null && parsedAmount > availLiquidity;
+  const remaining = passport
+    ? (() => {
+        const limit = BigInt(passport.envelope.attributes.allowance);
+        return limit > onChainExposure ? limit - onChainExposure : 0n;
+      })()
+    : null;
+  const dueDate =
+    policy &&
+    new Date((ledgerTimestampSec + Number(policy.duration_seconds)) * 1000).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  const canProve =
+    !proving && !txBusy && quote !== null && failed.length === 0 && !shortOfCollateral && !shortOfLiquidity && rootActive !== false;
+
+  if (received) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <FunnelSteps current={2} />
+        <section className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-5 sm:p-8">
+          <CheckCircle2 aria-hidden="true" className="h-7 w-7 text-emerald-400" />
+          <h1 className="mt-3 text-2xl font-semibold text-zinc-50">
+            You received {formatZusd(received.principal)}
+          </h1>
+          <p className="mt-2 text-sm text-zinc-300">
+            The lender saw a valid proof, not your income. Repay by{" "}
+            {new Date(Number(received.due) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}{" "}
+            and your collateral comes back in the same transaction.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link
+              href="/portfolio"
+              className="rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3 text-sm font-medium text-white"
+            >
+              Next: repay the loan
+            </Link>
+            <a
+              href={`https://stellar.expert/explorer/testnet/tx/${received.txHash}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-violet-300 underline underline-offset-4"
+            >
+              View transaction
+            </a>
+            <button onClick={() => setReceived(null)} className="text-sm text-zinc-400 hover:text-zinc-200">
+              Borrow again
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl mx-auto space-y-6">
+      <FunnelSteps current={2} />
+
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-50">Prove &amp; Borrow</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Take a loan</h1>
         <p className="text-sm text-zinc-400 mt-1">
-          Generate a client-side Groth16 BN254 proof inside an isolated Web Worker, then lock ZUSD
-          collateral and borrow against your shared global allowance.
+          First your browser proves that you qualify. Then you sign and the money arrives.
         </p>
       </div>
 
-      {!passport && (
-        <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-950/20 text-xs text-amber-200 flex items-center justify-between gap-4">
-          <span>Load or create a local ZK Credit Passport first to compute your private witness.</span>
+      {blockedBySetup.length > 0 && (
+        <section className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-amber-100">
+            {missing.includes("wallet") && missing.includes("passport")
+              ? "Finish step 1 first: connect a wallet and load a passport."
+              : missing.includes("wallet")
+                ? "Finish step 1 first: connect a wallet."
+                : "Finish step 1 first: load a passport."}
+          </p>
           <Link
             href="/passport"
-            className="shrink-0 rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1.5 font-medium text-amber-100"
+            className="shrink-0 rounded-lg bg-violet-600 hover:bg-violet-500 px-4 py-2.5 text-sm font-medium text-white text-center"
           >
-            Open Passport
+            Go to step 1
           </Link>
-        </div>
+        </section>
       )}
 
       {errMsg && (
-        <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-950/30 text-xs text-rose-200 break-words">
+        <div role="alert" className="p-3 rounded-lg border border-rose-500/30 bg-rose-950/30 text-sm text-rose-200 break-words">
           {errMsg}
         </div>
       )}
-      {txSuccess && (
-        <div className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-950/30 text-xs font-mono text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span className="break-all">{txSuccess}</span>
-        </div>
-      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="space-y-1.5 text-xs">
-              <span className="text-zinc-400">Target Lending Market</span>
-              <select
-                value={marketKey}
-                onChange={(e) => setMarketKey(e.target.value as "A" | "B")}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-mono text-zinc-100"
-              >
-                <option value="A">Market A — Conservative (Policy v{marketKey === "A" ? policy?.version ?? 1 : ""})</option>
-                <option value="B">Market B — Flexible (Policy v{marketKey === "B" ? policy?.version ?? 1 : ""})</option>
-              </select>
-            </label>
-
-            <label className="space-y-1.5 text-xs">
-              <span className="text-zinc-400">Borrow Principal Amount (ZUSD)</span>
-              <input
-                value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-mono text-zinc-100"
-                placeholder="3000"
-              />
-            </label>
+      <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-6 space-y-6">
+        <fieldset disabled={proving || txBusy}>
+          <legend className="text-sm text-zinc-300">Lender</legend>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            {LENDERS.map((l) => {
+              const p = policies[l.key];
+              return (
+                <label
+                  key={l.key}
+                  className={`block rounded-lg border p-4 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-400 ${
+                    marketKey === l.key ? "border-violet-500 bg-violet-600/10" : "border-zinc-800 hover:border-zinc-600"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="lender"
+                    value={l.key}
+                    checked={marketKey === l.key}
+                    onChange={() => setMarketKey(l.key)}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-medium text-zinc-100">{l.name}</span>
+                  <span className="block text-xs text-zinc-400">{l.about}</span>
+                  <span className="mt-2 block text-sm tabular-nums text-zinc-200">
+                    {p
+                      ? `${formatBps(p.apr_bps)} a year, ${formatDurationDays(p.duration_seconds)}`
+                      : "Loading terms..."}
+                  </span>
+                </label>
+              );
+            })}
           </div>
+        </fieldset>
 
-          <label className="block space-y-1.5 text-xs">
-            <span className="text-zinc-400">
-              Bound Borrower Address (committed inside ZK `borrower_binding`)
-            </span>
-            <input
-              value={wallet?.address || borrowerInput}
-              onChange={(e) => setBorrowerInput(e.target.value)}
-              disabled={Boolean(wallet)}
-              placeholder="G... Stellar Testnet address"
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-mono text-zinc-200 disabled:opacity-70"
-            />
-          </label>
-
-          {quote && policy && (
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div>
-                <div className="text-zinc-500">Required Collateral ({formatBps(policy.collateral_bps)})</div>
-                <div className="font-mono tabular-nums text-zinc-100 mt-0.5">
-                  {formatZusd(quote.collateral)}
-                </div>
-              </div>
-              <div>
-                <div className="text-zinc-500">Fixed Interest ({formatBps(policy.apr_bps)})</div>
-                <div className="font-mono tabular-nums text-zinc-100 mt-0.5">
-                  {formatZusd(quote.interest)}
-                </div>
-              </div>
-              <div>
-                <div className="text-zinc-500">Pool Available</div>
-                <div className="font-mono tabular-nums text-emerald-300 mt-0.5">
-                  {formatZusd(availLiquidity)}
-                </div>
-              </div>
-              <div>
-                <div className="text-zinc-500">Day Epoch</div>
-                <div className="font-mono tabular-nums text-violet-300 mt-0.5">
-                  {ledgerEpoch.toString()} ({secondsToUtcMidnight}s left)
-                </div>
-              </div>
-            </div>
-          )}
-
-          {nearEpochBoundary && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-200">
-              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-              <span>Less than 2 minutes before UTC midnight rollover — wait or regenerate proof right after rollover.</span>
-            </div>
-          )}
-
-          {proveStage && (
-            <div className="flex items-center gap-2 rounded-lg border border-violet-500/30 bg-violet-950/20 p-3 text-xs font-mono text-violet-200">
-              <Cpu className="h-4 w-4 text-violet-400 animate-pulse shrink-0" />
-              <span>{proveStage}</span>
-            </div>
-          )}
-
-          {proofResult && !validBoundProof && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-200">
-              Quote parameters changed after proving. Regenerate proof to bind updated amount, market, address, or policy version.
-            </div>
-          )}
-
-          {validBoundProof && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-2 text-xs font-mono">
-              <div className="flex items-center justify-between text-emerald-300">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <ShieldCheck className="h-4 w-4" />
-                  Client Proof Ready &amp; Self-Verified
-                </span>
-                <span>{validBoundProof.provingTimeMs} ms (Web Worker)</span>
-              </div>
-              <div className="text-zinc-400">
-                Nullifier: {shortenHash(validBoundProof.sorobanSignalsHex[8], 10, 8)} • WASM SHA-256 verified
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-3 pt-1">
-            <button
-              onClick={handleGenerateProof}
-              disabled={proving || !passport || !policy || !parsedAmount || !activeBorrower}
-              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-white transition-colors"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span>{proving ? "Proving..." : "1. Generate ZK Proof (Browser Worker)"}</span>
-            </button>
-
-            {wallet ? (
-              <button
-                onClick={handleSubmitBorrow}
-                disabled={!validBoundProof || txBusy || rootActive === false}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-4 py-2.5 text-xs font-medium text-white transition-colors"
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>{txBusy ? "Submitting to Testnet..." : "2. Sign & Borrow on Testnet"}</span>
-              </button>
-            ) : (
-              <button
-                onClick={connectWallet}
-                className="rounded-lg border border-zinc-700 hover:border-zinc-500 px-4 py-2.5 text-xs font-medium text-zinc-200"
-              >
-                Connect Freighter to Sign Borrow
-              </button>
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="amount" className="text-sm text-zinc-300">
+              Amount, ZUSD
+            </label>
+            {remaining !== null && (
+              <span className="text-xs tabular-nums text-zinc-400">
+                Your limit allows {formatZusd(remaining, { maxFractionDigits: 0 })} more
+              </span>
             )}
           </div>
-          {rootActive === false && (
-            <p className="text-[11px] font-mono text-amber-400">
-              Loaded passport root is not active on Testnet CredentialRegistry (e.g. Ephemeral Lab passport). Use `/proof` or import an Issuer-published Testnet credential JSON for on-chain borrows.
-            </p>
-          )}
+          <input
+            id="amount"
+            inputMode="decimal"
+            value={amountInput}
+            disabled={proving || txBusy}
+            onChange={(e) => setAmountInput(e.target.value)}
+            className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-xl tabular-nums text-zinc-50 focus:outline-none focus:border-violet-500"
+            placeholder="3000"
+          />
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-100">
-            Local Underwriting Pre-Flight
-          </h2>
-          <p className="text-xs text-zinc-400">
-            Evaluated locally against Market {marketKey} active policy v{policy?.version ?? "..."} and live shared exposure ({creditIdHex ? shortenHash(creditIdHex, 6, 4) : "no credit ID"}).
-          </p>
-          <div className="space-y-2">
-            {eligibilityChecks.map((c) => (
+        {quote && policy && parsedAmount ? (
+          <dl className="space-y-2 text-sm">
+            {[
+              ["You receive", formatZusd(parsedAmount)],
+              [`You lock as collateral (${formatBps(policy.collateral_bps)})`, formatZusd(quote.collateral)],
+              ["Interest", formatZusd(quote.interest)],
+              [`You repay by ${dueDate}`, formatZusd(parsedAmount + quote.interest)],
+            ].map(([k, v], n, all) => (
               <div
-                key={c.label}
-                className={`p-2.5 rounded-lg border text-xs font-mono flex items-center justify-between gap-2 ${
-                  c.ok
-                    ? "border-emerald-500/20 bg-emerald-950/15 text-emerald-300"
-                    : "border-rose-500/30 bg-rose-950/20 text-rose-300"
-                }`}
+                key={k}
+                className={`flex justify-between gap-4 ${n === all.length - 1 ? "border-t border-zinc-800 pt-2 text-zinc-50" : "text-zinc-300"}`}
               >
-                <span>{c.label}</span>
-                <span>{c.ok ? "PASS" : "FAIL"}</span>
+                <dt>{k}</dt>
+                <dd className="tabular-nums whitespace-nowrap">{v}</dd>
               </div>
             ))}
+          </dl>
+        ) : null}
+
+        {failed.length > 0 && (
+          <div className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-3 text-sm text-rose-200">
+            This lender would refuse: {failed.map((c) => c.label).join("; ")}.
           </div>
+        )}
+        {shortOfLiquidity && (
+          <div className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-3 text-sm text-rose-200">
+            This lender has only {formatZusd(availLiquidity, { maxFractionDigits: 0 })} free.
+          </div>
+        )}
+        {shortOfCollateral && quote && zusdBalance !== null && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
+            You have {formatZusd(zusdBalance)} and need {formatZusd(quote.collateral)} as collateral.{" "}
+            <Link href="/passport" className="underline underline-offset-4">
+              Get more test ZUSD
+            </Link>
+          </div>
+        )}
+        {rootActive === false && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
+            This passport is not in the registry, so lenders refuse it.{" "}
+            <Link href="/passport" className="underline underline-offset-4">
+              Use a demo passport
+            </Link>
+          </div>
+        )}
+        {nearEpochBoundary && (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-sm text-amber-100">
+            <AlertTriangle aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-amber-400" />
+            <span>Proofs are valid for one UTC day and the day ends in less than two minutes. Wait a moment, then prove.</span>
+          </div>
+        )}
+        {proofResult && !validBoundProof && (
+          <p className="text-sm text-amber-200">You changed the loan, so the proof no longer fits. Prove again.</p>
+        )}
+
+        <div aria-live="polite">
+          {validBoundProof ? (
+            <div className="space-y-3">
+              <p className="flex items-center gap-2 text-sm text-emerald-300">
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
+                Proof ready. It was made in this browser.
+              </p>
+              <button
+                onClick={handleSubmitBorrow}
+                disabled={txBusy}
+                className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-3.5 text-base font-medium text-white"
+              >
+                {txBusy ? "Waiting for Testnet..." : `Sign and get ${formatZusd(parsedAmount ?? 0n)}`}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <button
+                onClick={handleGenerateProof}
+                disabled={!canProve || blockedBySetup.length > 0}
+                className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 px-5 py-3.5 text-base font-medium text-white"
+              >
+                {proving ? "Proving..." : "Prove that I qualify"}
+              </button>
+              <p className="text-xs text-zinc-400">
+                {proveStage ?? "Takes a few seconds. Your income, debt and assets are not sent anywhere."}
+              </p>
+            </div>
+          )}
         </div>
-      </div>
+      </section>
+
+      {passport && (
+        <Disclosure title="What the proof shows about you" testId="checks">
+          <p className="text-xs text-zinc-400">
+            Lender {marketKey}, rules version {policy?.version ?? "..."}. These checks run in your browser. The lender
+            only learns that all of them pass.
+          </p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {eligibilityChecks.map((c) => (
+              <li key={c.label} className="flex justify-between gap-4">
+                <span className="text-zinc-300">{c.label}</span>
+                <span className={c.ok ? "text-emerald-300" : "text-rose-300"}>{c.ok ? "Pass" : "Fail"}</span>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
+
+      <Disclosure title="Technical details" testId="technical">
+        <dl className="grid gap-3 text-xs sm:grid-cols-2">
+          {[
+            ["Bound wallet", activeBorrower || "none"],
+            ["Market contract", targetMarketId],
+            ["Credit ID", creditIdHex ? shortenHash(creditIdHex, 10, 8) : "none"],
+            ["Proof day (epoch)", ledgerEpoch.toString()],
+            ["Nullifier", validBoundProof ? shortenHash(validBoundProof.sorobanSignalsHex[8], 10, 8) : "no proof yet"],
+            ["Proving time", validBoundProof ? `${validBoundProof.provingTimeMs} ms` : "no proof yet"],
+          ].map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-zinc-500">{k}</dt>
+              <dd className="font-mono text-zinc-300 break-all">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link href="/proof" className="mt-4 inline-block text-sm text-violet-300 underline underline-offset-4">
+          Inspect proofs in the workbench
+        </Link>
+      </Disclosure>
     </div>
   );
 }

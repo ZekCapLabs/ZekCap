@@ -2,36 +2,73 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Cpu, Database, FileCode2, ShieldCheck } from "lucide-react";
 import { useAppContext } from "../components/WalletContext";
 import { ZekCapPointCloudHero } from "../components/ZekCapPointCloudHero";
 import { createProtocolClients } from "../lib/rpc";
 import { formatBps, formatDurationDays, formatZusd, shortenHash } from "../lib/amounts";
+import { loadRejectionCases, type RejectionCase } from "../lib/manifest";
 
 interface MarketSnapshot {
   key: "A" | "B";
-  title: string;
   availableLiquidity: bigint;
   outstandingPrincipal: bigint;
-  lockedCollateral: bigint;
   aprBps: number;
   collateralBps: number;
   durationSec: bigint;
-  maxDtiBps: number;
-  policyVersion: number;
-  enabled: boolean;
 }
 
+const STEPS = [
+  {
+    title: "Get ready",
+    text: "Connect a wallet, receive free test money and load a demo passport. The site does the setup for you.",
+  },
+  {
+    title: "Borrow",
+    text: "Choose a lender and an amount. Your browser computes the proof in a few seconds, you sign once.",
+  },
+  {
+    title: "Repay",
+    text: "Pay the loan back with fixed interest. Your collateral returns in the same transaction.",
+  },
+];
+
+const PRIVATE_DATA = ["Income", "Monthly debt", "Savings and assets", "Your passport secret"];
+const PUBLIC_DATA = [
+  "That you meet the lender's rules",
+  "Loan amount and total credit limit",
+  "Your wallet address",
+  "A credit ID that links your loans to each other",
+];
+
+const REVIEW = [
+  {
+    href: "/security-lab",
+    title: "Security Lab",
+    text: "Send corrupted, stolen and replayed proofs to the live contracts and see each one refused.",
+  },
+  {
+    href: "/proof",
+    title: "Proof Workbench",
+    text: "Generate a proof, read its 11 public signals and compare the verification key with the chain.",
+  },
+  {
+    href: "/protocol",
+    title: "Contracts",
+    text: "Deployed addresses, code hashes and the dependency graph managed by Caatinga.",
+  },
+];
+
 export default function HomePage() {
-  const { manifest, ledgerEpoch } = useAppContext();
+  const { manifest } = useAppContext();
   const [markets, setMarkets] = useState<MarketSnapshot[]>([]);
-  const [activeRoot, setActiveRoot] = useState<{
-    version: number;
-    rootHex: string;
-    validUntil: bigint;
-  } | null>(null);
+  const [activeRoot, setActiveRoot] = useState<{ version: number; rootHex: string } | null>(null);
   const [vkInfo, setVkInfo] = useState<{ nPublic: number; vkHash: string } | null>(null);
+  const [capCase, setCapCase] = useState<RejectionCase | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadRejectionCases().then((cases) => setCapCase(cases?.sharedAllowanceExceeded ?? null));
+  }, []);
 
   useEffect(() => {
     if (!manifest) return;
@@ -39,72 +76,43 @@ export default function HomePage() {
     (async () => {
       try {
         const clients = createProtocolClients(manifest);
-        const [poolARes, poolBRes, polARes, polBRes, enA, enB, rootRes, vkRes] = await Promise.all([
-          clients.marketA.get_pool().then((tx) => tx.simulate()),
-          clients.marketB.get_pool().then((tx) => tx.simulate()),
-          clients.policyRegistry
-            .get_active_policy({ market: manifest.contracts.marketA.contractId })
-            .then((tx) => tx.simulate()),
-          clients.policyRegistry
-            .get_active_policy({ market: manifest.contracts.marketB.contractId })
-            .then((tx) => tx.simulate()),
-          clients.creditController
-            .is_market_enabled({ market: manifest.contracts.marketA.contractId })
-            .then((tx) => tx.simulate()),
-          clients.creditController
-            .is_market_enabled({ market: manifest.contracts.marketB.contractId })
-            .then((tx) => tx.simulate()),
-          clients.credentialRegistry.active_root().then((tx) => tx.simulate()),
-          clients.zkVerifier.vk_metadata().then((tx) => tx.simulate()),
+        const { marketA, marketB } = manifest.contracts;
+        const [poolA, poolB, polA, polB, root, vk] = await Promise.all([
+          clients.marketA.get_pool(),
+          clients.marketB.get_pool(),
+          clients.policyRegistry.get_active_policy({ market: marketA.contractId }),
+          clients.policyRegistry.get_active_policy({ market: marketB.contractId }),
+          clients.credentialRegistry.active_root(),
+          clients.zkVerifier.vk_metadata(),
         ]);
-
         if (cancelled) return;
-        const poolA = poolARes.result.unwrap();
-        const poolB = poolBRes.result.unwrap();
-        const polA = polARes.result.unwrap();
-        const polB = polBRes.result.unwrap();
-        setMarkets([
-          {
-            key: "A",
-            title: "Market A (Conservative)",
-            availableLiquidity: poolA.available_liquidity,
-            outstandingPrincipal: poolA.outstanding_principal,
-            lockedCollateral: poolA.locked_collateral_total,
-            aprBps: polA.apr_bps,
-            collateralBps: polA.collateral_bps,
-            durationSec: polA.duration_seconds,
-            maxDtiBps: polA.max_dti_bps,
-            policyVersion: polA.version,
-            enabled: enA.result,
-          },
-          {
-            key: "B",
-            title: "Market B (Flexible)",
-            availableLiquidity: poolB.available_liquidity,
-            outstandingPrincipal: poolB.outstanding_principal,
-            lockedCollateral: poolB.locked_collateral_total,
-            aprBps: polB.apr_bps,
-            collateralBps: polB.collateral_bps,
-            durationSec: polB.duration_seconds,
-            maxDtiBps: polB.max_dti_bps,
-            policyVersion: polB.version,
-            enabled: enB.result,
-          },
-        ]);
-
-        if (rootRes.result.isOk()) {
-          const r = rootRes.result.unwrap();
-          setActiveRoot({
-            version: r.version,
-            rootHex: Buffer.from(r.root).toString("hex"),
-            validUntil: r.valid_until,
-          });
+        setMarkets(
+          (
+            [
+              ["A", poolA, polA],
+              ["B", poolB, polB],
+            ] as const
+          ).map(([key, pool, policy]) => {
+            const p = pool.result.unwrap();
+            const t = policy.result.unwrap();
+            return {
+              key,
+              availableLiquidity: p.available_liquidity,
+              outstandingPrincipal: p.outstanding_principal,
+              aprBps: t.apr_bps,
+              collateralBps: t.collateral_bps,
+              durationSec: t.duration_seconds,
+            };
+          })
+        );
+        if (root.result.isOk()) {
+          const r = root.result.unwrap();
+          setActiveRoot({ version: r.version, rootHex: Buffer.from(r.root).toString("hex") });
         }
-        const [, vkHashBytes, nPublic] = vkRes.result;
-        setVkInfo({
-          nPublic,
-          vkHash: Buffer.from(vkHashBytes).toString("hex"),
-        });
+        const [, vkHash, nPublic] = vk.result;
+        setVkInfo({ nPublic, vkHash: Buffer.from(vkHash).toString("hex") });
+      } catch {
+        // Every live figure below has an explicit empty state.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -114,10 +122,8 @@ export default function HomePage() {
     };
   }, [manifest]);
 
-  const totalTvl = markets.reduce(
-    (acc, m) => acc + m.availableLiquidity + m.outstandingPrincipal,
-    0n
-  );
+  const totalTvl = markets.reduce((acc, m) => acc + m.availableLiquidity + m.outstandingPrincipal, 0n);
+  const unavailable = loading ? "Loading..." : "Unavailable";
 
   return (
     <div>
@@ -125,159 +131,156 @@ export default function HomePage() {
         metrics={{
           protocolVersion: manifest?.protocolVersion ?? 30,
           contractCount: manifest ? Object.keys(manifest.contracts).length : 6,
-          totalTvlFormatted: formatZusd(totalTvl),
-          activeRootText: activeRoot
-            ? `v${activeRoot.version} (${shortenHash(activeRoot.rootHex, 6, 4)})`
-            : loading
-              ? "Syncing..."
-              : "None",
-          vkShort: vkInfo ? shortenHash(vkInfo.vkHash, 6, 6) : "Loading...",
+          totalTvlFormatted: markets.length > 0 ? formatZusd(totalTvl, { maxFractionDigits: 0 }) : unavailable,
+          activeRootText: activeRoot ? `v${activeRoot.version}` : unavailable,
+          vkShort: vkInfo ? shortenHash(vkInfo.vkHash, 6, 6) : unavailable,
           loadingOnChain: loading,
         }}
       />
 
-      <div
-        id="live-markets"
-        className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-12 space-y-10"
-      >
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5 space-y-1">
-            <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <Database className="h-3.5 w-3.5 text-violet-400" />
-              <span>Live Testnet Pool NAV</span>
-            </div>
-            <div className="text-xl font-semibold font-mono tabular-nums text-zinc-100">
-              {loading ? "Loading..." : formatZusd(totalTvl)}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500">
-              Across Market A &amp; Market B ({manifest?.asset.code ?? "ZUSD"} SAC)
-            </div>
-          </div>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-20 sm:space-y-28">
+        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24">
+          <h2 id="how-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+            How a loan works
+          </h2>
+          <ol className="mt-8 grid gap-8 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <div className="text-sm text-violet-300 tabular-nums">Step {i + 1}</div>
+                <h3 className="mt-1 text-lg font-medium text-zinc-100">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+          <Link
+            href="/passport"
+            className="mt-10 inline-block rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3 text-sm font-medium text-white transition-colors"
+          >
+            Take a test loan
+          </Link>
+          <p className="mt-3 text-xs text-zinc-500">
+            Runs on Stellar Testnet with free test money. You need the Freighter browser extension.
+          </p>
+        </section>
 
-          <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5 space-y-1">
-            <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Active Issuer Root</span>
+        <section aria-labelledby="limit-title">
+          <h2 id="limit-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+            One credit limit across all lenders
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">
+            Lenders do not see each other&apos;s customers, so a borrower could take the full limit from
+            each of them. ZekCap counts every loan against one limit on-chain. A perfectly valid proof
+            is still refused when the limit would be exceeded.
+          </p>
+          <div className="mt-8 rounded-xl border border-zinc-800 p-5 sm:p-6">
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="text-zinc-300">Example: limit of 10,000</span>
+              <span className="tabular-nums text-zinc-400">5,500 used</span>
             </div>
-            <div className="text-xl font-semibold font-mono tabular-nums text-zinc-100">
-              {activeRoot ? `v${activeRoot.version}` : loading ? "Loading..." : "None"}
+            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
+              <div className="bg-violet-500" style={{ width: "30%" }} />
+              <div className="bg-violet-300 ml-0.5" style={{ width: "25%" }} />
             </div>
-            <div className="text-[11px] font-mono text-zinc-500">
-              {activeRoot
-                ? `${shortenHash(activeRoot.rootHex, 6, 6)} • exp ${activeRoot.validUntil}`
-                : `Epoch ${ledgerEpoch.toString()}`}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5 space-y-1">
-            <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <Cpu className="h-3.5 w-3.5 text-violet-400" />
-              <span>Groth16 Verifier (V1)</span>
-            </div>
-            <div className="text-xl font-semibold font-mono tabular-nums text-zinc-100">
-              {vkInfo ? `${vkInfo.nPublic} Public Signals` : "11 Public Signals"}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500">
-              VK: {vkInfo ? shortenHash(vkInfo.vkHash, 8, 6) : "Loading..."}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5 space-y-1">
-            <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <FileCode2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Caatinga Orchestration</span>
-            </div>
-            <div className="text-xl font-semibold font-mono tabular-nums text-zinc-100">
-              {manifest ? `${Object.keys(manifest.contracts).length} Contracts` : "6 Contracts"}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500">
-              5 Rust crates wired via `caatinga.config.ts`
-            </div>
+            <ul className="mt-5 space-y-2 text-sm">
+              <li className="flex justify-between gap-4">
+                <span className="text-zinc-300">Lender A, 3,000</span>
+                <span className="text-emerald-300">Approved</span>
+              </li>
+              <li className="flex justify-between gap-4">
+                <span className="text-zinc-300">Lender B, 2,500</span>
+                <span className="text-emerald-300">Approved</span>
+              </li>
+              <li className="flex justify-between gap-4">
+                <span className="text-zinc-300">Lender B, 5,000 more with a valid proof</span>
+                <span className="text-rose-300">Refused</span>
+              </li>
+            </ul>
+            {capCase && (
+              <a
+                href={`https://stellar.expert/explorer/testnet/tx/${capCase.onChain.txHash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-block text-sm text-violet-300 underline underline-offset-4"
+              >
+                See this refusal on the Stellar explorer
+              </a>
+            )}
           </div>
         </section>
 
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
+        <section aria-labelledby="privacy-title">
+          <h2 id="privacy-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+            What others can see
+          </h2>
+          <div className="mt-8 grid gap-8 sm:grid-cols-2">
             <div>
-              <h2 className="text-lg font-semibold text-zinc-100">
-                Live Testnet Lending Markets
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Independent liquidity &amp; underwriting policies sharing one global `CreditController`.
-              </p>
+              <h3 className="text-base font-medium text-emerald-300">Stays in your browser</h3>
+              <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+                {PRIVATE_DATA.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
             </div>
-            <Link
-              href="/markets"
-              className="text-xs font-medium text-violet-400 hover:text-violet-300 flex items-center gap-1"
-            >
-              <span>Explore all markets</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div>
+              <h3 className="text-base font-medium text-amber-200">Public on the ledger</h3>
+              <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+                {PUBLIC_DATA.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </div>
           </div>
+          <p className="mt-6 max-w-2xl text-xs leading-relaxed text-zinc-500">
+            This is a Testnet demo with synthetic borrowers. It is not audited, does not give full
+            anonymity, and uses the same test token for loans and collateral.
+          </p>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {markets.map((m) => (
-              <div
-                key={m.key}
-                className="rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-6 flex flex-col justify-between gap-5"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="text-base font-semibold text-zinc-100">{m.title}</h3>
-                    <p className="text-xs font-mono text-zinc-500 mt-0.5">
-                      Policy v{m.policyVersion} • Max DTI {formatBps(m.maxDtiBps)} • Term{" "}
-                      {formatDurationDays(m.durationSec)}
-                    </p>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded text-[11px] font-mono ${
-                      m.enabled
-                        ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                        : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-                    }`}
-                  >
-                    {m.enabled ? "Controller Enabled" : "Disabled"}
+        <section aria-labelledby="review-title">
+          <h2 id="review-title" className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+            Check it yourself
+          </h2>
+          <ul className="mt-6 divide-y divide-zinc-800 border-y border-zinc-800">
+            {REVIEW.map((r) => (
+              <li key={r.href}>
+                <Link href={r.href} className="block py-4 group">
+                  <span className="text-base text-zinc-100 group-hover:text-violet-300 transition-colors">
+                    {r.title}
                   </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 text-xs border-y border-zinc-800/80 py-3">
-                  <div>
-                    <div className="text-zinc-500">Available</div>
-                    <div className="font-mono tabular-nums font-medium text-zinc-100 mt-0.5">
-                      {formatZusd(m.availableLiquidity)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-zinc-500">Fixed APR</div>
-                    <div className="font-mono tabular-nums font-medium text-violet-300 mt-0.5">
-                      {formatBps(m.aprBps)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-zinc-500">Collateral</div>
-                    <div className="font-mono tabular-nums font-medium text-zinc-100 mt-0.5">
-                      {formatBps(m.collateralBps)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <Link
-                    href={`/markets/${m.key}`}
-                    className="flex-1 text-center rounded-lg border border-zinc-700 hover:border-zinc-500 py-2 text-xs font-medium text-zinc-200 transition-colors"
-                  >
-                    Inspect &amp; LP Deposit
-                  </Link>
-                  <Link
-                    href={`/borrow?market=${m.key}`}
-                    className="flex-1 text-center rounded-lg bg-violet-600/90 hover:bg-violet-500 py-2 text-xs font-medium text-white transition-colors"
-                  >
-                    Borrow from Market {m.key}
-                  </Link>
-                </div>
+                  <span className="mt-0.5 block text-sm text-zinc-400">{r.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-4">
+            {markets.map((m) => (
+              <div key={m.key}>
+                <dt className="text-zinc-500">Lender {m.key}</dt>
+                <dd className="mt-0.5 text-zinc-200 tabular-nums">
+                  {formatZusd(m.availableLiquidity, { maxFractionDigits: 0 })} free
+                </dd>
+                <dd className="text-zinc-400 tabular-nums">
+                  {formatBps(m.aprBps)} a year, {formatDurationDays(m.durationSec)}
+                </dd>
               </div>
             ))}
-          </div>
+            <div>
+              <dt className="text-zinc-500">Passport registry</dt>
+              <dd className="mt-0.5 text-zinc-200">{activeRoot ? `Root v${activeRoot.version}` : unavailable}</dd>
+              <dd className="font-mono text-xs text-zinc-400">
+                {activeRoot ? shortenHash(activeRoot.rootHex, 6, 6) : ""}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-zinc-500">Proof verifier</dt>
+              <dd className="mt-0.5 text-zinc-200">
+                {vkInfo ? `${vkInfo.nPublic} public signals` : unavailable}
+              </dd>
+              <dd className="font-mono text-xs text-zinc-400">
+                {vkInfo ? shortenHash(vkInfo.vkHash, 6, 6) : ""}
+              </dd>
+            </div>
+          </dl>
         </section>
       </div>
     </div>

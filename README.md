@@ -11,8 +11,8 @@ Live demo: https://zekcap.79-137-204-191.nip.io. Requirement-by-requirement evid
 ### Try it in a minute
 
 1. Install [Freighter](https://www.freighter.app/) and switch it to Testnet.
-2. Open https://zekcap.79-137-204-191.nip.io/passport and follow the four steps under "Try it on Testnet": connect, get test XLM, get test ZUSD, use a demo passport.
-3. Continue to borrow, generate the proof in the browser, sign, then repay in the portfolio.
+2. Open https://zekcap.79-137-204-191.nip.io/passport and go through the checklist. One button is active at a time: connect, get test XLM, get test ZUSD, use a demo passport.
+3. Continue to borrow, press "Prove that I qualify", sign, then repay on the next screen.
 
 Demo passports are public synthetic data, see [ADR 0002](./docs/adr/0002-public-demo-passports.md).
 

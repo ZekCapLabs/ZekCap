@@ -125,7 +125,7 @@ async function main() {
     };
 
     await session.send("Page.navigate", { url: `${baseUrl}/passport` });
-    await waitForExpr(session, text("Try it on Testnet"), "quickstart rendered");
+    await waitForExpr(session, text("Four things to have"), "step 1 rendered");
     await checkpoint("1-empty");
 
     const short = `${address.slice(0, 5)}...${address.slice(-4)}`;
@@ -139,31 +139,29 @@ async function main() {
     if (signaturesAfterPurchase !== 1) {
       throw new Error(`Expected one signature for the purchase, got ${signaturesAfterPurchase}`);
     }
-    await press("Use demo passport", text("Active & Unexpired on Testnet"), "demo passport is in the active root");
+    await press("Use demo passport", text("Confirmed by the passport registry"), "demo passport is in the active root");
     await checkpoint("2-ready");
 
     const storage = await session.evaluate<number>("localStorage.length + sessionStorage.length");
     if (storage !== 0) throw new Error("Passport leaked into browser storage");
 
     await session.evaluate(`[...document.querySelectorAll("a")].find((a) => a.innerText.includes("Continue to borrow")).click()`);
-    await waitForExpr(session, text("Prove & Borrow"), "borrow page");
-    await press("1. Generate ZK Proof", text("Client Proof Ready"), "proof generated in the browser", 60_000);
+    await waitForExpr(session, text("Take a loan"), "step 2 rendered");
+    await press("Prove that I qualify", text("Proof ready"), "proof generated in the browser", 60_000);
     await checkpoint("3-proof");
     borrowed = true;
-    await press("2. Sign & Borrow on Testnet", text("Borrowed 3,000 ZUSD from Market A"), "borrowed 3,000 ZUSD", 90_000);
+    await press("Sign and get", text("You received 3,000 ZUSD"), "borrowed 3,000 ZUSD", 90_000);
     await checkpoint("4-borrowed");
 
-    if (!mobile) {
-      await session.evaluate(`[...document.querySelectorAll('a[href="/portfolio"]')][0]?.click()`);
-    } else {
+    if (mobile) {
       await requireReachable("menu button", `document.querySelector('button[aria-label="Toggle navigation"]')`);
-      await session.evaluate(`document.querySelector('button[aria-label="Toggle navigation"]').click()`);
-      await waitForExpr(session, `[...document.querySelectorAll('a[href="/portfolio"]')].some((a) => a.offsetParent)`, "menu");
-      await session.evaluate(`[...document.querySelectorAll('a[href="/portfolio"]')].find((a) => a.offsetParent).click()`);
     }
-    await waitForExpr(session, enabledButton("Repay Full Debt"), "active loan in portfolio", 60_000);
+    const nextStep = `[...document.querySelectorAll("a")].find((a) => a.innerText.includes("Next: repay the loan"))`;
+    await requireReachable("next step", nextStep);
+    await session.evaluate(`${nextStep}.click()`);
+    await waitForExpr(session, enabledButton("Repay 3,036"), "active loan in portfolio", 60_000);
     await checkpoint("5-portfolio");
-    await press("Repay Full Debt", text("Repaid Market A Loan"), "loan repaid, collateral returned", 90_000);
+    await press("Repay 3,036", text("Loan repaid"), "loan repaid, collateral returned", 90_000);
     await checkpoint("6-repaid");
 
     if (signed.length !== 3) throw new Error(`Expected 3 signatures in total, got ${signed.length}`);

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Coins } from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
+import { Disclosure } from "@/components/FunnelSteps";
 import {
   createProtocolClients,
   fetchZusdBalance,
@@ -25,10 +26,10 @@ export default function MarketDetailPage() {
     if (!manifest) return null;
     const upper = rawId.toUpperCase();
     if (upper === "A" || rawId === manifest.contracts.marketA.contractId) {
-      return { key: "A" as const, title: "Market A — Conservative Pool", id: manifest.contracts.marketA.contractId };
+      return { key: "A" as const, title: "Pool of lender A", id: manifest.contracts.marketA.contractId };
     }
     if (upper === "B" || rawId === manifest.contracts.marketB.contractId) {
-      return { key: "B" as const, title: "Market B — Flexible Pool", id: manifest.contracts.marketB.contractId };
+      return { key: "B" as const, title: "Pool of lender B", id: manifest.contracts.marketB.contractId };
     }
     return { key: "A" as const, title: "Market Pool", id: manifest.contracts.marketA.contractId };
   }, [manifest, rawId]);
@@ -133,7 +134,7 @@ export default function MarketDetailPage() {
         className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to Markets</span>
+        <span>All pools</span>
       </Link>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -145,9 +146,9 @@ export default function MarketDetailPage() {
         </div>
         <Link
           href={`/borrow?market=${resolvedMarket?.key ?? "A"}`}
-          className="rounded-lg bg-violet-600 hover:bg-violet-500 px-4 py-2 text-xs font-medium text-white text-center"
+          className="rounded-lg border border-zinc-700 hover:border-zinc-500 px-4 py-2 text-sm text-zinc-200 text-center"
         >
-          Borrow from Market {resolvedMarket?.key}
+          Borrow from this lender
         </Link>
       </div>
 
@@ -166,29 +167,29 @@ export default function MarketDetailPage() {
       {pool && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-xs text-zinc-500">Pool NAV</div>
+            <div className="text-xs text-zinc-500">Pool value</div>
             <div className="font-mono tabular-nums text-base text-zinc-100 mt-1">{formatZusd(nav)}</div>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-xs text-zinc-500">Available Liquidity</div>
+            <div className="text-xs text-zinc-500">Free to borrow</div>
             <div className="font-mono tabular-nums text-base text-emerald-300 mt-1">
               {formatZusd(pool.available_liquidity)}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-xs text-zinc-500">Outstanding Principal</div>
+            <div className="text-xs text-zinc-500">Lent out</div>
             <div className="font-mono tabular-nums text-base text-zinc-100 mt-1">
               {formatZusd(pool.outstanding_principal)}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-xs text-zinc-500">Locked Collateral (Escrow)</div>
+            <div className="text-xs text-zinc-500">Locked collateral</div>
             <div className="font-mono tabular-nums text-base text-zinc-100 mt-1">
               {formatZusd(pool.locked_collateral_total)}
             </div>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-xs text-zinc-500">Actual SAC Balance</div>
+            <div className="text-xs text-zinc-500">Token balance</div>
             <div className="font-mono tabular-nums text-base text-violet-300 mt-1">
               {formatZusd(sacBalance)}
             </div>
@@ -196,12 +197,12 @@ export default function MarketDetailPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="space-y-6">
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
               <Coins className="h-4 w-4 text-violet-400" />
-              <span>Liquidity Provider Actions</span>
+              <span>Your deposit</span>
             </div>
             {wallet && (
               <span className="text-xs font-mono text-zinc-400">
@@ -215,7 +216,7 @@ export default function MarketDetailPage() {
               onClick={connectWallet}
               className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 py-2.5 text-xs font-medium text-white"
             >
-              Connect Freighter on Testnet to Supply / Withdraw LP Liquidity
+              Connect wallet to lend
             </button>
           ) : (
             <div className="space-y-4">
@@ -253,7 +254,10 @@ export default function MarketDetailPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
+      </div>
+
+      <Disclosure title="Rules of this lender, all versions" testId="policies">
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-zinc-100">
               Immutable Policy Version History (`PolicyRegistry`)
@@ -294,7 +298,7 @@ export default function MarketDetailPage() {
             ))}
           </div>
         </div>
-      </div>
+      </Disclosure>
     </div>
   );
 }

@@ -14,13 +14,13 @@ import {
 
 const ROUTES_TO_CHECK = [
   { path: "/", mustMatch: "ZekCap" },
-  { path: "/passport", mustMatch: "Passport" },
-  { path: "/markets", mustMatch: "Market A" },
-  { path: "/markets/A", mustMatch: "Market A" },
-  { path: "/markets/B", mustMatch: "Market B" },
-  { path: "/borrow", mustMatch: "Prove" },
-  { path: "/portfolio", mustMatch: "Portfolio" },
-  { path: "/loans", mustMatch: "Portfolio" },
+  { path: "/passport", mustMatch: "Get ready to borrow" },
+  { path: "/markets", mustMatch: "Pool of lender A" },
+  { path: "/markets/A", mustMatch: "Pool of lender A" },
+  { path: "/markets/B", mustMatch: "Pool of lender B" },
+  { path: "/borrow", mustMatch: "Prove that I qualify" },
+  { path: "/portfolio", mustMatch: "My loans" },
+  { path: "/loans", mustMatch: "Repay a loan" },
   { path: "/proof", mustMatch: "ZK Proof Workbench" },
   { path: "/security-lab", mustMatch: "Security Lab" },
   { path: "/demo", mustMatch: "Security Lab" },
@@ -104,6 +104,23 @@ async function main() {
         throw new Error(`DOM check failed on ${r.path}: expected "${r.mustMatch}", got "${bodyText.slice(0, 120)}"`);
       }
     }
+
+    // Phone layout: the page must not be wider than the screen and the menu must be reachable.
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+    for (const r of ROUTES_TO_CHECK) {
+      await cdp.send("Page.navigate", { url: `${baseUrl}${r.path}` });
+      let box: { right: number; scroll: number } | null = null;
+      for (let attempt = 0; attempt < 80 && !box; attempt++) {
+        box = await cdp.evaluate<{ right: number; scroll: number } | null>(
+          `(() => { const b = document.querySelector('button[aria-label="Toggle navigation"]'); return b && document.body.innerText.includes("ZekCap Protocol") ? { right: b.getBoundingClientRect().right, scroll: document.documentElement.scrollWidth } : null; })()`
+        );
+        if (!box) await new Promise((res) => setTimeout(res, 250));
+      }
+      if (!box || box.right > 375 || box.scroll > 375) {
+        throw new Error(`Phone layout broken on ${r.path}: ${JSON.stringify(box)}`);
+      }
+    }
+    console.log("[smoke-web] Phone layout (375 px) fits on all routes.");
 
     if (cdp.errors.length > 0) {
       throw new Error(`Browser console/runtime errors encountered:\n${cdp.errors.join("\n")}`);

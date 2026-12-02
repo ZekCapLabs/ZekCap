@@ -124,3 +124,10 @@
 - Fixed at 375 px with a connected wallet: the menu button was off screen and "Repay Full Debt" was hidden behind horizontal table scrolling. The E2E now requires controls to be reachable and fails on the old layout.
 - **Correction:** `smoke-wallet-e2e.ts --dry-run` was not dry. It blocked `sendTransaction` by request body, which CDP does not always expose, so five runs opened real 100 ZUSD loans on Testnet (#9 to #13). Earlier notes that nothing was sent are wrong. The dry run now withholds the signature, verified by an unchanged account sequence over 4 runs. The five loans are repaid.
 - Two 3,000 ZUSD loans (#18, #19) from aborted test wallets remain open on Market A until they are due, their keys are lost. The newcomer E2E now repays its loan when it fails.
+
+### Borrower Funnel (2026-12-02, `DONE`)
+- The site has one path: Get ready (`/passport`), Borrow (`/borrow`), Repay (`/portfolio`), with a step bar on each page and one main action per screen. The header is Borrow, My loans, Lend, and a "Proof & security" menu for reviewers. No route was removed.
+- The home page explains the product in plain words: how a loan works, the shared limit with a link to the real refusal on Testnet, what is private and what is public.
+- Importing a passport, sandbox passports, commitments, eligibility checks and technical details are folded. Private data is hidden until the visitor asks for it.
+- `smoke-web.ts` now checks all 13 routes at 375 px. It failed on the first version of the new header and passes after the fix.
+- Vitest 50/50 (3 new in `tests/frontend/funnel.test.ts`).

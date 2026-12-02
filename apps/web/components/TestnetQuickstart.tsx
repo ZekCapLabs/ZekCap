@@ -14,6 +14,7 @@ import {
   type AccountStatus,
 } from "../lib/demo-access";
 import { formatZusd, parseZusdInput, shortenHash } from "../lib/amounts";
+import { MIN_READY_ZUSD } from "../lib/funnel";
 
 type Busy = "fund" | "zusd" | "passport" | null;
 
@@ -123,11 +124,12 @@ export function TestnetQuickstart() {
       setPassport(choice.credential);
     });
 
-  const needed = parseZusdInput("3900");
   const funded = Boolean(account?.exists);
-  const hasZusd = zusdBalance !== null && zusdBalance >= needed;
+  const hasZusd = zusdBalance !== null && zusdBalance >= MIN_READY_ZUSD;
   const hasPassport = passport?.mode === "issuer_imported";
   const ready = Boolean(wallet) && hasZusd && hasPassport;
+  // Only the first unfinished step offers an action, so there is always one thing to do.
+  const current = !wallet ? "wallet" : !funded ? "fund" : !hasZusd ? "zusd" : !hasPassport ? "passport" : "ready";
 
   return (
     <section
@@ -135,7 +137,7 @@ export function TestnetQuickstart() {
       className="rounded-xl border border-violet-500/30 bg-violet-950/10 p-4 sm:p-6"
     >
       <h2 id="quickstart-title" className="text-base font-semibold text-zinc-100">
-        Try it on Testnet
+        Four things to have
       </h2>
       <p className="text-xs text-zinc-400 mt-1">
         Everything here is free test money. You need the Freighter browser extension set to Testnet.
@@ -147,7 +149,7 @@ export function TestnetQuickstart() {
           title="Connect wallet"
           detail={wallet ? shortenHash(wallet.address, 6, 6) : "Freighter, network Testnet"}
         >
-          {!wallet && (
+          {current === "wallet" && (
             <button onClick={connectWallet} disabled={walletBusy || !manifest} className={BUTTON}>
               {walletBusy ? "Connecting..." : "Connect wallet"}
             </button>
@@ -158,7 +160,7 @@ export function TestnetQuickstart() {
           title="Get test XLM"
           detail={funded ? "Account exists on Testnet" : "Friendbot sends 10,000 test XLM for fees"}
         >
-          {wallet && account && !funded && (
+          {current === "fund" && account && (
             <button onClick={handleFund} disabled={busy !== null} className={BUTTON}>
               {busy === "fund" ? "Requesting..." : "Get test XLM"}
             </button>
@@ -184,7 +186,7 @@ export function TestnetQuickstart() {
             )
           }
         >
-          {wallet && funded && (
+          {(current === "zusd" || hasZusd) && wallet && (
             <button
               onClick={handleBuy}
               disabled={busy !== null}
@@ -204,10 +206,10 @@ export function TestnetQuickstart() {
               ? `${passport?.envelope.subjectRef}, synthetic data, public secret`
               : hasPassport
                 ? "Your own issuer passport is loaded"
-                : "Synthetic borrower already included in the on-chain Merkle root"
+                : "A made-up borrower with income of 8,000 and a limit of 10,000"
           }
         >
-          {!hasPassport && (
+          {current === "passport" && (
             <button onClick={handlePassport} disabled={busy !== null || !manifest} className={BUTTON}>
               {busy === "passport" ? "Loading..." : "Use demo passport"}
             </button>
@@ -227,7 +229,10 @@ export function TestnetQuickstart() {
         </p>
       )}
       {ready && (
-        <Link href="/borrow" className={`${BUTTON} inline-block mt-3`}>
+        <Link
+          href="/borrow"
+          className="mt-4 block rounded-lg bg-violet-600 hover:bg-violet-500 px-5 py-3.5 text-center text-base font-medium text-white transition-colors"
+        >
           Continue to borrow
         </Link>
       )}

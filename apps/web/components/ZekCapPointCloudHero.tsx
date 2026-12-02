@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { ArrowDown, ArrowRight, Lock, ShieldAlert } from "lucide-react";
+import { ArrowDown, ArrowRight, ShieldAlert } from "lucide-react";
 import { sha256HexSafe } from "../lib/crypto-safe";
 
 const TOTAL_DOTS = 66_000;
@@ -1034,40 +1034,31 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           }`}
         >
           <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-normal tracking-[-0.02em] text-[#f0e5c8] leading-[1.08]">
-            Private Zero-Knowledge Credit,{" "}
+            Borrow without showing{" "}
             <span className="font-serif italic text-[#7fa8a3] font-normal">
-              verified across every market.
+              what you earn.
             </span>
           </h1>
 
           <p className="text-xs sm:text-sm text-zinc-300/90 leading-relaxed">
-            Borrowers prove income, DTI, and assets in a local Web Worker via{" "}
-            <code className="font-mono text-[#c9d4b8]">CreditAuthorizationV1</code> — while one{" "}
-            <code className="font-mono text-violet-300">CreditController</code> enforces shared
-            exposure limits on Soroban.
+            Your browser proves that you qualify for a loan. Lenders learn only that you pass. Your
+            income, debts and savings stay with you, and one credit limit holds across all lenders.
           </p>
 
           <div className="flex flex-wrap gap-2.5 pt-1">
             <Link
-              href="/borrow"
+              href="/passport"
               className="inline-flex items-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs sm:text-sm font-medium text-white shadow-lg shadow-violet-950/50 transition-colors whitespace-nowrap"
             >
-              <span>Prove &amp; Borrow ZUSD</span>
+              <span>Take a test loan</span>
               <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/passport"
-              className="inline-flex items-center gap-2 rounded-lg border border-[#c9d4b8]/25 bg-[#090a0c]/85 backdrop-blur-md hover:border-[#f0e5c8]/50 px-3.5 py-2 text-xs sm:text-sm font-medium text-[#f0e5c8] transition-colors whitespace-nowrap"
-            >
-              <Lock className="h-3.5 w-3.5 text-[#7fa8a3]" />
-              <span>ZK Passport</span>
             </Link>
             <Link
               href="/security-lab"
               className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 bg-[#090a0c]/85 backdrop-blur-md hover:border-zinc-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-zinc-200 transition-colors whitespace-nowrap"
             >
               <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />
-              <span>Security Lab</span>
+              <span>See attacks fail</span>
             </Link>
           </div>
         </div>
@@ -1080,21 +1071,16 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           }`}
         >
           <div className="font-serif italic text-lg sm:text-2xl text-[#f0e5c8]">
-            Proves solvency without exposure
+            Live on Stellar Testnet
           </div>
           <div className="font-mono text-[11px] sm:text-xs text-[#7f8a6a] space-y-1">
             <div>
-              Live Testnet NAV:{" "}
+              In lending pools:{" "}
               <span className="text-[#c9d4b8] tabular-nums">
                 {metrics.loadingOnChain ? "Syncing..." : metrics.totalTvlFormatted}
               </span>
             </div>
-            <div>
-              Root: <span className="text-[#c9d4b8]">{metrics.activeRootText}</span>
-            </div>
-            <div>
-              VK: <span className="text-[#c9d4b8]">{metrics.vkShort}</span>
-            </div>
+            <div>Free test money, no sign-up</div>
           </div>
         </div>
       </div>
@@ -1105,7 +1091,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           href="/protocol"
           className="zekcap-pill-enter inline-flex items-center gap-2 rounded-md bg-white hover:bg-zinc-100 text-[#111] font-mono text-[11px] sm:text-xs tracking-[0.04em] px-3 py-2 shadow-[0_0_0_1px_rgba(17,17,17,0.1),0_10px_24px_-12px_rgba(0,0,0,0.45)] transition-colors whitespace-nowrap"
         >
-          <span>Caatinga &amp; 66k Architecture →</span>
+          <span>How it is built</span>
         </Link>
 
         <div
@@ -1116,10 +1102,10 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           <span>Move light across the proof monolith</span>
           <span>•</span>
           <a
-            href="#live-markets"
+            href="#how-it-works"
             className="inline-flex items-center gap-1 text-[#c9d4b8]/75 hover:text-[#f0e5c8] transition-colors"
           >
-            <span>Live Pools</span>
+            <span>How it works</span>
             <ArrowDown className="h-3 w-3" />
           </a>
         </div>

@@ -68,6 +68,11 @@ async function assertVaultSecurity(cdp: CdpSession, expectSessionStored: boolean
   }
 }
 
+async function openSections(cdp: CdpSession): Promise<void> {
+  await waitForExpr(cdp, `document.querySelector("details[data-section]")`, "folded sections");
+  await cdp.evaluate(`document.querySelectorAll("details[data-section]").forEach((d) => (d.open = true))`);
+}
+
 async function main() {
   const remoteUrl = getFlagValue("--url");
   const dryRunFlag = process.argv.includes("--dry-run");
@@ -166,19 +171,19 @@ async function main() {
     );
     console.log("[e2e] 1. Hero M1 crystal + SHA-256 GLB + dynamic 9,351 R1CS verified.");
 
-    // 2. Passport: Connect Freighter, Load credential into RAM-only vault, verify localStorage=null & sessionStorage toggle
+    // 2. Passport: Connect wallet, Load credential into RAM-only vault, verify localStorage=null & sessionStorage toggle
     await cdp.send("Page.navigate", { url: `${baseUrl}/passport` });
     const shortAddr = `${walletAddress.slice(0, 5)}...${walletAddress.slice(-4)}`;
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("ZK Credit Passport") && (document.body.innerText.includes("Connect Freighter") || document.body.innerText.includes(${JSON.stringify(shortAddr)}))`,
+      `document.body.innerText.includes("Get ready to borrow") && (document.body.innerText.includes("Connect wallet") || document.body.innerText.includes(${JSON.stringify(shortAddr)}))`,
       "/passport initial load"
     );
     const hasConnectBtn = await cdp.evaluate<boolean>(
-      `Array.from(document.querySelectorAll("button")).some((b) => !b.disabled && b.innerText && b.innerText.includes("Connect Freighter"))`
+      `Array.from(document.querySelectorAll("button")).some((b) => !b.disabled && b.innerText && b.innerText.includes("Connect wallet"))`
     );
     if (hasConnectBtn) {
-      await clickButtonByText(cdp, "Connect Freighter");
+      await clickButtonByText(cdp, "Connect wallet");
     }
     await waitForExpr(
       cdp,
@@ -186,19 +191,20 @@ async function main() {
       `Connected Freighter wallet ${shortAddr}`
     );
 
+    await openSections(cdp);
     if (credJson) {
       await setReactField(cdp, 'textarea[placeholder*="LocalBorrowerCredential"]', credJson);
       await clickButtonByText(cdp, "Load Credential into Browser Vault");
       await waitForExpr(
         cdp,
-        `document.body.innerText.includes("Issuer Credential Imported")`,
+        `document.body.innerText.includes("issued and confirmed")`,
         "Issuer credential imported"
       );
     } else {
       await clickButtonByText(cdp, "Generate Local Proof Lab Passport");
       await waitForExpr(
         cdp,
-        `document.body.innerText.includes("Ephemeral Proof Lab Only")`,
+        `document.body.innerText.includes("sandbox only")`,
         "Ephemeral lab passport generated"
       );
     }
@@ -208,13 +214,14 @@ async function main() {
     await clickNavLink(cdp, "/borrow");
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("Local Underwriting Pre-Flight") && document.body.innerText.includes("PASS")`,
+      `document.body.innerText.includes("Take a loan") && document.body.innerText.includes("Your limit allows")`,
       "RAM passport carried to /borrow via React Context"
     );
     await assertVaultSecurity(cdp, false);
 
     // Return to /passport, enable volatile sessionStorage toggle, reload page cleanly, verify survived
     await clickNavLink(cdp, "/passport");
+    await openSections(cdp);
     await waitForExpr(cdp, `document.querySelector('input[type="checkbox"]')`, "Session toggle checkbox");
     await cdp.evaluate(`document.querySelector('input[type="checkbox"]').click()`);
     await assertVaultSecurity(cdp, true);
@@ -222,7 +229,7 @@ async function main() {
     await cdp.send("Page.reload");
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("Global Credit Limit") && document.body.innerText.includes(${JSON.stringify(shortAddr)})`,
+      `document.body.innerText.includes("Credit limit") && document.body.innerText.includes(${JSON.stringify(shortAddr)})`,
       "Passport & wallet restored after full page reload with sessionStorage opt-in"
     );
     await assertVaultSecurity(cdp, true);
@@ -250,38 +257,40 @@ async function main() {
     await clickNavLink(cdp, "/markets/A");
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("Deposit ZUSD") && document.body.innerText.includes("Immutable Policy Version History")`,
+      `document.body.innerText.includes("Deposit ZUSD") && document.body.innerText.includes("Rules of this lender")`,
       "/markets/A connected LP panel"
     );
     console.log("[e2e] 4. /markets/A connected LP UI & active policy verified.");
 
     // 5. /borrow -> Web Worker Groth16 proof -> Freighter XDR signing -> live Testnet borrow + /portfolio Repay
+    await clickNavLink(cdp, "/passport");
+    await waitForExpr(cdp, `document.querySelector('a[href="/borrow"]')`, "loan steps");
     await clickNavLink(cdp, "/borrow");
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("1. Generate ZK Proof") && document.querySelector('input[placeholder="3000"]')`,
+      `document.body.innerText.includes("Prove that I qualify") && document.querySelector('input[placeholder="3000"]')`,
       "/borrow loaded with active passport & Freighter wallet"
     );
     await setReactField(cdp, 'input[placeholder="3000"]', "100");
     await waitForExpr(
       cdp,
-      `Array.from(document.querySelectorAll("button")).some((b) => !b.disabled && b.innerText && b.innerText.includes("1. Generate ZK Proof"))`,
+      `Array.from(document.querySelectorAll("button")).some((b) => !b.disabled && b.innerText && b.innerText.includes("Prove that I qualify"))`,
       "/borrow active policy fetched & Generate Proof button enabled",
       20_000
     );
-    await clickButtonByText(cdp, "1. Generate ZK Proof");
+    await clickButtonByText(cdp, "Prove that I qualify");
     await waitForExpr(
       cdp,
-      `document.body.innerText.includes("Client Proof Ready")`,
+      `document.body.innerText.includes("Proof ready")`,
       "/borrow Web Worker Groth16 proof ready",
       35_000
     );
 
     if (executeLiveTx) {
-      await clickButtonByText(cdp, "2. Sign & Borrow on Testnet");
+      await clickButtonByText(cdp, "Sign and get");
       await waitForExpr(
         cdp,
-        `document.body.innerText.includes("Borrowed 100 ZUSD from Market A")`,
+        `document.body.innerText.includes("You received 100 ZUSD")`,
         "Live Testnet borrow confirmation after Freighter XDR signature",
         60_000
       );
@@ -293,13 +302,13 @@ async function main() {
       await clickNavLink(cdp, "/portfolio");
       await waitForExpr(
         cdp,
-        `document.body.innerText.includes("Repay Full Debt") && document.body.innerText.includes("100 ZUSD") && document.body.innerText.includes("Due in")`,
+        `document.body.innerText.includes("Repay 101") && document.body.innerText.includes("100 ZUSD") && document.body.innerText.includes("Due in")`,
         "/portfolio active Market A 100 ZUSD loan + due countdown rendered"
       );
-      await clickButtonByText(cdp, "Repay Full Debt");
+      await clickButtonByText(cdp, "Repay 101");
       await waitForExpr(
         cdp,
-        `document.body.innerText.includes("Repaid Market A Loan")`,
+        `document.body.innerText.includes("Loan repaid")`,
         "Live Testnet Repay confirmation on /portfolio",
         60_000
       );
@@ -307,7 +316,7 @@ async function main() {
     } else {
       // Dry-run / CI mode: verify Freighter signs real Soroban XDR if rootActive is true
       if (credJson) {
-        await clickButtonByText(cdp, "2. Sign & Borrow on Testnet");
+        await clickButtonByText(cdp, "Sign and get");
         const start = Date.now();
         while (Date.now() - start < 20_000 && signedTxs.length === 0) {
           await new Promise((r) => setTimeout(r, 250));
@@ -320,7 +329,7 @@ async function main() {
         await clickNavLink(cdp, "/portfolio");
         await waitForExpr(
           cdp,
-          `document.body.innerText.includes("Cross-Market Portfolio")`,
+          `document.body.innerText.includes("My loans")`,
           "/portfolio rendered cleanly"
         );
         console.log("[e2e] 5. Dry-run CI mode: checked /portfolio cleanly (no local borrower key/credential).");

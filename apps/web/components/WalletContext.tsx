@@ -33,6 +33,8 @@ interface AppContextValue {
   nearEpochBoundary: boolean;
   passport: LocalBrowserCredential | null;
   sessionPersistEnabled: boolean;
+  activeLoanCount: number;
+  setActiveLoanCount: (count: number) => void;
   setSessionPersistEnabled: (enabled: boolean) => void;
   connectWallet: () => Promise<void>;
   disconnectWallet: () => void;
@@ -56,6 +58,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [clock, setClock] = useState(() => getEpochClockStatus());
   const [passport, setPassportState] = useState<LocalBrowserCredential | null>(null);
   const [sessionPersistEnabled, setSessionPersistEnabledState] = useState(false);
+  const [activeLoanCount, setActiveLoanCount] = useState(0);
 
   const setPassport = useCallback(
     (cred: LocalBrowserCredential | null, persistSession?: boolean) => {
@@ -152,6 +155,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const disconnectWallet = useCallback(() => {
     setWallet(null);
     setZusdBalance(null);
+    setActiveLoanCount(0);
     setWalletError(null);
   }, []);
 
@@ -177,6 +181,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         passport,
         sessionPersistEnabled,
         setSessionPersistEnabled,
+        activeLoanCount,
+        setActiveLoanCount,
         connectWallet,
         disconnectWallet,
         refreshWalletState,

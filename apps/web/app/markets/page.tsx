@@ -43,8 +43,8 @@ export default function MarketsPage() {
       try {
         const clients = createProtocolClients(manifest);
         const defs = [
-          { slug: "A" as const, name: "Market A — Conservative Tier", contractId: manifest.contracts.marketA.contractId, client: clients.marketA },
-          { slug: "B" as const, name: "Market B — Flexible Tier", contractId: manifest.contracts.marketB.contractId, client: clients.marketB },
+          { slug: "A" as const, name: "Pool of lender A", contractId: manifest.contracts.marketA.contractId, client: clients.marketA },
+          { slug: "B" as const, name: "Pool of lender B", contractId: manifest.contracts.marketB.contractId, client: clients.marketB },
         ];
         const loaded = await Promise.all(
           defs.map(async (d) => {
@@ -98,10 +98,13 @@ export default function MarketsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Lending Markets</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">Lend</h1>
         <p className="text-sm text-zinc-400 mt-1">
-          Each market keeps isolated LP liquidity and versioned policies while sharing one global
-          credit exposure ledger in `CreditController`.
+          Put test ZUSD into a pool and earn the interest borrowers pay. Every loan is backed by more
+          collateral than it is worth. Looking for a loan instead?{" "}
+          <Link href="/passport" className="text-violet-300 underline underline-offset-4">
+            Start here
+          </Link>
         </p>
       </div>
 
@@ -131,7 +134,7 @@ export default function MarketsPage() {
                     <div className="flex items-center gap-2.5">
                       <h2 className="text-lg font-semibold text-zinc-100">{m.name}</h2>
                       <span className="px-2 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-[11px] font-mono text-violet-300">
-                        Policy v{m.policyVersion}
+                        Rules v{m.policyVersion}
                       </span>
                       {m.enabled && !m.paused ? (
                         <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-mono text-emerald-300">
@@ -144,20 +147,20 @@ export default function MarketsPage() {
                       )}
                     </div>
                     <div className="text-xs font-mono text-zinc-500 mt-1">
-                      Contract: {m.contractId} • Policy Hash: {shortenHash(m.policyHashHex, 10, 8)}
+                      {shortenHash(m.contractId, 8, 6)}, rules {shortenHash(m.policyHashHex, 6, 4)}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/markets/${m.slug}`}
-                      className="rounded-lg border border-zinc-700 hover:border-zinc-500 px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors"
+                      className="rounded-lg bg-violet-600 hover:bg-violet-500 px-4 py-2.5 text-sm font-medium text-white transition-colors"
                     >
-                      Deposit / Withdraw LP
+                      Lend to this pool
                     </Link>
                     <Link
                       href={`/borrow?market=${m.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 px-3.5 py-2 text-xs font-medium text-white transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 px-4 py-2.5 text-sm text-zinc-200 transition-colors"
                     >
                       <span>Borrow</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -167,13 +170,13 @@ export default function MarketsPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
                   <div>
-                    <div className="text-zinc-500">Available Liquidity</div>
+                    <div className="text-zinc-500">Free to borrow</div>
                     <div className="font-mono tabular-nums text-sm text-zinc-100 mt-0.5">
                       {formatZusd(m.availableLiquidity)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-zinc-500">Outstanding Principal</div>
+                    <div className="text-zinc-500">Lent out</div>
                     <div className="font-mono tabular-nums text-sm text-zinc-100 mt-0.5">
                       {formatZusd(m.outstandingPrincipal)}
                     </div>
@@ -185,19 +188,19 @@ export default function MarketsPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-zinc-500">Fixed APR / Term</div>
+                    <div className="text-zinc-500">Interest, term</div>
                     <div className="font-mono tabular-nums text-sm text-zinc-100 mt-0.5">
                       {formatBps(m.aprBps)} / {formatDurationDays(m.durationSec)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-zinc-500">Collateral Ratio</div>
+                    <div className="text-zinc-500">Collateral</div>
                     <div className="font-mono tabular-nums text-sm text-zinc-100 mt-0.5">
                       {formatBps(m.collateralBps)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-zinc-500">Underwriting Floor</div>
+                    <div className="text-zinc-500">Borrower needs</div>
                     <div className="font-mono tabular-nums text-xs text-zinc-300 mt-0.5">
                       Inc {formatZusd(m.minIncome, { maxFractionDigits: 0 })} • DTI ≤{" "}
                       {formatBps(m.maxDtiBps)}
@@ -213,8 +216,7 @@ export default function MarketsPage() {
                       <ShieldCheck className="h-3.5 w-3.5 text-rose-400" />
                     )}
                     <span>
-                      Custody Invariant: SAC {formatZusd(m.sacBalance)} ≥ Liquid{" "}
-                      {formatZusd(m.availableLiquidity)} + Locked {formatZusd(m.lockedCollateral)}
+                      Pool holds {formatZusd(m.sacBalance)}, owes {formatZusd(m.availableLiquidity + m.lockedCollateral)}
                     </span>
                   </div>
                   {wallet && (
