@@ -16,6 +16,57 @@ Live demo: https://zekcap.79-137-204-191.nip.io. Requirement-by-requirement evid
 
 Demo passports are public synthetic data, see [ADR 0002](./docs/adr/0002-public-demo-passports.md).
 
+---
+
+## UI Walkthrough & Screenshots
+
+End-to-end walkthrough script & evidence timeline: [docs/DEMO.md](./docs/DEMO.md).
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/01-hero.png"><img src="./docs/screenshots/01-hero.png" alt="ZekCap Hero Overview" /></a><br />
+      <sub><strong>Overview</strong> — Private credit entry & live pool liquidity</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/02-passport.png"><img src="./docs/screenshots/02-passport.png" alt="Step 1 ZK Credit Passport in RAM" /></a><br />
+      <sub><strong>Step 1 · ZK Passport</strong> — Volatile browser RAM storage & global credit gauge</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/03-borrow-varial.png"><img src="./docs/screenshots/03-borrow-varial.png" alt="Step 2 Borrow and Varial Wallet Confirmation" /></a><br />
+      <sub><strong>Step 2 · Borrow & Varial</strong> — Local 12-signal Groth16 proof & Testnet tx confirmation</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/04-borrow-tx-stellar-expert.png"><img src="./docs/screenshots/04-borrow-tx-stellar-expert.png" alt="Confirmed Borrow TX on Stellar Expert" /></a><br />
+      <sub><strong>On-Chain Proof</strong> — Confirmed <code>borrow()</code> call on Stellar Expert (Ledger #6044050)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/05-portfolio-repay.png"><img src="./docs/screenshots/05-portfolio-repay.png" alt="Step 3 Shared Limit, Horizon Sync and Repay" /></a><br />
+      <sub><strong>Step 3 · Portfolio & Repay</strong> — Shared cross-market exposure & Stellar Horizon activity</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/06-proof-workbench.png"><img src="./docs/screenshots/06-proof-workbench.png" alt="ZK Proof Workbench 12 Public Signals" /></a><br />
+      <sub><strong>Proof Workbench</strong> — 9,387 R1CS constraints, SHA-256 <code>vk_metadata()</code> parity & 12 signals</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/07-security-lab.png"><img src="./docs/screenshots/07-security-lab.png" alt="Security Lab 7 Failed Testnet Transactions" /></a><br />
+      <sub><strong>Security Lab</strong> — 7 on-chain <code>FAILED</code> attack txs + live verification probes</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="./docs/screenshots/08-caatinga-protocol.png"><img src="./docs/screenshots/08-caatinga-protocol.png" alt="Protocol Architecture and Caatinga Registry" /></a><br />
+      <sub><strong>Track A · Caatinga Registry</strong> — 6 wired Soroban contracts with dynamic manifest binding</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 1. Overview & Motivation
 
 ZekCap solves the core privacy-vs-solvency trilemma in decentralized lending:
