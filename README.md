@@ -22,6 +22,15 @@ Demo passports are public synthetic data, see [ADR 0002](./docs/adr/0002-public-
 
 End-to-end walkthrough script & evidence timeline: [docs/DEMO.md](./docs/DEMO.md).
 
+<p align="center">
+  <a href="https://github.com/integral-830/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4">
+    <img src="./docs/screenshots/zekcap-demo-preview.webp" alt="ZekCap Walkthrough — Varial Wallet, Local Groth16 Proof, Borrow, Stellar Expert & Repay" width="100%" />
+  </a><br />
+  <a href="https://github.com/integral-830/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4">
+    <strong>▶ Full 1080p Demo Video (1m 59s, English Narration — GitHub Release MP4)</strong>
+  </a>
+</p>
+
 <table>
   <tr>
     <td width="50%" align="center">
