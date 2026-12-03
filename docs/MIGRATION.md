@@ -18,13 +18,28 @@ What changed for borrowers, lenders and operators when V3 (ADR 0005) went live o
 | Linked wallets | Wallet links live in the V1 controller and V3 reads them; nothing to redo. |
 | Old links (`/passport`, `/proof`, `/loans`, `/borrow`, `/markets`) | Redirect to `/profile`, `/profile#proof`, `/dashboard`, `/dashboard/borrow` and `/vaults`. |
 
+## V1 repayment history is not imported
+
+V3 tiers above Onyx open only with V3 history: loans repaid through a V3 market and recorded by `credit-controller-v3` (`record_repayment`). Nothing from V1 is copied in, and no entry point exists to do it: the controller has no admin call that sets counts or volume (spec 7).
+
+Why V1 closures do not count (spec 13 allows importing them only when each one is verifiable):
+
+- **No verified origination price.** ZUSD has no oracle feed; a ZUSD principal has no trustworthy USD value at origination, and the spec forbids estimating one. The 3 ADR 0004 tUSDC loans do store their Reflector prices. Their loan records have no closing time, though, so contract state cannot show they were held 7 days.
+- **No qualifying-rule snapshot.** V1 loans did not record whether they met the $100, 7-day and one-loan-per-asset rules. Most V1 demo loans were opened and repaid within minutes, which those rules exclude.
+- **No one-time import marker.** An import would need its own reviewed, idempotent migration. It is not worth that for test history.
+
+What V1 still affects in V3:
+
+- **Open V1 debt.** Each V3 borrow adds the borrower's open V1 exposure, read live from the V1 controller, to its USD risk, and repaying in V1 lowers it. A closure is never counted twice, because V3 never counts V1 closures.
+- **Delinquency.** A V1 default would have to block V3's discounted tiers (spec 13: "preserve past delinquency"). Testnet check on 2026-12-03: Market A has 16 loans (15 repaid, 1 active), Market B has 4 repaid, Q has 2 repaid, O has 1 repaid. There were no V1 defaults or liquidations, so nothing needs carrying over. V1 markets are paused for new loans, so this cannot change, apart from the one active loan. If it ever defaults, it stays in V3 risk through the live V1 exposure read until it is settled.
+
 ## Lenders
 
 V1 pools: withdraw free liquidity as before. V3: choose an asset vault on `/vaults` and a tranche. Senior (Lend) earns loan interest; junior (Cover) earns the cover premium of the Emerald and Diamond tiers and takes the first loss.
 
 ## Operator runbook
 
-1. `npx tsx scripts/bootstrap-v3-assets.ts` issues tEURC, tUSDT0 and tETH and their SACs (tUSDC exists from ADR 0004).
+1. `npx tsx scripts/bootstrap-v3-assets.ts` issues tEURC, tUSDT0 and tETH and their SACs (tUSDC exists from ADR 0004). `npx tsx scripts/setup-v3-roles.ts` gives the junior LP (`zekcap-lp-junior`) and the liquidation buyer (`zekcap-buyer`) their trustlines and test balances.
 2. `npx tsx scripts/deploy.ts` builds, runs `ctg deploy`, then `scripts/seed-v3.ts` (asset configs, tier policies, first vault deposits), then `ctg wire`, `ctg generate`, `ctg status --strict`, `ctg smoke`, and writes the manifest.
 3. `npx tsx scripts/demo-access.ts` issues schema 3 demo passports and publishes the new root.
 4. `npx tsx scripts/demo-v3.ts` records the live V3 evidence.

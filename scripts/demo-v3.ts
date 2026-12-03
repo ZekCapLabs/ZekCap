@@ -68,7 +68,7 @@ async function main() {
   );
   const cred = JSON.parse(readFileSync(resolve(".local/demo-borrower-v3-credential.json"), "utf8")) as LocalBorrowerCredential;
   const borrower = keypair("zekcap-borrower");
-  const buyer = keypair("zekcap-deployer");
+  const buyer = keypair("zekcap-buyer");
   const opts = (kp: Keypair, contractId: string) => ({
     rpcUrl: manifest.rpcUrl as string,
     networkPassphrase: net.passphrase,

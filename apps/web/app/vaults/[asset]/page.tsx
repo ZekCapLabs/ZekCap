@@ -15,10 +15,13 @@ import {
   fetchBalances,
   formatUnits,
   hasV3,
+  maxRedeemableShares,
   parseUnits,
   setupAsset,
   vaultClient,
+  vaultYield,
   type VaultState,
+  type VaultYield,
   type WalletBalances,
 } from "@/lib/v3";
 
@@ -33,6 +36,7 @@ export default function VaultPage() {
   const [input, setInput] = useState("");
   const [ack, setAck] = useState(false);
   const [state, setState] = useState<VaultState | null>(null);
+  const [yld, setYld] = useState<VaultYield | null | "error">(null);
   const [shares, setShares] = useState<{ s: bigint; j: bigint }>({ s: 0n, j: 0n });
   const [value, setValue] = useState<{ s: bigint | null; j: bigint | null }>({ s: null, j: null });
   const [preview, setPreview] = useState<bigint | null>(null);
@@ -44,7 +48,9 @@ export default function VaultPage() {
   const load = useCallback(async () => {
     if (!hasV3(manifest) || !asset) return;
     const v = vaultClient(manifest, asset);
-    setState((await v.get_state()).result);
+    const st = (await v.get_state()).result;
+    setState(st);
+    vaultYield(manifest, asset, st).then(setYld).catch(() => setYld("error"));
     if (wallet) {
       const [s, j, b] = await Promise.all([
         v.get_position({ owner: wallet.address, tranche: Tranche.Senior }).then((r) => r.result),
@@ -87,6 +93,13 @@ export default function VaultPage() {
   const held = bal?.assets[asset.key];
   const free = state ? (tranche === Tranche.Senior ? state.senior_cash : state.junior_cash - state.junior_reserved) : null;
   const myShares = tranche === Tranche.Senior ? shares.s : shares.j;
+  const maxNow =
+    state && free !== null
+      ? tranche === Tranche.Senior
+        ? maxRedeemableShares(myShares, state.senior_shares, state.senior_cash + state.senior_receivable, free)
+        : maxRedeemableShares(myShares, state.junior_shares, state.junior_cash, free)
+      : null;
+  const pct = (bps: bigint | null) => (bps === null ? "Unavailable" : `${(Number(bps) / 100).toFixed(2)}%`);
   const illiquid = mode === "redeem" && preview !== null && free !== null && preview > free;
   const needAck = tranche === Tranche.Junior && mode === "deposit";
 
@@ -156,6 +169,24 @@ export default function VaultPage() {
         </dl>
       )}
 
+      {state && (
+        <section className="rounded-2xl border border-[#4D1212] p-5 text-sm space-y-3">
+          <h2 className="font-display text-base font-semibold text-[#DCD8B1]">Rates</h2>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <R k="Lend, indicative gross APR" v={yld === null ? "Loading..." : yld === "error" ? "Unavailable" : yld.openLoans === 0 ? "No open loans" : pct(yld.seniorGrossAprBps)} />
+            <R k="Cover, premium run-rate" v={yld === null ? "Loading..." : yld === "error" ? "Unavailable" : yld.openLoans === 0 ? "No open loans" : pct(yld.juniorPremiumRateBps)} />
+            <R k="Realized net return, either tranche" v="Not enough data" />
+            <R k="Open loans counted" v={yld && yld !== "error" ? `${yld.openLoans} (last ${yld.scanned} loan IDs read)` : "?"} />
+          </dl>
+          <p className="text-xs text-[#8a8569]">
+            Indicative APR = fixed interest of the open loans, annualized over each loan&apos;s term, divided by senior NAV (cash plus principal lent,
+            at par). The cover run-rate does the same with the premiums of open reserves over cover cash; those premiums were already paid in when
+            each loan opened. Neither is a promise: rates change with every loan, and losses come off first. A realized return needs a measured
+            time series, which this vault does not have yet.
+          </p>
+        </section>
+      )}
+
       {wallet && (
         <dl className="grid gap-3 rounded-2xl border border-[#4D1212] p-5 text-sm sm:grid-cols-2">
           <R k="Your senior shares" v={`${formatUnits(shares.s)} ≈ ${value.s !== null ? formatUnits(value.s) : "?"} ${asset.symbol}`} />
@@ -182,9 +213,18 @@ export default function VaultPage() {
           ))}
         </div>
         <label className="block">
-          <span className="text-sm text-[#DCD8B1]">{mode === "deposit" ? `Amount, ${asset.symbol}` : `Shares to redeem (you hold ${formatUnits(myShares)})`}</span>
+          <span className="text-sm text-[#DCD8B1]">
+            {mode === "deposit"
+              ? `Amount, ${asset.symbol}`
+              : `Shares to redeem (you hold ${formatUnits(myShares)}; withdrawable now ${maxNow !== null ? formatUnits(maxNow) : "?"})`}
+          </span>
           <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" className="mt-2 w-full rounded-lg border border-[#4D1212] bg-[#140708] px-4 py-3 font-mono text-lg text-[#DCD8B1] focus:border-[#86E8B7] focus:outline-none" />
         </label>
+        {mode === "redeem" && maxNow !== null && maxNow > 0n && (
+          <button type="button" onClick={() => setInput(formatUnits(maxNow, 7, 7).replace(/,/g, ""))} className="text-xs text-[#86E8B7] underline underline-offset-4">
+            Use the maximum withdrawable now
+          </button>
+        )}
         <p className="text-sm text-[#b5b08f]">
           {preview === null ? "Enter an amount for a preview." : mode === "deposit" ? `About ${formatUnits(preview)} shares at the current share price.` : `About ${formatUnits(preview)} ${asset.symbol}. Free cash in this tranche: ${free !== null ? formatUnits(free) : "?"}.`}
         </p>

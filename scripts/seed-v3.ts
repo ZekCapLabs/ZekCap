@@ -94,6 +94,8 @@ async function main() {
   });
   const admin = keypair("zekcap-admin");
   const lp = keypair("zekcap-lp");
+  // Senior (Lend) and junior (Cover) capital come from different accounts (spec 14).
+  const lpJunior = keypair("zekcap-lp-junior");
   const registry = new AssetRegistryClient(opts(admin, ids.assetRegistry));
   const tiers = new TierRegistryClient(opts(admin, ids.tierPolicyRegistry));
   const out: Record<string, unknown> = {};
@@ -136,18 +138,18 @@ async function main() {
       console.log(`[tier] ${m.symbol} ${tier.name} v${p.version}`);
     }
 
-    const vault = new VaultClient(opts(lp, vaultId));
-    const state = (await vault.get_state()).result;
-    for (const [tranche, target, field] of [
-      [0, m.senior, "senior_cash"],
-      [1, m.junior, "junior_cash"],
+    const state = (await new VaultClient(opts(lp, vaultId)).get_state()).result;
+    for (const [tranche, target, field, owner] of [
+      [0, m.senior, "senior_cash", lp],
+      [1, m.junior, "junior_cash", lpJunior],
     ] as const) {
+      const vault = new VaultClient(opts(owner, vaultId));
       const cash = BigInt((state as unknown as Record<string, bigint>)[field]);
       if (cash >= target / 2n) {
         console.log(`[vault] ${m.symbol} ${field} ${cash}`);
         continue;
       }
-      const tx = await (await vault.deposit({ owner: lp.publicKey(), tranche, amount: target, min_shares: 0n })).signAndSend();
+      const tx = await (await vault.deposit({ owner: owner.publicKey(), tranche, amount: target, min_shares: 0n })).signAndSend();
       console.log(`[vault] ${m.symbol} tranche ${tranche} +${target}: ${tx.sendTransactionResponse?.hash}`);
     }
 

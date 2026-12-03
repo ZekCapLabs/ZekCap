@@ -8,6 +8,8 @@ import { Client as VaultClient } from "../../../sdk/bindings/vaultUsdc/src/index
 import { Client as ControllerV3Client } from "../../../sdk/bindings/creditControllerV3/src/index";
 import { Client as VerifierV3Client } from "../../../sdk/bindings/zkVerifierV3/src/index";
 import type { CreditHistory } from "../../../sdk/bindings/creditControllerV3/src/types";
+import { LoanState as LoanStateV } from "../../../sdk/bindings/marketV3Usdc/src/types";
+import type { VaultState as VaultStateV } from "../../../sdk/bindings/vaultUsdc/src/types";
 import type { TierPolicy } from "../../../sdk/bindings/tierPolicyRegistry/src/types";
 import { Client as TierRegistryClient } from "../../../sdk/bindings/tierPolicyRegistry/src/index";
 import { TIERS, type TierDef } from "../../../sdk/credentials/v3-tiers";
@@ -303,3 +305,54 @@ export function liquidationXlmPrice(totalDue: bigint, debtPriceMicros: bigint, l
 
 export const fmtDate = (sec: number | bigint) =>
   new Date(Number(sec) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+const YEAR = 31_536_000n;
+const VIRTUAL_SHARES = 10_000n;
+
+/** Largest share count whose redemption the vault can pay from free cash now (contract rounding). */
+export function maxRedeemableShares(held: bigint, supply: bigint, nav: bigint, free: bigint): bigint {
+  if (held <= 0n || free <= 0n) return 0n;
+  const cap = ((free + 1n) * (supply + VIRTUAL_SHARES) - 1n) / (nav + VIRTUAL_SHARES);
+  return cap < held ? cap : held;
+}
+
+export interface VaultYield {
+  openLoans: number;
+  scanned: number;
+  /** Annualized interest of open loans over senior NAV, in bps. Null when NAV is zero. */
+  seniorGrossAprBps: bigint | null;
+  /** Annualized cover premium of open reserves over junior NAV, in bps. The premium itself is paid upfront. */
+  juniorPremiumRateBps: bigint | null;
+}
+
+/**
+ * Indicative rates from the market's open loans (spec 8.4): each loan's fixed interest and premium,
+ * annualized over its own term, divided by the tranche NAV. Not a measured return; the realized
+ * return needs a time series the protocol does not keep yet.
+ */
+export async function vaultYield(m: DeploymentManifest, a: V3AssetInfo, s: VaultStateV, maxScan = 200): Promise<VaultYield> {
+  const market = marketClient(m, a);
+  const next = (await market.next_loan_id()).result;
+  const first = next - BigInt(maxScan) > 1n ? next - BigInt(maxScan) : 1n;
+  const ids: bigint[] = [];
+  for (let i = first; i < next; i++) ids.push(i);
+  const loans = await Promise.all(ids.map((id) => market.get_loan({ loan_id: id }).then((r) => (r.result.isOk() ? r.result.unwrap() : null))));
+  let interestPerYear = 0n;
+  let premiumPerYear = 0n;
+  let open = 0;
+  for (const l of loans) {
+    if (!l || (l.state !== LoanStateV.Active && l.state !== LoanStateV.Liquidating)) continue;
+    const term = l.due_at - l.opened_at;
+    if (term <= 0n) continue;
+    open++;
+    interestPerYear += (l.interest * YEAR) / term;
+    premiumPerYear += (l.premium * YEAR) / term;
+  }
+  const seniorNav = s.senior_cash + s.senior_receivable;
+  return {
+    openLoans: open,
+    scanned: ids.length,
+    seniorGrossAprBps: seniorNav > 0n ? (interestPerYear * 10_000n) / seniorNav : null,
+    juniorPremiumRateBps: s.junior_cash > 0n ? (premiumPerYear * 10_000n) / s.junior_cash : null,
+  };
+}

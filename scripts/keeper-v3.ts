@@ -5,7 +5,7 @@
 //   npx tsx scripts/keeper-v3.ts --execute --settle
 //                                                also buys due lots with the keeper's debt tokens
 //   --interval 300                               repeat every N seconds instead of one pass
-//   --keeper zekcap-deployer                     Stellar CLI identity that signs (default)
+//   --keeper zekcap-buyer                        Stellar CLI identity that signs and buys (default)
 //
 // Every action is permissionless on-chain; the keeper holds no special role. A sale needs the
 // keeper to hold the market's debt token, so --settle is opt-in.
@@ -42,7 +42,7 @@ const arg = (name: string) => {
 const execute = process.argv.includes("--execute");
 const settle = process.argv.includes("--settle");
 const interval = Number(arg("--interval") ?? 0);
-const keeperAlias = arg("--keeper") ?? "zekcap-deployer";
+const keeperAlias = arg("--keeper") ?? "zekcap-buyer";
 
 const simError = (tx: { simulation?: unknown }) =>
   tx.simulation && typeof tx.simulation === "object" && "error" in tx.simulation ? String((tx.simulation as { error: unknown }).error) : "";

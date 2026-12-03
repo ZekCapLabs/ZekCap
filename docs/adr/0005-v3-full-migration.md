@@ -104,3 +104,36 @@ These came up while building and running V3 and are part of the decision.
 - **Verifier answer on a non-canonical scalar.** `zk-verifier-v3.verify` returns `Ok(false)` for any signal `>= r` and `Err(InvalidEncoding)` (#46) for a wrong signal count. Both refuse; the Security Lab shows each case.
 - **Wiring order.** `register_market(market, asset)` needs the asset configured in the asset registry (#56 UnknownAsset otherwise), so `scripts/deploy.ts` runs `scripts/seed-v3.ts` (asset configs, tier policies, first vault deposits) after `ctg deploy` and before `ctg wire`. Literal C-addresses in `ctg wire` arguments need a `\` prefix (friction log FL-012).
 - **Legacy markets.** `scripts/seed-v3.ts --pause-legacy` pauses Market A, B, Q and O for new loans. It runs when the V3 web app goes live, not at deploy time, so the V1 flow stays usable until the switch.
+- **Legacy markets paused (done).** The V3 site went live on 2026-12-03 (commit `5687dc5`) and the same day `--pause-legacy` paused Market A, B, Q and O; `get_pool` on each returns `paused: true`.
+
+## Spec points met by an existing mechanism (added 2026-12-03)
+
+These parts of the migration spec are covered by mechanisms that already existed or by a different name, not by a new entry point. The V3 contracts have no upgrade entry point, so adding one would mean redeploying all 13 V3 instances and re-recording the evidence; the gaps below are scheduled for the next V3 deployment, which the multi-party trusted setup forces anyway (a new verification key needs a new `zk-verifier-v3`).
+
+### Profile binding (spec 7, `bind_profile`)
+
+The spec asks for a purpose-bound ownership step "or a verified existing flow". ZekCap uses the ADR 0003 flow:
+
+- The schema 3 leaf carries `owner = address_binding(main_wallet)`, so the issuer binds the passport to one wallet at issuance and the proof exposes `owner` as public signal 2.
+- `credit-controller-v3.authorize_and_reserve` accepts a proof only when the signer is that owner or a wallet the owner linked with `link_wallet(owner, wallet)` (both sign). `unlink_wallet` removes it.
+- `link_wallet` and `unlink_wallet` emit `WalletLinkChangedV { owner, wallet, linked }`. That is the `ProfileBound` event of the spec under another name.
+- No borrowing proof is reused for binding, and binding grants nothing by itself: every loan still needs its own proof and every controller check.
+
+### Event names (spec 10)
+
+| Spec event | Emitted as | Contract |
+|---|---|---|
+| `ProfileBound` | `WalletLinkChangedV` | credit-controller-v3 |
+| `LoanOpened`, `LoanRepaid` | `LoanOpenedV`, `LoanRepaidV` | lending-market-v3 |
+| `CollateralAdded`, `LiquidationStarted`, `LiquidationCancelled` | same names | lending-market-v3 |
+| `LoanSettled` | `LoanSoldV` (sale, waterfall, surplus) | lending-market-v3 |
+| `DefaultRecovery` | `RecoveryPaid` | lending-market-v3 |
+| `HistoryUpdated` | same name, carries the new counts and `version` | credit-controller-v3 |
+| `TierEligibilityChanged` | derived, not emitted: the spec allows "derived or event after history change". A client compares the `HistoryUpdated` counts with the tier thresholds in `tier-policy-registry`; the web profile page does this. | n/a |
+| `VaultDeposited`, `VaultRedeemed`, `GuaranteeReserved`, `GuaranteeReleased`, `GuaranteePaid` | same names | lending-vault |
+| `PolicyActivated`, `AssetConfigured` | same names | tier-policy-registry, asset-registry |
+| `Paused` | **not emitted.** `set_paused` on the market and controller and `set_deposits_paused` on the vault change state without an event; the state is readable (`is_paused` on the market). To add at the next V3 deployment. | n/a |
+
+### Separate accounts (spec 14)
+
+On Testnet the roles are separate Stellar accounts: `zekcap-admin` (configuration and issuer), `zekcap-lp` (senior Lend), `zekcap-lp-junior` (junior Cover), `zekcap-borrower` (demo borrower), `zekcap-buyer` (liquidation purchases, the keeper default) and `zekcap-deployer` (contract deployment only). Until 2026-12-03 both tranches were funded from `zekcap-lp`; `scripts/setup-v3-roles.ts` moved the junior tranche of all four vaults to `zekcap-lp-junior` while no cover cash was reserved, and `scripts/seed-v3.ts` now funds each tranche from its own account.

@@ -28,7 +28,7 @@
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "1001628",
+      "debt_price": "1001345",
       "duration": "2592000",
       "interest": "6575343",
       "maintenance_bps": 12000,
@@ -69,14 +69,14 @@
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796301900",
+      "price_timestamp": "1796310300",
       "principal": "1000000000",
-      "request_usd": "100821405",
-      "required_xlm": "13279846558",
+      "request_usd": "100792919",
+      "required_xlm": "12857867434",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "1006575343",
-      "xlm_price": "113137"
+      "xlm_price": "116817"
     }
   },
   "Eurc": {
@@ -108,7 +108,7 @@
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "1084526",
+      "debt_price": "1082782",
       "duration": "2592000",
       "interest": "6575343",
       "maintenance_bps": 12000,
@@ -149,14 +149,14 @@
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796301900",
+      "price_timestamp": "1796310300",
       "principal": "1000000000",
-      "request_usd": "109165714",
-      "required_xlm": "14378929970",
+      "request_usd": "108990167",
+      "required_xlm": "13903567118",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "1006575343",
-      "xlm_price": "113137"
+      "xlm_price": "116817"
     }
   },
   "Usdt0": {
@@ -188,7 +188,7 @@
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "998337",
+      "debt_price": "998636",
       "duration": "2592000",
       "interest": "6575343",
       "maintenance_bps": 12000,
@@ -229,14 +229,14 @@
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796301900",
+      "price_timestamp": "1796310300",
       "principal": "1000000000",
-      "request_usd": "100490141",
-      "required_xlm": "13236213618",
+      "request_usd": "100520238",
+      "required_xlm": "12823082257",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "1006575343",
-      "xlm_price": "113137"
+      "xlm_price": "116817"
     }
   },
   "Eth": {
@@ -268,7 +268,7 @@
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "1509363125",
+      "debt_price": "1565784431",
       "duration": "2592000",
       "interest": "3288",
       "maintenance_bps": 12000,
@@ -309,14 +309,14 @@
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796301900",
+      "price_timestamp": "1796310300",
       "principal": "500000",
-      "request_usd": "75964435",
-      "required_xlm": "10005765963",
+      "request_usd": "78804052",
+      "required_xlm": "10052803302",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "503288",
-      "xlm_price": "113137"
+      "xlm_price": "116817"
     }
   }
 }
