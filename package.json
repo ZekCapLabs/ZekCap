@@ -15,7 +15,8 @@
     "smoke:web": "tsx scripts/smoke-web.ts",
     "smoke:e2e": "tsx scripts/smoke-wallet-e2e.ts",
     "smoke:newcomer": "tsx scripts/smoke-newcomer-e2e.ts",
-    "demo:access": "tsx scripts/demo-access.ts"
+    "demo:access": "tsx scripts/demo-access.ts",
+    "smoke:xlm": "tsx scripts/smoke-xlm-e2e.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.0",

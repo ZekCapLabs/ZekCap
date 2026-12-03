@@ -22,6 +22,9 @@ export const ZEKCAP_ERROR_MESSAGES: Record<number, { code: string; summary: stri
   21: { code: "SlippageExceeded", summary: "Computed loan collateral/interest or LP shares breached user slippage limits." },
   22: { code: "CreditFrozen", summary: "Credit ID is frozen following a prior defaulted loan or administrative lock." },
   23: { code: "WalletNotLinked", summary: "This passport belongs to another wallet. Its owner has to link this wallet first." },
+  30: { code: "OracleUnavailable", summary: "The price oracle has no XLM or tUSDC price right now. New loans are paused until it does." },
+  31: { code: "OracleStale", summary: "The oracle price is older than 15 minutes. New loans and liquidations wait for a fresh update." },
+  32: { code: "NotLiquidatable", summary: "This loan is neither overdue nor below its maintenance ratio." },
 };
 
 export function formatProtocolError(err: unknown): string {

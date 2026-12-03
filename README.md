@@ -101,6 +101,10 @@ Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg d
 | `creditController` | `CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS` | `3773f325` | Global shared `credit_id` exposure ledger, ADR 0003 wallet links, canonical allowance check & nullifier registry |
 | `marketA` (`lending-market`) | `CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO` | `f4a1d555` | Conservative Pool (`5.00% APR`, `130% Collat`, `<= 20% DTI`, `90d`, pull-surplus liquidation) |
 | `marketB` (`lending-market`) | `CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ` | `f4a1d555` | Flexible Pool (`8.00% APR`, `150% Collat`, `<= 35% DTI`, `180d`, pull-surplus liquidation) |
+| `xlmMarketQ` (`xlm-market`) | `CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7` | `cb3eff30` | Quartz tier: borrow tUSDC against native XLM at `150%`, liquidation below `120%`, `8% APR`, `30d` (ADR 0004) |
+| `xlmMarketO` (`xlm-market`) | `CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ` | `cb3eff30` | Onyx tier: `130%` XLM collateral, liquidation below `104%`, `9% APR`, `30d` |
+| `tUSDC` SAC (synthetic, `7` decimals) | `CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI` | Stellar Asset Contract | Project-issued test token, not Circle USDC |
+| Reflector oracle (external) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | SEP-40, USD, 14 decimals | Live XLM and USDC prices, 5 min resolution, read at execution |
 
 ---
 
@@ -232,7 +236,8 @@ npm --prefix apps/web run start
 
 - **Completed (P0, `M0`–`M9` on Stellar Testnet):**
   - Original BN254 Groth16 circuit `CreditAuthorizationV1(16)` (`9,387` R1CS constraints, `12` canonical public signals incl. ADR 0003 `owner`, SHA-256 verified artifacts & Web Worker single-thread browser prover)
-  - 5 Soroban contract crates deployed across 6 wired Testnet instances (`credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`) + `ZUSD` SAC
+  - 6 Soroban contract crates deployed across 8 wired Testnet instances (`credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`, `xlmMarketQ`, `xlmMarketO`) + `ZUSD` and `tUSDC` SACs
+  - **First V3 slice (ADR 0004):** borrow tUSDC against native XLM priced live by the Reflector oracle, Quartz and Onyx tiers, permissionless liquidation below maintenance or after the due date, collateral top-up. Live run: [deployments/testnet/xlm-evidence.json](./deployments/testnet/xlm-evidence.json). The reputation tiers, junior first-loss tranche and the other three debt assets of the V3 spec ([docs/specs/V3-MIGRATION.md](./docs/specs/V3-MIGRATION.md)) are not deployed yet.
   - Unified cross-market shared exposure accounting, replay nullifiers, non-canonical `< BN254_R` guards, strict nested `MockAuth` auth trees, persistent TTL extensions, atomic SAC rollback, `V1 -> V2` policy upgrades
   - Live Testnet evidence for valid proofs, split-borrow `AllowanceExceeded` (`#11`), on-chain invalid-proof rejection (`verify == false`), repay release, and policy upgrade safety
   - Next.js App Router UI (`9` canonical routes + aliases) with Varial wallet guard, `/security-lab` interactive P0 probes, `/protocol` Caatinga & Stellar Expert explorer, and automated Chromium smoke suite

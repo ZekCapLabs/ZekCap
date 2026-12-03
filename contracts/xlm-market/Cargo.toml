@@ -1,0 +1,27 @@
+[package]
+name = "xlm-market"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["contract"]
+contract = []
+
+[dependencies]
+soroban-sdk = { workspace = true }
+zekcap-protocol-types = { workspace = true }
+zekcap-interfaces = { workspace = true }
+zekcap-fixed-point = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+zekcap-sdk = { workspace = true }
+zekcap-test-utils = { workspace = true }
+credential-registry = { path = "../credential-registry" }
+policy-registry = { path = "../policy-registry" }
+zk-verifier = { path = "../zk-verifier" }
+credit-controller = { path = "../credit-controller" }

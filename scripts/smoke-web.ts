@@ -20,6 +20,7 @@ const ROUTES_TO_CHECK = [
   { path: "/markets/A", mustMatch: "Pool of lender A" },
   { path: "/markets/B", mustMatch: "Pool of lender B" },
   { path: "/borrow", mustMatch: "Prove that I qualify" },
+  { path: "/borrow/xlm", mustMatch: "Keep your XLM. Borrow tUSDC." },
   { path: "/portfolio", mustMatch: "My loans" },
   { path: "/loans", mustMatch: "Repay a loan" },
   { path: "/proof", mustMatch: "ZK Proof Workbench" },

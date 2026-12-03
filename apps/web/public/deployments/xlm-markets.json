@@ -1,0 +1,24 @@
+{
+  "xlmMarketQ": {
+    "contractId": "CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7",
+    "tier": "Quartz (150%)",
+    "policyVersion": 1,
+    "quote500": {
+      "collateralXlm": "63797083602",
+      "interest": "32876713",
+      "xlmPrice": "11771376255742",
+      "priceTimestamp": 1796279400
+    }
+  },
+  "xlmMarketO": {
+    "contractId": "CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ",
+    "tier": "Onyx (130%)",
+    "policyVersion": 1,
+    "quote500": {
+      "collateralXlm": "55290805789",
+      "interest": "36986302",
+      "xlmPrice": "11771376255742",
+      "priceTimestamp": 1796279400
+    }
+  }
+}

@@ -133,6 +133,62 @@
             "timestamp": "2026-12-02T15:22:35.023Z",
             "checksum": "f4a1d5554c1d0d473e4e9465efc49828255f84bca37195d3e37db4ee4f680b30"
           }
+        },
+        "xlmMarketQ": {
+          "contractId": "CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7",
+          "wasmHash": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38",
+          "deployedAt": "2026-12-03T06:29:45.484Z",
+          "sourcePath": "./contracts/xlm-market",
+          "wasmPath": "./target/wasm32v1-none/release/xlm_market.wasm",
+          "dependencies": [
+            "creditController",
+            "policyRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "controller": "CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS",
+            "policyRegistry": "CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U",
+            "debtAsset": "CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI",
+            "collateralAsset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "oracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+            "maintenanceBps": 12000
+          },
+          "metadata": {
+            "gitCommit": "4fe82c06d6b85d375adc547cced7cfecd0d2f995",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T06:29:45.482Z",
+            "checksum": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38"
+          }
+        },
+        "xlmMarketO": {
+          "contractId": "CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ",
+          "wasmHash": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38",
+          "deployedAt": "2026-12-03T06:29:55.025Z",
+          "sourcePath": "./contracts/xlm-market",
+          "wasmPath": "./target/wasm32v1-none/release/xlm_market.wasm",
+          "dependencies": [
+            "creditController",
+            "policyRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "controller": "CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS",
+            "policyRegistry": "CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U",
+            "debtAsset": "CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI",
+            "collateralAsset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "oracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+            "maintenanceBps": 10400
+          },
+          "metadata": {
+            "gitCommit": "4fe82c06d6b85d375adc547cced7cfecd0d2f995",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T06:29:55.024Z",
+            "checksum": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38"
+          }
         }
       },
       "dependencyGraph": {
@@ -149,6 +205,14 @@
           "policyRegistry"
         ],
         "marketB": [
+          "creditController",
+          "policyRegistry"
+        ],
+        "xlmMarketQ": [
+          "creditController",
+          "policyRegistry"
+        ],
+        "xlmMarketO": [
           "creditController",
           "policyRegistry"
         ]

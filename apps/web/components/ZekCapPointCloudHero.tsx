@@ -1174,24 +1174,24 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           </div>
 
           <h1 className="font-display text-[36px] sm:text-5xl lg:text-[52px] xl:text-[60px] font-bold tracking-[-0.04em] text-[#DCD8B1] leading-[1.0]">
-            Borrow without showing{" "}
+            Borrow against XLM{" "}
             <br className="hidden lg:block" />
             <span className="text-[#86E8B7]">
-              what you earn.
+              without showing what you earn.
             </span>
           </h1>
 
           <p className="text-sm sm:text-[17px] text-[#DCD8B1]/85 leading-[1.5] max-w-[44ch]">
-            Your browser proves eligibility locally. Lenders see only pass/fail, and one unified
-            credit limit holds across every pool.
+            Lock XLM, receive tUSDC, get the same XLM back when you repay. Your browser proves you
+            qualify; lenders see pass or fail, never your income.
           </p>
 
           <div className="flex flex-wrap gap-3 pt-0.5">
             <Link
-              href="/passport"
+              href="/borrow/xlm"
               className="inline-flex items-center gap-2.5 rounded-xl bg-[#86E8B7] hover:bg-[#a2f2ca] active:scale-[0.98] px-5 sm:px-6 py-3 text-sm sm:text-base font-semibold text-[#140708] shadow-xl shadow-[#0b0809]/80 transition-all whitespace-nowrap"
             >
-              <span>{isProd ? "Apply for credit" : "Take a test loan"}</span>
+              <span>{isProd ? "Apply for credit" : "Borrow against XLM"}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link

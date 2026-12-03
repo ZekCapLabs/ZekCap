@@ -2137,6 +2137,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "xlm-market"
+version = "0.1.0"
+dependencies = [
+ "credential-registry",
+ "credit-controller",
+ "policy-registry",
+ "soroban-sdk",
+ "zekcap-fixed-point",
+ "zekcap-interfaces",
+ "zekcap-protocol-types",
+ "zekcap-sdk",
+ "zekcap-test-utils",
+ "zk-verifier",
+]
+
+[[package]]
 name = "zekcap-fixed-point"
 version = "0.1.0"
 dependencies = [

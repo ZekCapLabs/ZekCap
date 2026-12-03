@@ -21,6 +21,15 @@ function resolveZusdAssetContract(adminAddr: string, network: string, envOverrid
   ).trim();
 }
 
+function resolveAssetContract(asset: string, network: string): string {
+  return execFileSync("stellar", ["contract", "id", "asset", "--asset", asset, "--network", network], {
+    encoding: "utf8",
+  }).trim();
+}
+
+/** Reflector External CEX & DEX oracle on Testnet (SEP-40, USD base, 14 decimals). ADR 0004. */
+const REFLECTOR_TESTNET = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
+
 const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
 const ADMIN_ADDRESS = resolveIdentityAddress("zekcap-admin", process.env.ZEKCAP_ADMIN_ADDRESS);
@@ -30,6 +39,25 @@ const ZUSD_SAC_TESTNET = resolveZusdAssetContract(
   "testnet",
   process.env.ZEKCAP_ASSET_ID
 );
+
+// Synthetic tUSDC debt token and native XLM collateral for the XLM markets (ADR 0004).
+const TUSDC_SAC_TESTNET = resolveAssetContract(`TUSDC:${ADMIN_ADDRESS}`, "testnet");
+const XLM_SAC_TESTNET = resolveAssetContract("native", "testnet");
+
+const xlmMarket = (maintenanceBps: number) => ({
+  path: "./contracts/xlm-market",
+  wasm: "./target/wasm32v1-none/release/xlm_market.wasm",
+  dependsOn: ["creditController", "policyRegistry"],
+  deployArgs: {
+    admin: ADMIN_ADDRESS,
+    controller: "${contracts.creditController.contractId}",
+    policyRegistry: "${contracts.policyRegistry.contractId}",
+    debtAsset: TUSDC_SAC_TESTNET,
+    collateralAsset: XLM_SAC_TESTNET,
+    oracle: REFLECTOR_TESTNET,
+    maintenanceBps,
+  },
+});
 
 export default defineConfig({
   project: "zekcap",
@@ -88,6 +116,10 @@ export default defineConfig({
         policyRegistry: "${contracts.policyRegistry.contractId}",
       },
     },
+    // Quartz tier: 150% XLM collateral, liquidation below 120%
+    xlmMarketQ: xlmMarket(12000),
+    // Onyx tier: 130% XLM collateral, liquidation below 104%
+    xlmMarketO: xlmMarket(10400),
   },
   networks: {
     testnet: {
@@ -151,6 +183,40 @@ export default defineConfig({
       },
       source: "zekcap-admin",
     },
+    {
+      contract: "creditController",
+      method: "register_market",
+      args: {
+        market: "\\${contracts.xlmMarketQ.contractId}",
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "policyRegistry",
+      method: "register_market_owner",
+      args: {
+        market: "\\${contracts.xlmMarketQ.contractId}",
+        owner: ADMIN_ADDRESS,
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "creditController",
+      method: "register_market",
+      args: {
+        market: "\\${contracts.xlmMarketO.contractId}",
+      },
+      source: "zekcap-admin",
+    },
+    {
+      contract: "policyRegistry",
+      method: "register_market_owner",
+      args: {
+        market: "\\${contracts.xlmMarketO.contractId}",
+        owner: ADMIN_ADDRESS,
+      },
+      source: "zekcap-admin",
+    },
   ],
   // Read back from the chain after every wire. `ctg wire` fails if a link is missing.
   postDeployRead: [
@@ -179,7 +245,7 @@ export default defineConfig({
       source: "zekcap-deployer",
       expect: { matcher: "reachable" as const },
     },
-    ...(["marketA", "marketB"] as const).flatMap((market) => [
+    ...(["marketA", "marketB", "xlmMarketQ", "xlmMarketO"] as const).flatMap((market) => [
       {
         contract: market,
         method: "controller",
@@ -210,6 +276,16 @@ export default defineConfig({
   ],
   smoke: {
     reads: [
+      {
+        contract: "xlmMarketO",
+        method: "get_pool",
+        source: "zekcap-deployer",
+      },
+      {
+        contract: "xlmMarketQ",
+        method: "get_pool",
+        source: "zekcap-deployer",
+      },
       {
         contract: "credentialRegistry",
         method: "is_issuer",

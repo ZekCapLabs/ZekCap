@@ -3,8 +3,8 @@
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "protocolVersion": 30,
-  "deployedAt": "2026-12-02T15:24:53.619Z",
-  "deployDurationMs": 237804,
+  "deployedAt": "2026-12-03T06:33:22.930Z",
+  "deployDurationMs": 235478,
   "asset": {
     "code": "ZUSD",
     "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
@@ -69,6 +69,24 @@
         "creditController",
         "policyRegistry"
       ]
+    },
+    "xlmMarketQ": {
+      "contractId": "CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7",
+      "wasmHash": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditController",
+        "policyRegistry"
+      ]
+    },
+    "xlmMarketO": {
+      "contractId": "CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ",
+      "wasmHash": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditController",
+        "policyRegistry"
+      ]
     }
   },
   "localWasmChecksums": {
@@ -78,5 +96,5 @@
     "creditController": "3773f325a518f9b8a5bc2656e8f42dfd2ee063207c77bd189e45cb07102846de",
     "lendingMarket": "f4a1d5554c1d0d473e4e9465efc49828255f84bca37195d3e37db4ee4f680b30"
   },
-  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ──────────────────────────────────────────────\nℹ credentialRegistry  CCNHB…5FNI   f17d3beb   ✓         fresh     —\nℹ policyRegistry      CBJD3…I35U   0f691633   ✓         fresh     —\nℹ zkVerifier          CAPIT…2OMD   86ccefe3   ✓         fresh     —\nℹ creditController    CCXET…DPUS   3773f325   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CDS4P…GWSO   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ marketB             CBRTL…TYNZ   f4a1d555   ✓         fresh     creditController, policyRegistry"
+  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ──────────────────────────────────────────────\nℹ credentialRegistry  CCNHB…5FNI   f17d3beb   ✓         fresh     —\nℹ policyRegistry      CBJD3…I35U   0f691633   ✓         fresh     —\nℹ zkVerifier          CAPIT…2OMD   86ccefe3   ✓         fresh     —\nℹ creditController    CCXET…DPUS   3773f325   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CDS4P…GWSO   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ marketB             CBRTL…TYNZ   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ xlmMarketQ          CBUOA…XPV7   cb3eff30   ✓         fresh     creditController, policyRegistry\nℹ xlmMarketO          CDVYY…AHSZ   cb3eff30   ✓         fresh     creditController, policyRegistry"
 }

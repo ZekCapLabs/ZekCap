@@ -347,6 +347,12 @@ export default function BorrowPage() {
             ? "Your browser generates a Groth16 solvency proof against the pool's active policy, then executes the draw in one Stellar transaction."
             : "First your browser proves that you qualify. Then you sign and the money arrives."}
         </p>
+        <Link
+          href="/borrow/xlm"
+          className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#86E8B7]/50 px-3.5 py-2 text-sm text-[#86E8B7] hover:bg-[#86E8B7]/10"
+        >
+          New: keep your XLM and borrow tUSDC against it
+        </Link>
       </div>
 
       {needsPassport && (

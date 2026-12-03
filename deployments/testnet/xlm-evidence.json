@@ -1,0 +1,42 @@
+{
+  "network": "testnet",
+  "market": "CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ",
+  "tier": "Onyx (130%)",
+  "executedAt": "2026-12-03T06:34:49.722Z",
+  "quote": {
+    "collateralXlm": "55290805789",
+    "interest": "36986302",
+    "xlmPriceUsd": 0.11771376255742,
+    "tusdcPriceUsd": 1.0013059667969,
+    "priceTimestamp": 1796279400
+  },
+  "borrow": {
+    "txHash": "74ab7cc8c0055ba34d7b1bb28d07ac1f7d92dd1d919bbdbb165153913a1298ab",
+    "ledger": 6051210,
+    "loanId": 1,
+    "collateralXlm": "55290805789"
+  },
+  "exposureAfterBorrow": "5000000000",
+  "health": {
+    "ratioBps": "13000",
+    "maintenanceBps": 10400,
+    "liquidatable": false
+  },
+  "healthyLiquidationRefused": {
+    "simulation": "Error(Contract, #32) NotLiquidatable"
+  },
+  "repay": {
+    "txHash": "241067ea168955c97b41bb9aca3b8968fe0eb1436e4b7137d3aa49a8e1f8dd1b",
+    "ledger": 6051211
+  },
+  "exposureAfterRepay": "0",
+  "borrowerXlm": {
+    "before": "9977.0673252",
+    "after": "9976.4002134"
+  },
+  "poolAfter": {
+    "available": "500036986302",
+    "lockedXlm": "0",
+    "outstanding": "0"
+  }
+}

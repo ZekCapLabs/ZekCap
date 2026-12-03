@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAppContext } from "../components/WalletContext";
 import { ZekCapPointCloudHero } from "../components/ZekCapPointCloudHero";
+import { Faq, LiveQuote, SolvencyCheck, TierLadder } from "../components/Landing";
 import { createProtocolClients } from "../lib/rpc";
 import { formatZusd, shortenHash } from "../lib/amounts";
 import { loadRejectionCases, type RejectionCase } from "../lib/manifest";
@@ -19,16 +20,16 @@ interface MarketSnapshot {
 
 const STEPS = [
   {
-    title: "Get ready",
-    text: "Connect a wallet, receive free test money and load a demo passport. The site does the setup for you.",
+    title: "Prove",
+    text: "Connect a wallet and load a passport. Your browser proves you meet the pool rules in a few seconds, without sending your data anywhere.",
   },
   {
-    title: "Borrow",
-    text: "Choose a lender and an amount. Your browser computes the proof in a few seconds, you sign once.",
+    title: "Lock and borrow",
+    text: "Choose a tier and an amount. The contract prices your XLM, locks it and sends tUSDC in one transaction you sign once.",
   },
   {
-    title: "Repay",
-    text: "Pay the loan back with fixed interest. Your collateral returns in the same transaction.",
+    title: "Repay, get XLM back",
+    text: "Pay the loan back with fixed interest before the due date. The same XLM returns in the same transaction.",
   },
 ];
 
@@ -126,6 +127,8 @@ export default function HomePage() {
       />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-20 sm:space-y-28">
+        <LiveQuote />
+
         <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24">
           <h2 id="how-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
             How a loan works
@@ -154,6 +157,8 @@ export default function HomePage() {
             </Link>
           </p>
         </section>
+
+        <TierLadder />
 
         <section aria-labelledby="limit-title" className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
@@ -230,6 +235,10 @@ export default function HomePage() {
               : "This is a Testnet demo with synthetic borrowers. It is not audited, does not give full anonymity, and uses the same test token for loans and collateral."}
           </p>
         </section>
+
+        <SolvencyCheck />
+
+        <Faq />
 
         <section aria-labelledby="review-title">
           <h2 id="review-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
