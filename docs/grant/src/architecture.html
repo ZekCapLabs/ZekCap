@@ -57,7 +57,7 @@
   <g class="node client"><rect x="10" y="24" width="152" height="62"/><text class="t" x="18" y="40">Issuer CLI (apps/issuer)</text><text class="s" x="18" y="53">schema 3 leaf, depth-16 Poseidon</text><text class="s" x="18" y="64">receives only secret_commitment</text><text class="s" x="18" y="75">publishes root</text></g>
   <g class="node client"><rect x="10" y="104" width="152" height="70"/><text class="t" x="18" y="120">Browser + Varial wallet</text><text class="s" x="18" y="133">subject_secret, attributes in RAM</text><text class="s" x="18" y="144">tier screen computed locally</text><text class="s" x="18" y="155">one signature per borrow / repay</text><text class="s" x="18" y="166">vault deposit / redeem</text></g>
   <g class="node client"><rect x="10" y="192" width="152" height="70"/><text class="t" x="18" y="208">Web Worker prover</text><text class="s" x="18" y="221">snarkjs, singleThread</text><text class="s" x="18" y="232">wasm / zkey SHA-256 pinned</text><text class="s" x="18" y="243">proof + 18 public signals</text><text class="s" x="18" y="254">nothing private leaves the tab</text></g>
-  <g class="node client"><rect x="10" y="280" width="152" height="78"/><text class="t" x="18" y="296">Keeper (scripts/keeper-v3.ts)</text><text class="s" x="18" y="309">start / cancel liquidation</text><text class="s" x="18" y="320">settle with a buyer (opt-in)</text><text class="s" x="18" y="331">extend_ttl on 13 V3 contracts</text><text class="s" x="18" y="342">permissionless, no special role</text></g>
+  <g class="node client"><rect x="10" y="280" width="152" height="78"/><text class="t" x="18" y="296">Keeper (scripts/keeper-v3.ts)</text><text class="s" x="18" y="309">start / cancel liquidation</text><text class="s" x="18" y="320">buys due lots as zekcap-buyer</text><text class="s" x="18" y="331">extend_ttl on 13 V3 contracts</text><text class="s" x="18" y="342">permissionless, no special role</text></g>
 
   <g class="node"><rect x="196" y="24" width="150" height="54"/><text class="t" x="204" y="40">credentialRegistry</text><text class="s" x="204" y="53">issuer allowlist, active root</text><text class="s" x="204" y="64">epoch window, revoke</text></g>
   <g class="node core"><rect x="196" y="150" width="150" height="92"/><text class="t" x="204" y="166">marketV3 x4</text><text class="s" x="204" y="179">Usdc, Eurc, Usdt0, Eth</text><text class="s" x="204" y="190">quote, borrow, repay, top_up</text><text class="s" x="204" y="201">XLM custody per loan</text><text class="s" x="204" y="212">health, cure window 30 min</text><text class="s" x="204" y="223">sale at 5% discount</text><text class="s" x="204" y="234">resolve_default</text></g>
@@ -92,7 +92,8 @@
   <li><b>Client privacy boundary.</b> Passport attributes, Merkle paths and <code>subject_secret</code> stay in the browser. Proving runs in <code>apps/web/workers/prover.worker.ts</code> after the wasm and zkey match the SHA-256 values in the manifest.</li>
   <li><b>One limit, many markets.</b> Four markets call one <code>creditControllerV3</code>. Each borrow is booked in USD at a fresh oracle price; the controller also reprices every open V3 loan and adds open V1 debt, so splitting across assets or versions does not raise the limit.</li>
   <li><b>No call back into markets.</b> The graph is one-way: market to controller to registries, verifier and oracle; market to vault. Soroban forbids cross-contract reentrancy; markets apply checks before transfers.</li>
-  <li><b>Lenders choose risk.</b> Senior Lend is paid first. Junior Cover reserves cash for Emerald and Diamond loans, earns their premium and takes the first loss.</li>
+  <li><b>Lenders choose risk.</b> Senior Lend is paid first. Junior Cover reserves cash for Emerald and Diamond loans, earns their premium and takes the first loss. Vault pages show only indicative rates from open loans; the realized return reads "Not enough data" until a measured history exists.</li>
+  <li><b>Separate roles.</b> On Testnet the admin (configuration, test-token issuer), credential issuer, senior LP, junior LP, borrower, liquidation buyer and deployer are seven different accounts.</li>
 </ul>
 
 <div class="page-break"></div>
@@ -109,7 +110,7 @@
   <tr><td>vaultUsdt0 / Eth</td><td>tranche vaults</td><td class="mono">CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR<br>CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T</td></tr>
   <tr><td>marketV3Usdc / Eurc</td><td>XLM custody, loans, liquidation</td><td class="mono">CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D<br>CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX</td></tr>
   <tr><td>marketV3Usdt0 / Eth</td><td>XLM custody, loans, liquidation</td><td class="mono">CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4<br>CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4</td></tr>
-  <tr><td colspan="3"><b>V1 and ADR 0004 (still deployed; new loans paused when V3 web is live)</b></td></tr>
+  <tr><td colspan="3"><b>V1 and ADR 0004 (still deployed; paused for new loans since 2026-12-03, repay only)</b></td></tr>
   <tr><td>credentialRegistry</td><td>issuers, active root (shared by V3)</td><td class="mono">CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI</td></tr>
   <tr><td>policyRegistry</td><td>V1 market policies</td><td class="mono">CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U</td></tr>
   <tr><td>zkVerifier</td><td>V1 verifier, 12 signals</td><td class="mono">CAPITEYDPZ5BQW2KB2XPAT462UDTGAO37YGLOZXXTEUWAM53XO3R2OMD</td></tr>

@@ -89,15 +89,16 @@
   <tr><td>borrow 200 tEURC, Onyx, prior risk includes the tUSDC loan</td><td>49,204,550</td><td>13,696,229 stroops</td><td class="mono">a28a421f</td></tr>
   <tr><td>repay tUSDC, XLM returned</td><td>4,276,728</td><td>32,114 stroops</td><td class="mono">8cc9ecef</td></tr>
 </table>
-<p>Node single-thread proving, 1 warmup + 5 runs on a Ryzen 5 7500F: p50 2,098 ms, p95 2,181 ms. Artifacts: 3.06 MB wasm, 11.36 MB zkey. The borrow fee is mostly rent for the new loan, reservation, nullifier and funding entries. Reproduce: <code>npx tsx scripts/benchmark-v3.ts</code>.</p>
+<p>Node single-thread proving (1 warmup + 5 runs, Ryzen 5 7500F): p50 2,098 ms, p95 2,181 ms. Artifacts: 3.06 MB wasm, 11.36 MB zkey. The borrow fee is mostly rent for new ledger entries. Reproduce: <code>npx tsx scripts/benchmark-v3.ts</code>.</p>
 
 <h2>7. Current boundaries</h2>
 <ul>
   <li>The four debt assets are project-issued test tokens priced through real Reflector USDC, EURC, USDT and ETH feeds (basis risk if reused with real assets).</li>
-  <li>Synthetic CLI issuer; one active Merkle root at a time; single-party Groth16 setup; contracts and circuits not audited.</li>
-  <li>Liquidation needs a buyer holding the debt token; <code>scripts/keeper-v3.ts</code> starts liquidations and extends TTLs, but no buyer is guaranteed.</li>
-  <li>Public <code>credit_id</code>, <code>allowance_usd</code> and amounts link activity across markets and reveal bounds; wallet addresses and timing are public.</li>
+  <li>Synthetic CLI issuer, one active Merkle root, single-party Groth16 setup, no audit.</li>
+  <li>Liquidation needs a buyer holding the debt token; <code>scripts/keeper-v3.ts</code> starts liquidations and extends TTLs, but no buyer is guaranteed. Start, cure, sale, waterfall and recovery are covered by Rust tests; no Testnet loan has become unhealthy yet, so none has been liquidated there.</li>
+  <li>V1 repayments do not count toward V3 tiers: ZUSD has no verified origination price and V1 loans kept no qualifying-rule record. Open V1 debt still counts against the V3 limit; V1 markets are paused for new loans.</li>
+  <li>Public <code>credit_id</code>, <code>allowance_usd</code> and amounts link activity and reveal bounds; addresses and timing are public.</li>
 </ul>
-<div class="foot">Sources in the repository: docs/ECONOMICS.md section 6, docs/BENCHMARKS.md section 5, docs/adr/0005-v3-full-migration.md, deployments/testnet/v3-evidence.json.</div>
+<div class="foot">Sources: docs/ECONOMICS.md s.6, docs/BENCHMARKS.md s.5, docs/adr/0005-v3-full-migration.md, deployments/testnet/v3-evidence.json.</div>
 </body>
 </html>
