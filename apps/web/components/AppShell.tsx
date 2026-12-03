@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useAppContext } from "./WalletContext";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { MonumentFooter } from "./motion/MonumentFooter";
+import { SmoothScroll } from "./motion/SmoothScroll";
 import { formatZusd, shortenHash } from "../lib/amounts";
 
 const MAIN_NAV = [
@@ -280,25 +282,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>
 
-      <footer className="border-t border-[#321a1c] bg-[#0b0809] py-5 text-xs text-[#8a8569]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            {isProd ? "ZekCap Protocol • Zero-Knowledge Credit" : "Testnet demo, not audited"}
-            {ledgerSeq ? <span className="font-mono">, ledger #{ledgerSeq}</span> : ""}
+      {pathname === "/" ? (
+        <MonumentFooter status={<>{isProd ? "ZekCap Protocol • Zero-Knowledge Credit" : "Testnet demo, not audited"}{ledgerSeq ? <span className="font-mono">, ledger #{ledgerSeq}</span> : ""}. Live figures are read from Stellar Testnet.</>} />
+      ) : (
+        <footer className="border-t border-[#321a1c] bg-[#0b0809] py-5 text-xs text-[#8a8569]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              {isProd ? "ZekCap Protocol • Zero-Knowledge Credit" : "Testnet demo, not audited"}
+              {ledgerSeq ? <span className="font-mono">, ledger #{ledgerSeq}</span> : ""}
+            </div>
+            <div className="flex items-center gap-4">
+              <Link href="/protocol" className="hover:text-[#86E8B7] transition-colors">
+                Contracts
+              </Link>
+              <Link href="/security-lab" className="hover:text-[#86E8B7] transition-colors">
+                Security Lab
+              </Link>
+              <Link href="/proof" className="hover:text-[#86E8B7] transition-colors">
+                Proof Workbench
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <Link href="/protocol" className="hover:text-[#86E8B7] transition-colors">
-              Contracts
-            </Link>
-            <Link href="/security-lab" className="hover:text-[#86E8B7] transition-colors">
-              Security Lab
-            </Link>
-            <Link href="/proof" className="hover:text-[#86E8B7] transition-colors">
-              Proof Workbench
-            </Link>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
+      {pathname === "/" && <SmoothScroll />}
     </div>
   );
 }

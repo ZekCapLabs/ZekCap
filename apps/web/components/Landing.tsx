@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Lock, XCircle } from "lucide-react";
 import { useAppContext } from "./WalletContext";
+import { QuoteRing } from "./motion/QuoteRing";
 import { loadRejectionCases } from "../lib/manifest";
 import {
   LIVE_TIERS,
@@ -35,9 +36,14 @@ export function LiveQuote() {
   useEffect(() => {
     if (!manifest || !hasXlmMarkets(manifest)) return;
     let cancelled = false;
-    const run = () =>
-      xlmMarketClient(manifest, tier)
+    // A changed tier or amount unlocks the ring; it relocks on the new quote. The short floor keeps
+    // the search visible even when the RPC answers instantly.
+    const run = (unlock: boolean) => {
+      const started = Date.now();
+      if (unlock) setState("loading");
+      return xlmMarketClient(manifest, tier)
         .quote({ amount: amount * UNIT })
+        .then((tx) => new Promise<typeof tx>((res) => setTimeout(() => res(tx), unlock ? Math.max(0, 900 - (Date.now() - started)) : 0)))
         .then((tx) => {
           if (cancelled) return;
           if (tx.result.isOk()) {
@@ -46,8 +52,9 @@ export function LiveQuote() {
           } else setState("unavailable");
         })
         .catch(() => !cancelled && setState("unavailable"));
-    run();
-    const t = setInterval(run, 30_000);
+    };
+    run(true);
+    const t = setInterval(() => run(false), 30_000);
     return () => {
       cancelled = true;
       clearInterval(t);
@@ -98,11 +105,15 @@ export function LiveQuote() {
           ))}
         </div>
         <div className="mt-6">
-          <div className="text-xs uppercase tracking-[0.12em] text-[#8a8569]">You lock</div>
-          <div className="mt-1 font-display text-4xl sm:text-5xl font-bold text-[#DCD8B1] tabular-nums">
-            {quote && state === "ok" ? `${fmt7(quote.collateral_xlm, 0)} XLM` : state === "loading" ? "..." : "Unavailable"}
-          </div>
-          <div className="mt-1 text-sm text-[#b5b08f]">
+          <div className="text-center text-xs uppercase tracking-[0.12em] text-[#8a8569]">You lock</div>
+          <QuoteRing
+            value={quote && state === "ok" ? Number(quote.collateral_xlm / UNIT) : null}
+            hint={(Number(amount) * t.collateralPct) / 100 / (quote ? Number(quote.xlm_price) / Number(quote.debt_price) : 0.12)}
+            unit="XLM"
+            lockedLabel={quote ? `Reflector ${new Date(Number(quote.price_timestamp) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
+            failed={state === "unavailable"}
+          />
+          <div className="mt-1 text-center text-sm text-[#b5b08f]">
             to receive <span className="font-mono text-[#86E8B7]">{amount.toLocaleString("en-US")} tUSDC</span> on the {t.name} tier
           </div>
         </div>

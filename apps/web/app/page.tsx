@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useAppContext } from "../components/WalletContext";
 import { ZekCapPointCloudHero } from "../components/ZekCapPointCloudHero";
 import { Faq, LiveQuote, SolvencyCheck, TierLadder } from "../components/Landing";
+import { PrivacyBeam } from "../components/motion/PrivacyBeam";
+import { Roadmap } from "../components/motion/Roadmap";
 import { createProtocolClients } from "../lib/rpc";
 import { formatZusd, shortenHash } from "../lib/amounts";
 import { loadRejectionCases, type RejectionCase } from "../lib/manifest";
@@ -33,13 +35,6 @@ const STEPS = [
   },
 ];
 
-const PRIVATE_DATA = ["Income", "Monthly debt", "Savings and assets", "Your passport secret"];
-const PUBLIC_DATA = [
-  "That you meet the lender's rules",
-  "Loan amount and total credit limit",
-  "Your wallet address",
-  "A credit ID that links your loans to each other",
-];
 
 export default function HomePage() {
   const { manifest, appMode } = useAppContext();
@@ -207,36 +202,17 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section aria-labelledby="privacy-title">
-          <h2 id="privacy-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
-            What others can see
-          </h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.05] p-6">
-              <h3 className="font-display text-lg font-medium text-[#86E8B7]">Stays in your browser</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#DCD8B1]">
-                {PRIVATE_DATA.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="rounded-xl border border-[#4D1212] bg-[#4D1212]/25 p-6">
-              <h3 className="font-display text-lg font-medium text-[#DCD8B1]">Public on the ledger</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#b5b08f]">
-                {PUBLIC_DATA.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <p className="mt-6 max-w-2xl text-xs leading-relaxed text-[#8a8569]">
-            {isProd
+        <PrivacyBeam
+          note={
+            isProd
               ? "Zero-knowledge credit proofs run strictly inside your browser Web Worker. Income, monthly obligations, and net liquid assets never touch the Stellar ledger."
-              : "This is a Testnet demo with synthetic borrowers. It is not audited, does not give full anonymity, and uses the same test token for loans and collateral."}
-          </p>
-        </section>
+              : "Testnet demo with synthetic borrowers, not audited, no full anonymity. The ZUSD pools lend the same test token they hold as collateral; the XLM pools lend tUSDC against test XLM."
+          }
+        />
 
         <SolvencyCheck />
+
+        <Roadmap />
 
         <Faq />
 
