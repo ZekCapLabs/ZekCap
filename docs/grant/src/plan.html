@@ -64,17 +64,9 @@
 
 <h2>5. Scope boundaries</h2>
 <p><b>Out of scope for this sprint:</b> real-money Mainnet pools before audit sign-off and the multi-party setup; fiat banking licenses, regulated KYC onboarding or paid credit-bureau data; collateral other than XLM; variable interest rates; native iOS or Android apps.</p>
-<p><b>Already delivered, not funded by this sprint:</b> multi-asset V3 markets with Reflector prices, five history-gated tiers, senior and junior tranche vaults, liquidation with cure window and waterfall, wallet linking (ADR 0003), Caatinga deployment of all 21 instances.</p>
+<p><b>Already delivered before this sprint:</b> multi-asset V3 markets with Reflector prices, five history-gated tiers, senior and junior tranche vaults, liquidation with cure window and waterfall, wallet linking (ADR 0003), Caatinga deployment of all 21 instances.</p>
 
-<h2>6. Budget breakdown</h2>
-<table>
-  <tr><th style="width:32%">Category</th><th style="width:12%">Share</th><th>Mapped sprint work (percentage of the requested amount)</th></tr>
-  <tr><td>Security audit, MPC setup and QA</td><td>40%</td><td>External review of both circuits and the V3 contracts, remediation, Phase 2 ceremony coordination, extra invariant and E2E tests (D1)</td></tr>
-  <tr><td>Protocol and backend engineering</td><td>40%</td><td>Rolling-root registry upgrade, issuer service, keeper service and backstop buyer, staging assets and deployment (D2, D3)</td></tr>
-  <tr><td>Infrastructure, tooling and docs</td><td>20%</td><td>Dedicated Soroban RPC and Horizon access, VPS for the issuer and keeper, CI runners, monitoring, release docs and video (D1 to D3)</td></tr>
-</table>
-
-<h2>7. Success criteria at day 30</h2>
+<h2>6. Success criteria at day 30</h2>
 <ul>
   <li>The live verifier key on Testnet matches a public multi-party transcript; no open high or critical audit finding.</li>
   <li>Two borrowers onboarded at the same time both borrow without either root being retired.</li>
