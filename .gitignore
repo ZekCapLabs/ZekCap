@@ -61,3 +61,4 @@ Thumbs.db
 !circuits/artifacts/*.zkey
 !apps/web/public/artifacts/*.wasm
 !apps/web/public/artifacts/*.zkey
+circuits/build-v3/

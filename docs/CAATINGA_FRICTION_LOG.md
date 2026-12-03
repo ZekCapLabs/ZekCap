@@ -134,3 +134,12 @@
 - **Impact:** Three escaping levels in one file. Easy to get wrong when copying an entry from one section to another.
 - **Workaround / Resolution:** Follow the level per section and keep a negative test (wrong expected contract) in the evidence.
 - **Suggestion for Caatinga Maintainers:** Resolve `${contracts.*}` to a typed address before alias resolution, so no escaping is needed.
+
+### [FL-012] A literal `C...` address in `postDeploy.args` is read as an identity alias
+- **Milestone / Phase:** V3 deployment, `ctg wire` with `creditControllerV3.register_market(market, asset)` (2026-12-03)
+- **Command Executed:** `ctg wire --network testnet --source zekcap-admin` with `args: { market: "\${contracts.marketV3Usdc.contractId}", asset: "CBSYP5KJ..." }`
+- **Expected Behavior:** A Stellar Asset Contract ID typed as a literal is passed as an `Address`.
+- **Actual Observed Behavior / Error:** `CAATINGA_ADDRESS_ALIAS_UNRESOLVED: Method arg "asset" looks like a CLI identity alias`. The hint says it expects a `G...` address. The same literal in `deployArgs` works.
+- **Impact:** The wire run stops after the steps before it, so a rerun replays them (FL-010).
+- **Workaround / Resolution:** Prefix the literal with a backslash (`"\\" + sacId` in TypeScript), the same escape FL-005 uses for templated IDs. The CLI then parses it as an address.
+- **Suggestion for Caatinga Maintainers:** Treat any valid `C...` strkey as an address before alias lookup.

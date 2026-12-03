@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import type { DeploymentManifest } from "../../lib/manifest";
 import { Blocks, CheckCircle2, ExternalLink, FileCode, GitBranch } from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
 import { loadCaatingaArtifacts, loadDemoEvidence } from "@/lib/manifest";
@@ -200,9 +201,32 @@ export default function ProtocolPage() {
         </>
       )}
 
+      {manifest && <ProtocolV3 manifest={manifest} />}
+
       <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-3">
         <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
-          Strict Acyclic Cross-Contract Call &amp; Auth Tree
+          V3 call graph (acyclic: market calls vault and controller; neither calls back)
+        </h2>
+        <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-4 text-[11px] font-mono text-[#DCD8B1] overflow-x-auto leading-relaxed">
+{`Borrower signature (root auth entry)
+  └── LendingMarketV3.borrow(borrower, request, proof, signals)
+        ├── OracleRouter.pair(XLM, debt) -> Reflector (age and skew checks)
+        ├── TierPolicyRegistry.get_policy(market, tier)
+        ├── CreditControllerV3.authorize_and_reserve(market, loan_id, borrower, request, proof, signals)
+        │     ├── [market.require_auth() + borrower.require_auth()]
+        │     ├── CredentialRegistry.is_active(root, epoch)
+        │     ├── TierPolicyRegistry (active policy hash, history rule)
+        │     ├── AssetRegistry + OracleRouter (fresh mark of every open loan)
+        │     ├── CreditController V1 (legacy exposure, credit domain)
+        │     └── ZkVerifierV3.verify(proof, 18 signals) [BN254 pairing]
+        ├── SAC(XLM).transfer(borrower -> market, required_xlm)
+        └── LendingVault.fund_loan(...) -> SAC(debt).transfer(vault -> borrower)`}
+        </pre>
+      </div>
+
+      <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-3">
+        <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
+          V1 Cross-Contract Call &amp; Auth Tree (repayment only after V3)
         </h2>
         <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-4 text-[11px] font-mono text-[#DCD8B1] overflow-x-auto leading-relaxed">
 {`Borrower Signature (root SorobanAuthEntry)
@@ -216,6 +240,67 @@ export default function ProtocolPage() {
         └── SAC.transfer(borrower -> market, collateral)`}
         </pre>
       </div>
+    </div>
+  );
+}
+
+function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
+  const m = manifest as DeploymentManifest & {
+    circuitV3?: Record<string, string | number>;
+    v3Assets?: { assetCode: string; issuer: string; sacContractId: string; oracleFeed: string; synthetic: boolean; offerPriceXlm: number }[];
+    domains: { proofDomainV3Hex?: string };
+  };
+  if (!m.circuitV3 && !m.v3Assets) return null;
+  return (
+    <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-4">
+      <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">V3: assets, oracle feeds and circuit</h2>
+      {m.v3Assets && (
+        <div className="overflow-x-auto border border-[#321a1c] rounded-lg">
+          <table className="w-full text-left text-xs font-mono">
+            <thead className="bg-[#0b0809] text-[#8a8569] border-b border-[#321a1c]">
+              <tr>
+                <th className="px-4 py-2.5">Asset</th>
+                <th className="px-4 py-2.5">SAC</th>
+                <th className="px-4 py-2.5">Reflector feed</th>
+                <th className="px-4 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#321a1c]">
+              <tr>
+                <td className="px-4 py-2.5 text-[#DCD8B1]">TUSDC</td>
+                <td className="px-4 py-2.5 text-[#8a8569]">see XLM slice manifest</td>
+                <td className="px-4 py-2.5">USDC</td>
+                <td className="px-4 py-2.5">synthetic test token</td>
+              </tr>
+              {m.v3Assets.map((a) => (
+                <tr key={a.assetCode}>
+                  <td className="px-4 py-2.5 text-[#DCD8B1]">{a.assetCode}</td>
+                  <td className="px-4 py-2.5">
+                    <a href={`${STELLAR_EXPERT_TESTNET}/contract/${a.sacContractId}`} target="_blank" rel="noopener noreferrer" className="text-[#86E8B7] underline underline-offset-2">
+                      {a.sacContractId.slice(0, 8)}...{a.sacContractId.slice(-6)}
+                    </a>
+                  </td>
+                  <td className="px-4 py-2.5">{a.oracleFeed}</td>
+                  <td className="px-4 py-2.5">{a.synthetic ? "synthetic test token" : "native"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <dl className="grid gap-2 text-xs font-mono sm:grid-cols-2">
+        {m.circuitV3 &&
+          Object.entries(m.circuitV3).map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-[#8a8569]">circuitV3.{k}</dt>
+              <dd className="break-all text-[#DCD8B1]">{String(v)}</dd>
+            </div>
+          ))}
+        <div className="min-w-0">
+          <dt className="text-[#8a8569]">proofDomainV3</dt>
+          <dd className="break-all text-[#DCD8B1]">{m.domains.proofDomainV3Hex ?? "Unavailable"}</dd>
+        </div>
+      </dl>
     </div>
   );
 }

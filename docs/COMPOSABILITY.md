@@ -83,3 +83,25 @@ These are not mitigated in the deployed version.
 |---|---|---|
 | `ctg status --strict` checks binding freshness and does not read the chain | It stays green after an out-of-band upgrade | `postDeployRead`, `ctg smoke` and `verify-artifacts.ts` read the chain |
 | Registered markets are trusted to report `release` honestly | A malicious registered market could free exposure without repayment | Registration is admin-only |
+
+---
+
+## 6. V3 Call Graph and Upgrade Notes (ADR 0005)
+
+```text
+LendingMarketV3.borrow
+  ├── OracleRouter.pair -> Reflector.lastprice (x2)
+  ├── TierPolicyRegistry.get_active
+  ├── CreditControllerV3.authorize_and_reserve
+  │     ├── CredentialRegistry, TierPolicyRegistry, AssetRegistry, OracleRouter (reprice open loans)
+  │     ├── CreditController (V1): exposure, credit domain, wallet links
+  │     └── ZkVerifierV3.verify
+  ├── SAC(XLM).transfer borrower -> market
+  └── LendingVault.fund_loan -> SAC(debt).transfer vault -> borrower
+```
+
+- **No cycles.** The market calls the vault and the controller; neither calls a market. The vault only accepts calls from the one market set by `set_market` (once). The controller only accepts reservations and outcomes from registered markets, authenticated with `require_auth`.
+- **Order inside borrow:** the controller reserves before any transfer; if a transfer fails, the whole transaction reverts, including the nullifier and the reservation.
+- **V1 as a dependency.** `CreditControllerV3` reads the V1 controller but never writes to it. Pausing V1 markets does not affect V3. Unpausing V1 while V3 is live lets a borrower open V1 debt that V3 counts but V1 does not count against V3 debt (see [MIGRATION.md](./MIGRATION.md)).
+- **Upgrades.** All V3 contracts are immutable. A new tier policy is a new version in `TierPolicyRegistry`; open loans keep their snapshot. A new circuit needs a new verifier and a new controller.
+- **Asset onboarding.** `register_market(market, asset)` requires the asset in `AssetRegistry` first, so `scripts/deploy.ts` seeds assets before `ctg wire`.

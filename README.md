@@ -1,8 +1,8 @@
 # ZekCap — Privacy-Preserving ZK Credit Passport & Shared Global Exposure Controller
 
 > **Dual-Track Stellar Testnet Hackathon Submission:**  
-> - **Track A:** *Multi-Contract & Composable DeFi* (`6` Caatinga-orchestrated contracts across `5` Soroban crates)  
-> - **Track B:** *Zero-Knowledge & Privacy* (Original `CreditAuthorizationV1(16)` BN254 Groth16 circuit verified on-chain via Soroban Protocol 30 CAP-0074 pairing + `soroban-poseidon`)
+> - **Track A:** *Multi-Contract & Composable DeFi* (`21` Caatinga-orchestrated instances of `13` Soroban contract codebases: V1 plus the V3 multi-asset protocol)  
+> - **Track B:** *Zero-Knowledge & Privacy* (Original BN254 Groth16 circuits `CreditAuthorizationV1` and `CreditAuthorizationV3`, verified on-chain via Soroban Protocol 30 CAP-0074 pairing + `soroban-poseidon`)
 
 ---
 
@@ -11,8 +11,9 @@ Live demo: https://zekcap.79-137-204-191.nip.io. Requirement-by-requirement evid
 ### Try it in a minute
 
 1. Install [Varial](https://varialwallet.com) and switch it to Testnet.
-2. Open https://zekcap.79-137-204-191.nip.io/passport and go through the checklist. One button is active at a time: connect, get test XLM, get test ZUSD, use a demo passport.
-3. Continue to borrow, press "Prove that I qualify", sign, then repay on the next screen.
+2. Open https://zekcap.79-137-204-191.nip.io/onboarding and go through the checklist: connect, get test XLM, load a public demo passport.
+3. Open **Borrow**: pick tUSDC, tEURC, tUSDT0 or tETH, a tier and a term, press "Prove that I qualify", sign. Repay from the dashboard; the XLM comes back in the same transaction.
+4. To lend instead, open **Vaults** and deposit into the senior (Lend) or junior (Cover) tranche of any asset. No passport needed.
 
 Demo passports are public synthetic data, see [ADR 0002](./docs/adr/0002-public-demo-passports.md).
 
@@ -76,6 +77,24 @@ End-to-end walkthrough script & evidence timeline: [docs/DEMO.md](./docs/DEMO.md
 
 ---
 
+## V3 in one paragraph
+
+Lock XLM and borrow one of four project-issued test assets (tUSDC, tEURC, tUSDT0, tETH), each priced live by the Reflector oracle. A schema 3 passport and the `CreditAuthorizationV3` circuit (12,058 constraints, 18 public signals) prove the tier screen in the browser. One `credit-controller-v3` keeps one USD credit limit across all assets, counts on-time repayments and opens the lower-collateral tiers (Sapphire 100%, Emerald 90%, Diamond 70%) only to a clean history. Each asset has its own vault with a senior Lend tranche and a junior first-loss Cover tranche. Liquidation has a 30-minute cure window, a 5% discounted sale and a waterfall. Design: [ADR 0005](./docs/adr/0005-v3-full-migration.md); migration from V1: [docs/MIGRATION.md](./docs/MIGRATION.md); live run: [deployments/testnet/v3-evidence.json](./deployments/testnet/v3-evidence.json).
+
+| V3 step on Testnet (`scripts/demo-v3.ts`) | Result | Transaction |
+|---|---|---|
+| V3 verifier, valid 18-signal proof | returned `true` | [`a91f919e`](https://stellar.expert/explorer/testnet/tx/a91f919e2fd0a86b5d3ad9d18a09efad9d4cc172d65b53a49981af7e1efd4c21) |
+| Same proof, principal + 1 | returned `false` | [`f909846a`](https://stellar.expert/explorer/testnet/tx/f909846ad9599d0d9e9c40023b046c931feeca705bda280c652ea9abd0a4ef5f) |
+| Borrow 300 tUSDC, Quartz 150%, 30 days | loan opened | [`38aab8e5`](https://stellar.expert/explorer/testnet/tx/38aab8e5a37dc73912219d8f8eea25582c2af143a0cd15a0fb1d897728a0d379) |
+| Borrow 200 tEURC, Onyx 130%, 60 days, prior risk includes the tUSDC loan | loan opened | [`a28a421f`](https://stellar.expert/explorer/testnet/tx/a28a421f763297b1164ff6757c2f65b335ed9b4c2e962608fa40d1a46558e939) |
+| Valid proof that understates the existing risk | `#69 RiskBoundExceeded` (simulation) | not submitted |
+| Replay of a used proof | `#50 Replay` (simulation) | not submitted |
+| Sapphire 100% without repayment history | `#64 TierLocked` (simulation) | not submitted |
+| Liquidation of a healthy loan | `#72 NotLiquidatable` (simulation) | not submitted |
+| Repay both loans, XLM returned. The controller records the closures; loans open under 7 days do not count toward tiers, so `qualifying_count` stays 0 | repaid | [`8cc9ecef`](https://stellar.expert/explorer/testnet/tx/8cc9ecef00bfa827c1fe38a9eed6158a78b79ae94a75eb5896aef260f1a22db4), [`87420722`](https://stellar.expert/explorer/testnet/tx/8742072295ed9f3c58517488bce7df86d951920813a0a3fcffd3a1f5268033c6) |
+
+---
+
 ## 1. Overview & Motivation
 
 ZekCap solves the core privacy-vs-solvency trilemma in decentralized lending:
@@ -104,7 +123,22 @@ Orchestrated reproducibly via [caatinga.config.ts](./caatinga.config.ts) (`ctg d
 | `xlmMarketQ` (`xlm-market`) | `CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7` | `cb3eff30` | Quartz tier: borrow tUSDC against native XLM at `150%`, liquidation below `120%`, `8% APR`, `30d` (ADR 0004) |
 | `xlmMarketO` (`xlm-market`) | `CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ` | `cb3eff30` | Onyx tier: `130%` XLM collateral, liquidation below `104%`, `9% APR`, `30d` |
 | `tUSDC` SAC (synthetic, `7` decimals) | `CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI` | Stellar Asset Contract | Project-issued test token, not Circle USDC |
-| Reflector oracle (external) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | SEP-40, USD, 14 decimals | Live XLM and USDC prices, 5 min resolution, read at execution |
+| Reflector oracle (external) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | SEP-40, USD, 14 decimals | Live XLM, USDC, EURC, USDT and ETH prices, 5 min resolution, read at execution |
+
+V3 (ADR 0005), same deployment, wired by the same `ctg wire` run:
+
+| Component | Testnet Contract ID | WASM SHA-256 (Prefix) | Role |
+|---|---|---|---|
+| `assetRegistry` | `CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF` | `f230eff0` | Debt asset allowlist: decimals, oracle symbol, price age, loan bounds |
+| `oracleRouter` | `CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP` | `55579870` | Reflector reads normalized to USD micros; stale, zero, future and skewed pairs refused |
+| `tierPolicyRegistry` | `CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5` | `70c36b7b` | Immutable tier policies per market, Poseidon policy hash computed on-chain |
+| `zkVerifierV3` | `CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ` | `34586331` | `CreditAuthorizationV3` Groth16 verifier, 18 signals |
+| `creditControllerV3` | `CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP` | `4b63b3dd` | One USD limit across assets and V1 debt, repayment history, nullifiers |
+| `vaultUsdc`, `vaultEurc`, `vaultUsdt0`, `vaultEth` (`lending-vault`) | `CD5JWBNJ...`, `CAIWOSI5...`, `CAKIXBSZ...`, `CDAMS67C...` | `a6771fb3` | Senior and junior tranches per asset, reserves, waterfall, sale surplus claims |
+| `marketV3Usdc`, `marketV3Eurc`, `marketV3Usdt0`, `marketV3Eth` (`lending-market-v3`) | `CAOUVT75...`, `CBKCXOUU...`, `CD7S5EM4...`, `CA52RE6Q...` | `abd06259` | XLM custody, quote, borrow, repay, top-up, liquidation with cure window |
+| `tEURC`, `tUSDT0`, `tETH` SACs (synthetic) | `CD7ILCAV...`, `CDKIVP7H...`, `CCIA7NJ3...` | Stellar Asset Contract | Project-issued test tokens priced through the EURC, USDT and ETH feeds |
+
+Full IDs: [deployments/testnet/manifest.json](./deployments/testnet/manifest.json).
 
 ---
 
@@ -184,7 +218,7 @@ cargo test --workspace
 npx vitest run
 npx tsc --noEmit
 
-# 3. Bootstrap Testnet identities & deploy/wire/verify all 6 Soroban contracts
+# 3. Bootstrap Testnet identities & deploy/wire/verify all 21 Soroban instances
 npx tsx scripts/bootstrap.ts
 npx tsx scripts/deploy.ts --clean
 npx tsx scripts/seed.ts
@@ -192,9 +226,15 @@ npx tsx scripts/demo.ts
 npx tsx scripts/demo-rejections.ts
 npx tsx scripts/demo-access.ts
 npx tsx scripts/verify-artifacts.ts
+# V3: test assets, deploy (deploy.ts seeds V3 before ctg wire), passports, live run, keeper
+npx tsx scripts/bootstrap-v3-assets.ts
+npx tsx scripts/deploy.ts
+npx tsx scripts/demo-v3.ts
+npx tsx scripts/keeper-v3.ts            # dry run; --execute to submit
 
 # 4. Run benchmarks, verify browser smoke suite & launch Next.js Frontend
 npx tsx scripts/benchmark.ts
+npx tsx scripts/benchmark-v3.ts
 npm --prefix apps/web ci
 npm --prefix apps/web run typecheck
 npm --prefix apps/web run lint
@@ -209,14 +249,14 @@ npm --prefix apps/web run start
 
 | Deliverable | Track | Path / Evidence |
 |---|---|---|
-| Composable multi-contract system (`>= 3` contracts) | Track A | `contracts/{credential-registry,policy-registry,zk-verifier,credit-controller,lending-market}` |
+| Composable multi-contract system (`>= 3` contracts) | Track A | V1 `contracts/{credential-registry,policy-registry,zk-verifier,credit-controller,lending-market,xlm-market}`; V3 `contracts/{asset-registry,oracle-router,tier-policy-registry,zk-verifier-v3,credit-controller-v3,lending-vault,lending-market-v3}` |
 | `caatinga.config.ts` & generated artifacts | Track A | [caatinga.config.ts](./caatinga.config.ts), [caatinga.artifacts.json](./caatinga.artifacts.json), `sdk/bindings/*` |
 | Cross-contract authorization tests | Track A | [tests/protocol-suite/tests/authorization.rs](./tests/protocol-suite/tests/authorization.rs) |
 | Composability, reentrancy & upgrade risk analysis | Track A | [docs/COMPOSABILITY.md](./docs/COMPOSABILITY.md) |
-| Original ZK circuit (`CreditAuthorizationV1`) & prover scripts | Track B | [circuits/credit_authorization.circom](./circuits/credit_authorization.circom), `sdk/prover/*`, `apps/issuer/*` |
+| Original ZK circuits (`CreditAuthorizationV1`, `CreditAuthorizationV3`) & prover scripts | Track B | [circuits/credit_authorization.circom](./circuits/credit_authorization.circom), [circuits/credit_authorization_v3.circom](./circuits/credit_authorization_v3.circom), `sdk/prover/*`, `apps/issuer/*` |
 | Automated + On-Chain Invalid Proof Rejection | Track B | `contracts/zk-verifier/src/tests.rs`, `circuits/tests/credit_authorization.test.ts`, [demo-evidence.json](./deployments/testnet/demo-evidence.json) (`verify -> false`), [rejection-evidence.json](./deployments/testnet/rejection-evidence.json) (7 FAILED transactions), `/security-lab` |
 | ZK Threat Model (guarantees & residual risks) | Track B | [docs/THREAT_MODEL.md](./docs/THREAT_MODEL.md) |
-| Measured Performance Benchmarks | Both | [docs/BENCHMARKS.md](./docs/BENCHMARKS.md), [benchmarks/latest.json](./benchmarks/latest.json) |
+| Measured Performance Benchmarks | Both | [docs/BENCHMARKS.md](./docs/BENCHMARKS.md), [benchmarks/latest.json](./benchmarks/latest.json), [benchmarks/v3.json](./benchmarks/v3.json) |
 | Security Audit & TTL Persistence Tests | Both | [security/reports/SECURITY_AUDIT.md](./security/reports/SECURITY_AUDIT.md), [tests/protocol-suite/tests/ttl_persistence.rs](./tests/protocol-suite/tests/ttl_persistence.rs) |
 | Caatinga Friction Log | Both | [docs/CAATINGA_FRICTION_LOG.md](./docs/CAATINGA_FRICTION_LOG.md) |
 | CI & Automated Web Smoke Suite | Both | [.github/workflows/ci.yml](./.github/workflows/ci.yml), [tests/frontend/web-utils.test.ts](./tests/frontend/web-utils.test.ts), [scripts/smoke-web.ts](./scripts/smoke-web.ts) |
@@ -228,7 +268,11 @@ npm --prefix apps/web run start
 
 - **Synthetic Testnet Issuer:** Credentials in Testnet demo runs are issued via a synthetic local issuer (`apps/issuer`) rather than live institutional OpenBanking / KYC feeds.
 - **Approved Market Trust Boundary:** `CreditController` relies on admin-registered `LendingMarket` contracts to release reservations cleanly on repayment or default settlement.
-- **Single Settlement Asset & Demo Trusted Setup:** Market A & B use 7-decimal `ZUSD` SAC for both principal and over-collateralization (`>= 100% + max interest`), and Phase 2 `.zkey` was produced via a reproducible single-party setup rather than a multi-party ceremony.
+- **Demo Trusted Setup:** Both `.zkey` files come from a reproducible single-party Phase 2 setup, not a multi-party ceremony.
+- **Synthetic debt assets:** tUSDC, tEURC, tUSDT0 and tETH are project-issued test tokens. They are priced through the USDC, EURC, USDT and ETH feeds, which is basis risk on any real deployment.
+- **Liquidations need a buyer:** a sale needs an account holding the debt token. `scripts/keeper-v3.ts` starts, cancels and (with `--settle`) buys liquidations and bumps TTLs; it is not run as a service.
+- **History tiers on Testnet:** Sapphire, Emerald and Diamond need 10 to 100 on-time loans of at least 7 days. No account has that history yet; the Rust suite covers them with ledger time travel.
+- **V1 markets:** Market A, B, Q and O stay for repayments; `scripts/seed-v3.ts --pause-legacy` closes them to new loans.
 
 ---
 
@@ -237,7 +281,8 @@ npm --prefix apps/web run start
 - **Completed (P0, `M0`–`M9` on Stellar Testnet):**
   - Original BN254 Groth16 circuit `CreditAuthorizationV1(16)` (`9,387` R1CS constraints, `12` canonical public signals incl. ADR 0003 `owner`, SHA-256 verified artifacts & Web Worker single-thread browser prover)
   - 6 Soroban contract crates deployed across 8 wired Testnet instances (`credentialRegistry`, `policyRegistry`, `zkVerifier`, `creditController`, `marketA`, `marketB`, `xlmMarketQ`, `xlmMarketO`) + `ZUSD` and `tUSDC` SACs
-  - **First V3 slice (ADR 0004):** borrow tUSDC against native XLM priced live by the Reflector oracle, Quartz and Onyx tiers, permissionless liquidation below maintenance or after the due date, collateral top-up. Live run: [deployments/testnet/xlm-evidence.json](./deployments/testnet/xlm-evidence.json). The reputation tiers, junior first-loss tranche and the other three debt assets of the V3 spec ([docs/specs/V3-MIGRATION.md](./docs/specs/V3-MIGRATION.md)) are not deployed yet.
+  - **First V3 slice (ADR 0004):** tUSDC against native XLM, Quartz and Onyx. Live run: [deployments/testnet/xlm-evidence.json](./deployments/testnet/xlm-evidence.json).
+  - **Full V3 (ADR 0005):** four debt assets, five tiers with on-chain repayment history, senior and junior vault tranches, oracle router, `CreditAuthorizationV3`, liquidation with cure window, dashboard-first UI (`/onboarding`, `/dashboard`, `/dashboard/borrow`, `/dashboard/loans/[id]`, `/dashboard/history`, `/profile`, `/vaults`, `/vaults/[asset]`, old routes redirected). Live run: [deployments/testnet/v3-evidence.json](./deployments/testnet/v3-evidence.json).
   - Unified cross-market shared exposure accounting, replay nullifiers, non-canonical `< BN254_R` guards, strict nested `MockAuth` auth trees, persistent TTL extensions, atomic SAC rollback, `V1 -> V2` policy upgrades
   - Live Testnet evidence for valid proofs, split-borrow `AllowanceExceeded` (`#11`), on-chain invalid-proof rejection (`verify == false`), repay release, and policy upgrade safety
   - Next.js App Router UI (`9` canonical routes + aliases) with Varial wallet guard, `/security-lab` interactive P0 probes, `/protocol` Caatinga & Stellar Expert explorer, and automated Chromium smoke suite

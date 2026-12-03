@@ -228,3 +228,4 @@ mod tests {
         assert_eq!(compute_withdraw_amount_floor(50, 100, 200).unwrap(), 100);
     }
 }
+pub mod v3;

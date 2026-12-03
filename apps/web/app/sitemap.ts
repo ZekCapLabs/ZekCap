@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "../lib/site";
 
-const LAST_MODIFIED = new Date("2026-12-02T08:35:00.000Z");
+const LAST_MODIFIED = new Date("2026-12-03T14:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
@@ -11,12 +11,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: number;
   }> = [
     { path: "/", changeFrequency: "daily", priority: 1.0 },
-    { path: "/markets", changeFrequency: "hourly", priority: 0.9 },
-    { path: "/markets/A", changeFrequency: "hourly", priority: 0.85 },
-    { path: "/markets/B", changeFrequency: "hourly", priority: 0.85 },
-    { path: "/borrow", changeFrequency: "daily", priority: 0.9 },
-    { path: "/passport", changeFrequency: "daily", priority: 0.9 },
-    { path: "/proof", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/dashboard", changeFrequency: "daily", priority: 0.9 },
+    { path: "/dashboard/borrow", changeFrequency: "daily", priority: 0.9 },
+    { path: "/vaults", changeFrequency: "hourly", priority: 0.9 },
+    { path: "/vaults/tusdc", changeFrequency: "hourly", priority: 0.85 },
+    { path: "/vaults/teurc", changeFrequency: "hourly", priority: 0.85 },
+    { path: "/vaults/tusdt0", changeFrequency: "hourly", priority: 0.85 },
+    { path: "/vaults/teth", changeFrequency: "hourly", priority: 0.85 },
+    { path: "/onboarding", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/profile", changeFrequency: "weekly", priority: 0.8 },
     { path: "/security-lab", changeFrequency: "weekly", priority: 0.8 },
     { path: "/protocol", changeFrequency: "weekly", priority: 0.8 },
     { path: "/portfolio", changeFrequency: "daily", priority: 0.7 },

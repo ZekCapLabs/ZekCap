@@ -59,6 +59,22 @@ async function main() {
     const out = getFlag(rest, "--out");
     const owner = getFlag(rest, "--owner");
     const unbound = rest.includes("--unbound");
+    // Schema 3 (ADR 0005): USD micros and day epochs; --assets is then liquid assets.
+    const schema3 = getFlag(rest, "--schema") === "3";
+    const v3 = schema3
+      ? {
+          totalAssets: getFlag(rest, "--total-assets") ?? "",
+          liabilities: getFlag(rest, "--liabilities") ?? "",
+          relationshipStartEpoch: getFlag(rest, "--relationship-start") ?? "",
+          issuanceEpoch: getFlag(rest, "--issuance") ?? "",
+          riskFlags: getFlag(rest, "--risk-flags") ?? "",
+        }
+      : undefined;
+    if (v3 && Object.values(v3).some((x) => x === "")) {
+      throw new Error(
+        "--schema 3 needs --total-assets --liabilities --relationship-start --issuance --risk-flags"
+      );
+    }
     if (!issuer || !subject || !commitment || !income || !debt || !assets || !allowance || !expiry) {
       throw new Error(
         "Missing required flags for issue: --issuer --subject --commitment --income --debt --assets --allowance --expiry"
@@ -77,6 +93,7 @@ async function main() {
       allowance,
       expiryEpoch: expiry,
       ownerAddress: unbound ? null : owner,
+      v3,
     });
     if (out) writeOut(out, envelope);
     console.log(

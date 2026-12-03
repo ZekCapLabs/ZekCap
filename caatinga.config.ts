@@ -59,6 +59,42 @@ const xlmMarket = (maintenanceBps: number) => ({
   },
 });
 
+
+// V3 debt assets (spec 5.1). Synthetic classic assets from the admin issuer, see scripts/bootstrap-v3-assets.ts.
+const V3_ASSETS = {
+  Usdc: resolveAssetContract(`TUSDC:${ADMIN_ADDRESS}`, "testnet"),
+  Eurc: resolveAssetContract(`TEURC:${ADMIN_ADDRESS}`, "testnet"),
+  Usdt0: resolveAssetContract(`TUSDT0:${ADMIN_ADDRESS}`, "testnet"),
+  Eth: resolveAssetContract(`TETH:${ADMIN_ADDRESS}`, "testnet"),
+} as const;
+type V3Asset = keyof typeof V3_ASSETS;
+const V3_KEYS = Object.keys(V3_ASSETS) as V3Asset[];
+
+const v3Vault = (a: V3Asset) => ({
+  path: "./contracts/lending-vault",
+  wasm: "./target/wasm32v1-none/release/lending_vault.wasm",
+  deployArgs: { admin: ADMIN_ADDRESS, asset: V3_ASSETS[a] },
+});
+
+const v3Market = (a: V3Asset) => ({
+  path: "./contracts/lending-market-v3",
+  wasm: "./target/wasm32v1-none/release/lending_market_v3.wasm",
+  dependsOn: ["creditControllerV3", `vault${a}`, "oracleRouter", "tierPolicyRegistry"],
+  deployArgs: {
+    admin: ADMIN_ADDRESS,
+    controller: "${contracts.creditControllerV3.contractId}",
+    vault: "${contracts.vault" + a + ".contractId}",
+    oracleRouter: "${contracts.oracleRouter.contractId}",
+    tierRegistry: "${contracts.tierPolicyRegistry.contractId}",
+    xlm: XLM_SAC_TESTNET,
+    debt: V3_ASSETS[a],
+    debtDecimals: 7,
+    // 5% liquidation sale discount, 30 minute cure window after a price trigger.
+    discountBps: 500,
+    cureSeconds: 1800,
+  },
+});
+
 export default defineConfig({
   project: "zekcap",
   defaultNetwork: "testnet",
@@ -120,6 +156,65 @@ export default defineConfig({
     xlmMarketQ: xlmMarket(12000),
     // Onyx tier: 130% XLM collateral, liquidation below 104%
     xlmMarketO: xlmMarket(10400),
+    // V3 (docs/specs/V3-MIGRATION.md). The V1 contracts above stay deployed for old loans.
+    assetRegistry: {
+      path: "./contracts/asset-registry",
+      wasm: "./target/wasm32v1-none/release/asset_registry.wasm",
+      deployArgs: { admin: ADMIN_ADDRESS },
+    },
+    oracleRouter: {
+      path: "./contracts/oracle-router",
+      wasm: "./target/wasm32v1-none/release/oracle_router.wasm",
+      dependsOn: ["assetRegistry"],
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+        reflector: REFLECTOR_TESTNET,
+        reflectorDecimals: 14,
+        assetRegistry: "${contracts.assetRegistry.contractId}",
+        xlmToken: XLM_SAC_TESTNET,
+        xlmMaxAge: 900,
+        maxSkew: 300,
+      },
+    },
+    tierPolicyRegistry: {
+      path: "./contracts/tier-policy-registry",
+      wasm: "./target/wasm32v1-none/release/tier_policy_registry.wasm",
+      deployArgs: { admin: ADMIN_ADDRESS },
+    },
+    zkVerifierV3: {
+      path: "./contracts/zk-verifier-v3",
+      wasm: "./target/wasm32v1-none/release/zk_verifier_v3.wasm",
+      // Immutable: no admin, no upgrade entry point.
+    },
+    creditControllerV3: {
+      path: "./contracts/credit-controller-v3",
+      wasm: "./target/wasm32v1-none/release/credit_controller_v3.wasm",
+      dependsOn: [
+        "credentialRegistry",
+        "tierPolicyRegistry",
+        "zkVerifierV3",
+        "oracleRouter",
+        "assetRegistry",
+        "creditController",
+      ],
+      deployArgs: {
+        admin: ADMIN_ADDRESS,
+        credentialRegistry: "${contracts.credentialRegistry.contractId}",
+        tierRegistry: "${contracts.tierPolicyRegistry.contractId}",
+        verifier: "${contracts.zkVerifierV3.contractId}",
+        oracleRouter: "${contracts.oracleRouter.contractId}",
+        assetRegistry: "${contracts.assetRegistry.contractId}",
+        legacyController: "${contracts.creditController.contractId}",
+      },
+    },
+    vaultUsdc: v3Vault("Usdc"),
+    vaultEurc: v3Vault("Eurc"),
+    vaultUsdt0: v3Vault("Usdt0"),
+    vaultEth: v3Vault("Eth"),
+    marketV3Usdc: v3Market("Usdc"),
+    marketV3Eurc: v3Market("Eurc"),
+    marketV3Usdt0: v3Market("Usdt0"),
+    marketV3Eth: v3Market("Eth"),
   },
   networks: {
     testnet: {
@@ -217,9 +312,56 @@ export default defineConfig({
       },
       source: "zekcap-admin",
     },
+    {
+      contract: "creditControllerV3",
+      method: "init_domains",
+      args: { network_passphrase: TESTNET_PASSPHRASE },
+      source: "zekcap-admin",
+    },
+    ...V3_KEYS.flatMap((a) => [
+      {
+        contract: "creditControllerV3",
+        method: "register_market",
+        args: { market: "\\${contracts.marketV3" + a + ".contractId}", asset: "\\" + V3_ASSETS[a] },
+        source: "zekcap-admin",
+      },
+      {
+        contract: "vault" + a,
+        method: "set_market",
+        args: { market: "\\${contracts.marketV3" + a + ".contractId}" },
+        source: "zekcap-admin",
+      },
+    ]),
   ],
   // Read back from the chain after every wire. `ctg wire` fails if a link is missing.
   postDeployRead: [
+    {
+      contract: "creditControllerV3",
+      method: "get_proof_domain",
+      source: "zekcap-deployer",
+      expect: { matcher: "reachable" as const },
+    },
+    ...V3_KEYS.flatMap((a) => [
+      {
+        contract: "vault" + a,
+        method: "market",
+        source: "zekcap-deployer",
+        expect: { matcher: "contains" as const, value: "${contracts.marketV3" + a + ".contractId}" },
+      },
+      {
+        contract: "creditControllerV3",
+        method: "get_market",
+        args: { market: "\\\\${contracts.marketV3" + a + ".contractId}" },
+        source: "zekcap-deployer",
+        expect: { matcher: "contains" as const, value: V3_ASSETS[a] },
+      },
+      {
+        contract: "marketV3" + a,
+        method: "get_config",
+        source: "zekcap-deployer",
+        expect: { matcher: "contains" as const, value: "${contracts.creditControllerV3.contractId}" },
+      },
+    ]),
     {
       contract: "credentialRegistry",
       method: "is_issuer",

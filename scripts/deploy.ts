@@ -9,6 +9,7 @@ import {
   hex32FromScalar,
   proofDomainFromCreditDomain,
 } from "../sdk/credentials/codec.js";
+import { proofDomainV3 } from "../sdk/credentials/v3.js";
 
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const EXPECTED_PASSPHRASE = "Test SDF Network ; September 2015";
@@ -102,6 +103,12 @@ async function main() {
   }
   const ctrlId: string = contracts.creditController.contractId;
 
+  // V3 register_market needs the asset allowlist entries, which are structs: seed them first.
+  if (contracts.assetRegistry?.contractId) {
+    console.log("\n> npx tsx scripts/seed-v3.ts");
+    console.log(execFileSync("npx", ["tsx", "scripts/seed-v3.ts"], { encoding: "utf8", shell: isWin }).trim());
+  }
+
   // All wiring, including the proof domains, runs inside `ctg wire` (postDeploy + postDeployRead).
   runCtg(["wire", "--network", "testnet", "--source", "zekcap-admin"]);
 
@@ -118,6 +125,20 @@ async function main() {
   }
   console.log(`[controller] proof domain on-chain matches provers (${proofDomHex.slice(0, 12)}...)`);
 
+  // V3 binds the same credit domain with circuit version 3 (ADR 0005).
+  const ctrlV3Id: string | undefined = contracts.creditControllerV3?.contractId;
+  let proofDomV3Hex: string | null = null;
+  if (ctrlV3Id) {
+    proofDomV3Hex = hex32FromScalar(await proofDomainV3(creditDom));
+    const onChainV3 = JSON.parse(
+      stellar(["contract", "invoke", "--id", ctrlV3Id, "--source-account", "zekcap-deployer", "--network", "testnet", "--", "get_proof_domain"])
+    ) as string;
+    if (onChainV3 !== proofDomV3Hex) {
+      throw new Error(`V3 controller proof_domain mismatch: on-chain=${onChainV3}, expected=${proofDomV3Hex}`);
+    }
+    console.log(`[controller-v3] proof domain on-chain matches provers (${proofDomV3Hex.slice(0, 12)}...)`);
+  }
+
   // Generate fresh TypeScript bindings into sdk/bindings
   runCtg(["generate", "--network", "testnet"]);
 
@@ -131,6 +152,10 @@ async function main() {
   const circuitManifest = JSON.parse(
     readFileSync(resolve("circuits/artifacts/manifest.json"), "utf8")
   );
+  const circuitV3 = JSON.parse(readFileSync(resolve("circuits/artifacts-v3/manifest.json"), "utf8"));
+  const v3Assets = existsSync(resolve("deployments/testnet/v3-assets.json"))
+    ? JSON.parse(readFileSync(resolve("deployments/testnet/v3-assets.json"), "utf8"))
+    : null;
 
   const deploymentManifest = {
     network: "testnet",
@@ -149,6 +174,7 @@ async function main() {
       creditDomainHex: creditDomHex,
       proofDomainHex: proofDomHex,
       circuitVersion: 1,
+      proofDomainV3Hex: proofDomV3Hex,
     },
     circuit: {
       name: circuitManifest.circuitName,
@@ -157,6 +183,16 @@ async function main() {
       wasmSha256: circuitManifest.artifacts.wasm.sha256,
       zkeySha256: circuitManifest.artifacts.zkey.sha256,
     },
+    circuitV3: {
+      name: circuitV3.circuitName,
+      nPublic: circuitV3.nPublic,
+      constraints: circuitV3.nonLinearConstraints,
+      r1csSha256: circuitV3.artifacts.r1cs.sha256,
+      vkSha256: circuitV3.artifacts.verificationKey.sha256,
+      wasmSha256: circuitV3.artifacts.wasm.sha256,
+      zkeySha256: circuitV3.artifacts.zkey.sha256,
+    },
+    v3Assets: v3Assets?.assets ?? null,
     contracts: Object.fromEntries(
       Object.entries(contracts).map(([name, c]: [string, unknown]) => {
         const entry = c as Record<string, unknown>;
@@ -177,6 +213,17 @@ async function main() {
       zkVerifier: sha256File(resolve("target/wasm32v1-none/release/zk_verifier.wasm")),
       creditController: sha256File(resolve("target/wasm32v1-none/release/credit_controller.wasm")),
       lendingMarket: sha256File(resolve("target/wasm32v1-none/release/lending_market.wasm")),
+      ...Object.fromEntries(
+        [
+          ["assetRegistry", "asset_registry"],
+          ["oracleRouter", "oracle_router"],
+          ["tierPolicyRegistry", "tier_policy_registry"],
+          ["zkVerifierV3", "zk_verifier_v3"],
+          ["creditControllerV3", "credit_controller_v3"],
+          ["lendingVault", "lending_vault"],
+          ["lendingMarketV3", "lending_market_v3"],
+        ].map(([k, f]) => [k, sha256File(resolve(`target/wasm32v1-none/release/${f}.wasm`))])
+      ),
     },
     caatingaStatusRaw: statusOut.trim(),
   };

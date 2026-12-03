@@ -38,6 +38,18 @@ const PUBLIC_FILE = "deployments/testnet/demo-passports.json";
 const WEB_FILE = "apps/web/public/deployments/demo-passports.json";
 
 const PASSPORT_COUNT = 10;
+const V3_PUBLIC_FILE = "deployments/testnet/demo-passports-v3.json";
+const V3_WEB_FILE = "apps/web/public/deployments/demo-passports-v3.json";
+// Bound V3 passport of the operator borrower used by scripts/demo-v3.ts.
+const OPERATOR_V3 = resolve(".local/demo-borrower-v3-credential.json");
+const USD = 1_000_000n;
+/** Schema 3 attributes in USD micros (spec 6.1). */
+const ATTRIBUTES_V3 = {
+  income: (8_000n * USD).toString(),
+  monthlyDebt: (960n * USD).toString(),
+  assets: (50_000n * USD).toString(),
+  allowance: (10_000n * USD).toString(),
+};
 const OFFER_AMOUNT = "100000000";
 /** 5,000 ZUSD for 1 test XLM. */
 const OFFER_PRICE = { n: 1, d: 5000 };
@@ -121,8 +133,48 @@ async function issuePassports(manifest: {
     });
   }
 
+  // Schema 3 passports for V3 markets share the same tree and root as the V1 ones.
+  const v3Fields = {
+    totalAssets: (80_000n * USD).toString(),
+    liabilities: (10_000n * USD).toString(),
+    relationshipStartEpoch: (epoch - 400n).toString(),
+    issuanceEpoch: epoch.toString(),
+    riskFlags: "7",
+  };
+  const v3Refs = Array.from({ length: PASSPORT_COUNT }, (_, i) => `public-v3-${String(i + 1).padStart(2, "0")}`);
+  const borrowerAddress = keypair("zekcap-borrower").publicKey();
+  const v3Plan: { ref: string; owner: string | null }[] = [
+    ...v3Refs.map((ref) => ({ ref, owner: null })),
+    { ref: "operator-borrower-v3", owner: borrowerAddress },
+  ];
+  for (const { ref, owner } of v3Plan) {
+    if (issued.has(ref)) {
+      if (!secrets.has(ref)) throw new Error(`Secret of issued passport ${ref} is missing`);
+      continue;
+    }
+    const init = await createBorrowerCommitmentPayload(ref);
+    secrets.set(ref, init.localSecret.subjectSecretHex);
+    writeFileSync(PENDING_SECRETS, JSON.stringify([...secrets]), { mode: 0o600 });
+    await issueOrRenewCredential(ROSTER, issuer.publicKey(), {
+      ...init.issuerRequest,
+      ...ATTRIBUTES_V3,
+      expiryEpoch,
+      ownerAddress: owner,
+      v3: v3Fields,
+    });
+  }
+
   const operatorSecrets = new Map(operators.map((o) => [o.cred.envelope.subjectRef, o.cred.subjectSecretHex]));
-  const { state, envelopes } = await exportCurrentEnvelopes(ROSTER, [...operatorSecrets.keys(), ...refs]);
+  const v3All = v3Plan.map((p) => p.ref);
+  const { state, envelopes: allEnvelopes } = await exportCurrentEnvelopes(ROSTER, [
+    ...operatorSecrets.keys(),
+    ...refs,
+    ...v3All,
+  ]);
+  const envelopes = allEnvelopes.slice(0, operators.length + refs.length);
+  const v3Creds = await Promise.all(
+    allEnvelopes.slice(operators.length + refs.length).map((e) => recombineEnvelopeWithSecret(e, secrets.get(e.subjectRef)!))
+  );
   const refreshed = await Promise.all(
     envelopes.map((e) =>
       recombineEnvelopeWithSecret(e, operatorSecrets.get(e.subjectRef) ?? secrets.get(e.subjectRef)!)
@@ -146,6 +198,18 @@ async function issuePassports(manifest: {
   for (const [i, o] of operators.entries()) {
     writeFileSync(o.file, JSON.stringify(operatorCredentials[i], null, 2), { mode: 0o600 });
   }
+  const v3Out = {
+    ...out,
+    schema: "zekcap.public-demo-passports.v3",
+    passports: v3Creds
+      .filter((c) => c.envelope.subjectRef.startsWith("public-v3-"))
+      .map(({ subjectSecretHex, envelope }) => ({ subjectSecretHex, envelope })),
+  };
+  const v3Json = JSON.stringify(v3Out, null, 2) + "\n";
+  writeFileSync(resolve(V3_PUBLIC_FILE), v3Json);
+  writeFileSync(resolve(V3_WEB_FILE), v3Json);
+  const opV3 = v3Creds.find((c) => c.envelope.subjectRef === "operator-borrower-v3");
+  if (opV3) writeFileSync(OPERATOR_V3, JSON.stringify(opV3, null, 2), { mode: 0o600 });
 
   const current = (await registry.active_root()).result;
   const active = current.isOk() ? current.unwrap() : null;

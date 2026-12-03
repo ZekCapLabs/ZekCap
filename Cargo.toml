@@ -12,6 +12,13 @@ members = [
     "contracts/credit-controller",
     "contracts/lending-market",
     "contracts/xlm-market",
+    "contracts/asset-registry",
+    "contracts/oracle-router",
+    "contracts/tier-policy-registry",
+    "contracts/lending-vault",
+    "contracts/credit-controller-v3",
+    "contracts/zk-verifier-v3",
+    "contracts/lending-market-v3",
     "tests/protocol-suite",
 ]
 

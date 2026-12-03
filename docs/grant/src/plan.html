@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZekCap 30-Day Grant Sprint Plan</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="band">
+  <div>
+    <div class="brand">ZekCap</div>
+    <div class="tag">PRIVACY-PRESERVING ZK CREDIT PROTOCOL ON STELLAR SOROBAN</div>
+  </div>
+  <div class="right">
+    <div class="doc">30-DAY GRANT SPRINT PLAN</div>
+    <div>Stellar Protocol 30 Testnet | Dec 2026</div>
+    <div>Demo: zekcap.79-137-204-191.nip.io</div>
+  </div>
+</div>
+
+<h1>30-Day Sprint: Testnet V3 to Mainnet Release Candidate</h1>
+<p class="lede">A four-week plan that takes the live multi-asset V3 protocol through a multi-party setup and audit, replaces the CLI issuer with a service, and runs liquidation and TTL upkeep as an operated keeper.</p>
+
+<h2>1. Where the project is today</h2>
+<p>Live on Stellar Testnet: 21 contract instances from 13 codebases, deployed and wired by Caatinga. Borrowers lock XLM and borrow tUSDC, tEURC, tUSDT0 or tETH, priced by Reflector, after a <code>CreditAuthorizationV3</code> proof (12,058 constraints, 18 signals, about 2.1 s single-thread). One controller keeps a USD limit across assets and V1 debt; five tiers open with on-chain repayment history; each asset has a senior and a junior tranche vault; liquidation has a cure window, a discounted sale and a waterfall. Rust 92/92, vitest 65/65, clippy clean.</p>
+
+<h2>2. What blocks a production launch</h2>
+<ol>
+  <li><b>Trusted setup and audit.</b> Both Groth16 keys (V1 and V3) come from a single-party Phase 2. The 13 contract codebases and both circuits have not had an external review.</li>
+  <li><b>Issuance.</b> Passports are issued by a local CLI and <code>credentialRegistry</code> keeps one active Merkle root, so issuing a new passport retires the root other borrowers are proving against.</li>
+  <li><b>Liquidation liquidity and upkeep.</b> <code>scripts/keeper-v3.ts</code> starts and cancels liquidations and bumps TTLs, but it runs by hand, and a sale only clears when someone holds the debt token to buy the XLM lot.</li>
+  <li><b>Test assets.</b> The four debt assets are project-issued tokens priced through real feeds, which leaves basis risk between the token and its price.</li>
+</ol>
+
+<h2>3. Deliverables and evidence</h2>
+<table>
+  <tr><th style="width:21%">Deliverable</th><th style="width:44%">Scope of work</th><th>Planned evidence</th></tr>
+  <tr>
+    <td><b>D1. Multi-party setup and security audit</b></td>
+    <td>Open multi-contributor Phase 2 ceremony for <code>CreditAuthorizationV3</code> (and V1 for repayments). External review of both circuits and the V3 contracts (controller, market, vault, oracle router, registries), fixes for every finding, re-deploy of <code>zkVerifierV3</code> with the new key.</td>
+    <td>Public ceremony transcript and matching <code>vk</code> hash in the manifest; audit report and remediation PRs; green CI; refreshed <code>docs/BENCHMARKS.md</code>.</td>
+  </tr>
+  <tr>
+    <td><b>D2. Issuer service and rolling roots</b></td>
+    <td>Upgrade <code>credentialRegistry</code> to keep a bounded window of active roots. Build <code>apps/issuer-service</code>: authenticated schema 3 issuance from commitments, re-issue and revocation. Self-serve onboarding on <code>/onboarding</code>.</td>
+    <td>New Testnet contract ID; live issuance at zekcap.79-137-204-191.nip.io/onboarding; concurrent multi-user Playwright E2E logs in CI.</td>
+  </tr>
+  <tr>
+    <td><b>D3. Operated keeper and staging assets</b></td>
+    <td>Run the keeper as a supervised service with alerts: liquidation start and cancel, TTL bumps, settlement through a backstop buyer that holds each debt asset. Staging deployment with canonical Testnet USDC and EURC where issuers exist. Mainnet runbook.</td>
+    <td>Keeper logs and tx hashes for a forced liquidation on staging; staging manifest with Stellar Expert borrow, repay and sale hashes; RC tag and a demo video of 3 minutes or less.</td>
+  </tr>
+</table>
+
+<div class="page-break"></div>
+<h2>4. Week-by-week plan</h2>
+<table>
+  <tr><th style="width:12%">Week</th><th>Engineering tasks</th></tr>
+  <tr><td>Week 1</td><td>Freeze the V3 circuit and contracts for review; hand the audit scope (circuits, 7 V3 codebases, shared crates) to the reviewer. Upgrade <code>credentialRegistry</code> to rolling roots with auth, invariant and TTL tests. Open the Phase 2 ceremony for contributions.</td></tr>
+  <tr><td>Week 2</td><td>Build and host <code>apps/issuer-service</code> for schema 3 issuance from commitments; connect <code>/onboarding</code>; run concurrent multi-user E2E tests against Testnet.</td></tr>
+  <tr><td>Week 3</td><td>Close the ceremony, export the key, redeploy <code>zkVerifierV3</code> through <code>ctg upgrade</code>, regenerate vectors and artifacts. Fix audit findings and rerun Rust, circuit and vitest suites.</td></tr>
+  <tr><td>Week 4</td><td>Deploy the keeper service and backstop buyer on staging; force an unhealthy loan and record start, cure and sale. Staging with canonical Testnet assets. <code>cargo clippy -D warnings</code>, tests, live E2E; tag the Mainnet RC and record the walkthrough.</td></tr>
+</table>
+
+<h2>5. Scope boundaries</h2>
+<p><b>Out of scope for this sprint:</b> real-money Mainnet pools before audit sign-off and the multi-party setup; fiat banking licenses, regulated KYC onboarding or paid credit-bureau data; collateral other than XLM; variable interest rates; native iOS or Android apps.</p>
+<p><b>Already delivered, not funded by this sprint:</b> multi-asset V3 markets with Reflector prices, five history-gated tiers, senior and junior tranche vaults, liquidation with cure window and waterfall, wallet linking (ADR 0003), Caatinga deployment of all 21 instances.</p>
+
+<h2>6. Budget breakdown</h2>
+<table>
+  <tr><th style="width:32%">Category</th><th style="width:12%">Share</th><th>Mapped sprint work (percentage of the requested amount)</th></tr>
+  <tr><td>Security audit, MPC setup and QA</td><td>40%</td><td>External review of both circuits and the V3 contracts, remediation, Phase 2 ceremony coordination, extra invariant and E2E tests (D1)</td></tr>
+  <tr><td>Protocol and backend engineering</td><td>40%</td><td>Rolling-root registry upgrade, issuer service, keeper service and backstop buyer, staging assets and deployment (D2, D3)</td></tr>
+  <tr><td>Infrastructure, tooling and docs</td><td>20%</td><td>Dedicated Soroban RPC and Horizon access, VPS for the issuer and keeper, CI runners, monitoring, release docs and video (D1 to D3)</td></tr>
+</table>
+
+<h2>7. Success criteria at day 30</h2>
+<ul>
+  <li>The live verifier key on Testnet matches a public multi-party transcript; no open high or critical audit finding.</li>
+  <li>Two borrowers onboarded at the same time both borrow without either root being retired.</li>
+  <li>A forced liquidation on staging is started, sold and paid through the waterfall by the operated keeper, with tx hashes in the repository.</li>
+</ul>
+<div class="foot">Repository: github.com/integral-830/ZekCap. Design: docs/adr/0005-v3-full-migration.md. Migration: docs/MIGRATION.md.</div>
+</body>
+</html>

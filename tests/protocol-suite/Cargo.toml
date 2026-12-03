@@ -15,3 +15,10 @@ policy-registry = { path = "../../contracts/policy-registry" }
 zk-verifier = { path = "../../contracts/zk-verifier" }
 credit-controller = { path = "../../contracts/credit-controller" }
 lending-market = { path = "../../contracts/lending-market" }
+asset-registry = { path = "../../contracts/asset-registry" }
+oracle-router = { path = "../../contracts/oracle-router" }
+tier-policy-registry = { path = "../../contracts/tier-policy-registry" }
+credit-controller-v3 = { path = "../../contracts/credit-controller-v3" }
+lending-vault = { path = "../../contracts/lending-vault" }
+lending-market-v3 = { path = "../../contracts/lending-market-v3" }
+zekcap-interfaces = { workspace = true }

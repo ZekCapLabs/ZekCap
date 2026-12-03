@@ -18,19 +18,20 @@ import { SmoothScroll } from "./motion/SmoothScroll";
 import { formatZusd, shortenHash } from "../lib/amounts";
 
 const MAIN_NAV = [
-  { href: "/passport", label: "1. Passport", match: ["/passport"] },
-  { href: "/borrow", label: "2. Borrow", match: ["/borrow"] },
-  { href: "/portfolio", label: "3. Repay", match: ["/portfolio", "/loans"] },
-  { href: "/markets", label: "Pools", match: ["/markets"] },
+  { href: "/dashboard", label: "Dashboard", match: ["/dashboard", "/onboarding"], exact: ["/dashboard/borrow"] },
+  { href: "/dashboard/borrow", label: "Borrow", match: ["/dashboard/borrow"] },
+  { href: "/vaults", label: "Vaults", match: ["/vaults"] },
+  { href: "/profile", label: "Profile", match: ["/profile"] },
 ];
 
 const REVIEW_NAV = [
   { href: "/security-lab", label: "Security Lab", hint: "Attack the protocol and watch it refuse" },
-  { href: "/proof", label: "Proof Workbench", hint: "Inspect a proof and its public signals" },
   { href: "/protocol", label: "Contracts", hint: "Deployment, wiring and code hashes" },
+  { href: "/portfolio", label: "V1 loans", hint: "Repay loans opened before V3 (repayment only)" },
 ];
 
-const isActive = (pathname: string, paths: readonly string[]) =>
+const isActive = (pathname: string, paths: readonly string[], except: readonly string[] = []) =>
+  !except.some((p) => pathname === p || pathname.startsWith(p + "/")) &&
   paths.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -112,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
               {MAIN_NAV.map((item) => {
-                const active = isActive(pathname, item.match);
+                const active = isActive(pathname, item.match, "exact" in item ? item.exact : []);
                 return (
                   <Link
                     key={item.href}

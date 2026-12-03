@@ -29,6 +29,18 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // V3 routes replace the V1 flow. Old deep links keep working; /portfolio stays for V1 repayments.
+  async redirects() {
+    return [
+      { source: "/passport", destination: "/profile", permanent: false },
+      { source: "/proof", destination: "/profile#proof", permanent: false },
+      { source: "/loans", destination: "/dashboard", permanent: false },
+      { source: "/loans/:path*", destination: "/dashboard", permanent: false },
+      { source: "/borrow", destination: "/dashboard/borrow", permanent: false },
+      { source: "/markets", destination: "/vaults", permanent: false },
+      { source: "/markets/:id", destination: "/vaults", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

@@ -1,0 +1,322 @@
+{
+  "Usdc": {
+    "symbol": "tUSDC",
+    "token": "CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI",
+    "market": "CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D",
+    "vault": "CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD",
+    "policies": {
+      "Quartz": {
+        "version": 1,
+        "hash": "08c5d10e196440266695d15c4899bc30026a638ed34861b4935c0ca476524733"
+      },
+      "Onyx": {
+        "version": 1,
+        "hash": "1f649270c9b8ba6102be85caf0129e9a499f35eb095c4a4e9c254855b919477d"
+      },
+      "Sapphire": {
+        "version": 1,
+        "hash": "2a835339bdf12ada76c96f9184dbe68f6ff6ee3bd402799126210f15a674a574"
+      },
+      "Emerald": {
+        "version": 1,
+        "hash": "0914612041676a75fdf3044f17e8d3cba3ecc122465e566aa073061b0846efd0"
+      },
+      "Diamond": {
+        "version": 1,
+        "hash": "2c76200a7433157d68c50f606894d11ba9180deb96a735aa19a1de253cd38895"
+      }
+    },
+    "quote": {
+      "collateral_bps": 15000,
+      "debt_price": "1001628",
+      "duration": "2592000",
+      "interest": "6575343",
+      "maintenance_bps": 12000,
+      "net": "1000000000",
+      "policy_hash": {
+        "0": 8,
+        "1": 197,
+        "2": 209,
+        "3": 14,
+        "4": 25,
+        "5": 100,
+        "6": 64,
+        "7": 38,
+        "8": 102,
+        "9": 149,
+        "10": 209,
+        "11": 92,
+        "12": 72,
+        "13": 153,
+        "14": 188,
+        "15": 48,
+        "16": 2,
+        "17": 106,
+        "18": 99,
+        "19": 142,
+        "20": 211,
+        "21": 72,
+        "22": 97,
+        "23": 180,
+        "24": 147,
+        "25": 92,
+        "26": 12,
+        "27": 164,
+        "28": 118,
+        "29": 82,
+        "30": 71,
+        "31": 51
+      },
+      "policy_version": 1,
+      "premium": "0",
+      "price_timestamp": "1796301900",
+      "principal": "1000000000",
+      "request_usd": "100821405",
+      "required_xlm": "13279846558",
+      "reserve": "0",
+      "tier_id": 0,
+      "total_due": "1006575343",
+      "xlm_price": "113137"
+    }
+  },
+  "Eurc": {
+    "symbol": "tEURC",
+    "token": "CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7",
+    "market": "CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX",
+    "vault": "CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT",
+    "policies": {
+      "Quartz": {
+        "version": 1,
+        "hash": "0fd950118c8f7a04ba5386258773bc037c31626beb8e54f1028e6f95d699415b"
+      },
+      "Onyx": {
+        "version": 1,
+        "hash": "263b16d33a00d947a6724ef35bf08f5772ed3022cb404a0e6b2254b05cc8eed2"
+      },
+      "Sapphire": {
+        "version": 1,
+        "hash": "1c6fa9fbf75aeee4c94fc8ffebc533192713d8ef789a269d93328a80e35575b7"
+      },
+      "Emerald": {
+        "version": 1,
+        "hash": "0cd0f679ef50da014a05e9ffceb2029ec07423111d4bb6e6f034eee2da2d23e3"
+      },
+      "Diamond": {
+        "version": 1,
+        "hash": "00274e093880808ad0e799a8ffe93a844583acd540970261eb94c0a8f1fe892c"
+      }
+    },
+    "quote": {
+      "collateral_bps": 15000,
+      "debt_price": "1084526",
+      "duration": "2592000",
+      "interest": "6575343",
+      "maintenance_bps": 12000,
+      "net": "1000000000",
+      "policy_hash": {
+        "0": 15,
+        "1": 217,
+        "2": 80,
+        "3": 17,
+        "4": 140,
+        "5": 143,
+        "6": 122,
+        "7": 4,
+        "8": 186,
+        "9": 83,
+        "10": 134,
+        "11": 37,
+        "12": 135,
+        "13": 115,
+        "14": 188,
+        "15": 3,
+        "16": 124,
+        "17": 49,
+        "18": 98,
+        "19": 107,
+        "20": 235,
+        "21": 142,
+        "22": 84,
+        "23": 241,
+        "24": 2,
+        "25": 142,
+        "26": 111,
+        "27": 149,
+        "28": 214,
+        "29": 153,
+        "30": 65,
+        "31": 91
+      },
+      "policy_version": 1,
+      "premium": "0",
+      "price_timestamp": "1796301900",
+      "principal": "1000000000",
+      "request_usd": "109165714",
+      "required_xlm": "14378929970",
+      "reserve": "0",
+      "tier_id": 0,
+      "total_due": "1006575343",
+      "xlm_price": "113137"
+    }
+  },
+  "Usdt0": {
+    "symbol": "tUSDT0",
+    "token": "CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG",
+    "market": "CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4",
+    "vault": "CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR",
+    "policies": {
+      "Quartz": {
+        "version": 1,
+        "hash": "23bb9343dfc8db9e36c3ee90bcf77b986226e303538db605e042bfd87ad5e0d0"
+      },
+      "Onyx": {
+        "version": 1,
+        "hash": "0437a433da366c778c1dc36272217184f4a53405bb448f6303e38257f9ce8f0c"
+      },
+      "Sapphire": {
+        "version": 1,
+        "hash": "2e7818900d55f6e7337d48efb61d705d2442db7dd601b68b4be13715b8696361"
+      },
+      "Emerald": {
+        "version": 1,
+        "hash": "01bf0e3fe429b784a8f34b62c8b4474f3435b374e14519727e9c1df32279361a"
+      },
+      "Diamond": {
+        "version": 1,
+        "hash": "002098c3cbfb4336fe60fe28a575ebe4b18f5cc70e051b78a8b0d81336fd3469"
+      }
+    },
+    "quote": {
+      "collateral_bps": 15000,
+      "debt_price": "998337",
+      "duration": "2592000",
+      "interest": "6575343",
+      "maintenance_bps": 12000,
+      "net": "1000000000",
+      "policy_hash": {
+        "0": 35,
+        "1": 187,
+        "2": 147,
+        "3": 67,
+        "4": 223,
+        "5": 200,
+        "6": 219,
+        "7": 158,
+        "8": 54,
+        "9": 195,
+        "10": 238,
+        "11": 144,
+        "12": 188,
+        "13": 247,
+        "14": 123,
+        "15": 152,
+        "16": 98,
+        "17": 38,
+        "18": 227,
+        "19": 3,
+        "20": 83,
+        "21": 141,
+        "22": 182,
+        "23": 5,
+        "24": 224,
+        "25": 66,
+        "26": 191,
+        "27": 216,
+        "28": 122,
+        "29": 213,
+        "30": 224,
+        "31": 208
+      },
+      "policy_version": 1,
+      "premium": "0",
+      "price_timestamp": "1796301900",
+      "principal": "1000000000",
+      "request_usd": "100490141",
+      "required_xlm": "13236213618",
+      "reserve": "0",
+      "tier_id": 0,
+      "total_due": "1006575343",
+      "xlm_price": "113137"
+    }
+  },
+  "Eth": {
+    "symbol": "tETH",
+    "token": "CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5",
+    "market": "CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4",
+    "vault": "CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T",
+    "policies": {
+      "Quartz": {
+        "version": 1,
+        "hash": "027df2a5fe9570e9e9f14187e96c0cc15ff44ccbbdf713fdf83a8312023ef218"
+      },
+      "Onyx": {
+        "version": 1,
+        "hash": "0a3e14098e1fc2b641f90819290b955e5da21e0bf9e0a8d6802e5ef7c03935d3"
+      },
+      "Sapphire": {
+        "version": 1,
+        "hash": "2653345225459ece073b3492ad2f152091dafa99e78f36d339498a482da32e72"
+      },
+      "Emerald": {
+        "version": 1,
+        "hash": "3004b687cb2bc4e66d794210438a5eb513590edd41d47d448c350e8eba568474"
+      },
+      "Diamond": {
+        "version": 1,
+        "hash": "24e6d59f89cffabf8943e3825e6e728b7384604b360ccf59e795b4caf9545a24"
+      }
+    },
+    "quote": {
+      "collateral_bps": 15000,
+      "debt_price": "1509363125",
+      "duration": "2592000",
+      "interest": "3288",
+      "maintenance_bps": 12000,
+      "net": "500000",
+      "policy_hash": {
+        "0": 2,
+        "1": 125,
+        "2": 242,
+        "3": 165,
+        "4": 254,
+        "5": 149,
+        "6": 112,
+        "7": 233,
+        "8": 233,
+        "9": 241,
+        "10": 65,
+        "11": 135,
+        "12": 233,
+        "13": 108,
+        "14": 12,
+        "15": 193,
+        "16": 95,
+        "17": 244,
+        "18": 76,
+        "19": 203,
+        "20": 189,
+        "21": 247,
+        "22": 19,
+        "23": 253,
+        "24": 248,
+        "25": 58,
+        "26": 131,
+        "27": 18,
+        "28": 2,
+        "29": 62,
+        "30": 242,
+        "31": 24
+      },
+      "policy_version": 1,
+      "premium": "0",
+      "price_timestamp": "1796301900",
+      "principal": "500000",
+      "request_usd": "75964435",
+      "required_xlm": "10005765963",
+      "reserve": "0",
+      "tier_id": 0,
+      "total_due": "503288",
+      "xlm_price": "113137"
+    }
+  }
+}

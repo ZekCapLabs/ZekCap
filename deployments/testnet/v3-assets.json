@@ -1,0 +1,34 @@
+{
+  "network": "testnet",
+  "note": "Project-issued test tokens. Not Circle EURC, not USDT0, not ETH, and not redeemable for them.",
+  "assets": [
+    {
+      "assetCode": "TEURC",
+      "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "decimals": 7,
+      "synthetic": true,
+      "oracleFeed": "EURC",
+      "sacContractId": "CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7",
+      "offerPriceXlm": 10
+    },
+    {
+      "assetCode": "TUSDT0",
+      "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "decimals": 7,
+      "synthetic": true,
+      "oracleFeed": "USDT",
+      "sacContractId": "CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG",
+      "offerPriceXlm": 9
+    },
+    {
+      "assetCode": "TETH",
+      "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "decimals": 7,
+      "synthetic": true,
+      "oracleFeed": "ETH",
+      "sacContractId": "CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5",
+      "offerPriceXlm": 30000
+    }
+  ],
+  "updatedAt": "2026-12-03T12:26:32.938Z"
+}

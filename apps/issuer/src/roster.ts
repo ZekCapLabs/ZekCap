@@ -22,6 +22,7 @@ import {
   computeSecretCommitment,
   hex32FromScalar,
 } from "../../../sdk/credentials/codec.js";
+import { SCHEMA_VERSION_V3, computeLeafV3 } from "../../../sdk/credentials/v3.js";
 import { SparsePoseidonMerkleTree } from "./tree.js";
 
 export interface RosterMember {
@@ -41,6 +42,17 @@ export interface RosterMember {
   leafHex: string;
   revoked: boolean;
   updatedAt: string;
+  /** Schema 3 only (ADR 0005). */
+  v3?: PassportV3Fields;
+}
+
+/** Schema 3 attributes beyond schema 2, as decimal strings. `assets` holds liquid assets. */
+export interface PassportV3Fields {
+  totalAssets: string;
+  liabilities: string;
+  relationshipStartEpoch: string;
+  issuanceEpoch: string;
+  riskFlags: string;
 }
 
 export interface IssuerRosterState {
@@ -73,6 +85,13 @@ export interface IssuerCredentialEnvelope {
     assets: string;
     allowance: string;
     expiryEpoch: string;
+    /** Schema 3 only: liquidAssets equals assets. */
+    liquidAssets?: string;
+    totalAssets?: string;
+    liabilities?: string;
+    relationshipStartEpoch?: string;
+    issuanceEpoch?: string;
+    riskFlags?: string;
   };
   merkle: {
     siblingsHex: string[];
@@ -205,6 +224,63 @@ export interface IssueCredentialInput {
   expiryEpoch: string;
   /** Main wallet address. Omit only for public demo passports, which stay unbound. */
   ownerAddress?: string | null;
+  /** Present for a schema 3 passport (USD micros, day epochs); `assets` is then liquid assets. */
+  v3?: PassportV3Fields;
+}
+
+function attributesOf(m: {
+  income: string; monthlyDebt: string; assets: string; allowance: string; expiryEpoch: string; v3?: PassportV3Fields;
+}): IssuerCredentialEnvelope["attributes"] {
+  const base = {
+    income: m.income,
+    monthlyDebt: m.monthlyDebt,
+    assets: m.assets,
+    allowance: m.allowance,
+    expiryEpoch: m.expiryEpoch,
+  };
+  return m.v3 ? { ...base, liquidAssets: m.assets, ...m.v3 } : base;
+}
+
+/** Leaf for either schema, from envelope-style attributes. */
+export async function leafFromAttributes(
+  schemaVersion: bigint,
+  secretCommitment: bigint,
+  salt: bigint,
+  owner: bigint,
+  a: IssuerCredentialEnvelope["attributes"]
+): Promise<bigint> {
+  if (schemaVersion === SCHEMA_VERSION_V3) {
+    const need = (v: string | undefined, k: string) => {
+      if (v === undefined) throw new Error(`schema 3 passport missing ${k}`);
+      return BigInt(v);
+    };
+    return computeLeafV3({
+      secretCommitment,
+      salt,
+      owner,
+      income: BigInt(a.income),
+      monthlyDebt: BigInt(a.monthlyDebt),
+      liquidAssets: BigInt(a.assets),
+      totalAssets: need(a.totalAssets, "totalAssets"),
+      liabilities: need(a.liabilities, "liabilities"),
+      allowance: BigInt(a.allowance),
+      relationshipStartEpoch: need(a.relationshipStartEpoch, "relationshipStartEpoch"),
+      issuanceEpoch: need(a.issuanceEpoch, "issuanceEpoch"),
+      expiryEpoch: BigInt(a.expiryEpoch),
+      riskFlags: need(a.riskFlags, "riskFlags"),
+    });
+  }
+  return computeLeaf({
+    secretCommitment,
+    salt,
+    income: BigInt(a.income),
+    monthlyDebt: BigInt(a.monthlyDebt),
+    assets: BigInt(a.assets),
+    allowance: BigInt(a.allowance),
+    expiryEpoch: BigInt(a.expiryEpoch),
+    owner,
+    schemaVersion,
+  });
 }
 
 async function ownerBindingOf(ownerAddress: string | null | undefined): Promise<bigint> {
@@ -252,13 +328,7 @@ export async function exportCurrentEnvelopes(
       secretCommitmentHex: m.secretCommitmentHex,
       saltHex: m.saltHex,
       owner: { address: m.ownerAddress, bindingHex: m.ownerHex },
-      attributes: {
-        income: m.income,
-        monthlyDebt: m.monthlyDebt,
-        assets: m.assets,
-        allowance: m.allowance,
-        expiryEpoch: m.expiryEpoch,
-      },
+      attributes: attributesOf(m),
       merkle: {
         siblingsHex: proof.siblings.map((s) => hex32FromScalar(s)),
         pathIndices: proof.pathIndices,
@@ -327,17 +397,40 @@ export async function issueOrRenewCredential(
     const ownerBinding = await ownerBindingOf(ownerAddress);
     const ownerHex = hex32FromScalar(ownerBinding);
     const salt = generateCanonicalNonZeroSecret();
-    const leaf = await computeLeaf({
-      secretCommitment: commitment,
+    let v3: PassportV3Fields | undefined;
+    if (input.v3) {
+      const total = assertU64(input.v3.totalAssets, "totalAssets", 0n);
+      const liab = assertU64(input.v3.liabilities, "liabilities", 0n);
+      const rel = assertU64(input.v3.relationshipStartEpoch, "relationshipStartEpoch", 0n);
+      const iss = assertU64(input.v3.issuanceEpoch, "issuanceEpoch", 0n);
+      const flags = assertU64(input.v3.riskFlags, "riskFlags", 0n);
+      if (flags > 255n) throw new Error("riskFlags must fit in 8 bits");
+      if (monthlyDebt > income) throw new Error("monthlyDebt cannot exceed income");
+      if (rel > iss || iss > expiryEpoch) throw new Error("need relationshipStart <= issuance <= expiry");
+      if (rel >= 1n << 32n || expiryEpoch >= 1n << 32n) throw new Error("epochs must fit in 32 bits");
+      v3 = {
+        totalAssets: total.toString(),
+        liabilities: liab.toString(),
+        relationshipStartEpoch: rel.toString(),
+        issuanceEpoch: iss.toString(),
+        riskFlags: flags.toString(),
+      };
+    }
+    const schema = v3 ? SCHEMA_VERSION_V3 : SCHEMA_VERSION;
+    const leaf = await leafFromAttributes(
+      schema,
+      commitment,
       salt,
-      income,
-      monthlyDebt,
-      assets,
-      allowance,
-      expiryEpoch,
-      owner: ownerBinding,
-      schemaVersion: SCHEMA_VERSION,
-    });
+      ownerBinding,
+      attributesOf({
+        income: income.toString(),
+        monthlyDebt: monthlyDebt.toString(),
+        assets: assets.toString(),
+        allowance: allowance.toString(),
+        expiryEpoch: expiryEpoch.toString(),
+        v3,
+      })
+    );
     const saltHex = hex32FromScalar(salt);
     const leafHex = hex32FromScalar(leaf);
     const now = new Date().toISOString();
@@ -355,7 +448,8 @@ export async function issueOrRenewCredential(
       // Renewal may move the passport to a new main wallet; secret and credit_id stay the same.
       bySubject.ownerAddress = ownerAddress;
       bySubject.ownerHex = ownerHex;
-      bySubject.schemaVersion = SCHEMA_VERSION.toString();
+      bySubject.schemaVersion = schema.toString();
+      bySubject.v3 = v3;
       bySubject.leafHex = leafHex;
       bySubject.revoked = false;
       bySubject.updatedAt = now;
@@ -375,12 +469,13 @@ export async function issueOrRenewCredential(
         assets: assets.toString(),
         allowance: allowance.toString(),
         expiryEpoch: expiryEpoch.toString(),
-        schemaVersion: SCHEMA_VERSION.toString(),
+        schemaVersion: schema.toString(),
         ownerAddress,
         ownerHex,
         leafHex,
         revoked: false,
         updatedAt: now,
+        v3,
       });
     }
 
@@ -397,7 +492,7 @@ export async function issueOrRenewCredential(
 
     const envelope: IssuerCredentialEnvelope = {
       schema: "zekcap.credential-envelope.v1",
-      schemaVersion: SCHEMA_VERSION.toString(),
+      schemaVersion: schema.toString(),
       subjectRef: input.subjectRef,
       issuerAddress,
       rootVersion: state.rootVersion,
@@ -407,13 +502,14 @@ export async function issueOrRenewCredential(
       secretCommitmentHex: normCommitmentHex,
       saltHex,
       owner: { address: ownerAddress, bindingHex: ownerHex },
-      attributes: {
+      attributes: attributesOf({
         income: income.toString(),
         monthlyDebt: monthlyDebt.toString(),
         assets: assets.toString(),
         allowance: allowance.toString(),
         expiryEpoch: expiryEpoch.toString(),
-      },
+        v3,
+      }),
       merkle: {
         siblingsHex: proof.siblings.map((s) => hex32FromScalar(s)),
         pathIndices: proof.pathIndices,
@@ -486,17 +582,13 @@ export async function recombineEnvelopeWithSecret(
     throw new Error("Local subjectSecret does not match envelope secretCommitmentHex!");
   }
 
-  const recomputedLeaf = await computeLeaf({
-    secretCommitment: expectedCommitment,
-    salt: BigInt("0x" + envelope.saltHex),
-    income: BigInt(envelope.attributes.income),
-    monthlyDebt: BigInt(envelope.attributes.monthlyDebt),
-    assets: BigInt(envelope.attributes.assets),
-    allowance: BigInt(envelope.attributes.allowance),
-    expiryEpoch: BigInt(envelope.attributes.expiryEpoch),
-    owner: BigInt("0x" + envelope.owner.bindingHex),
-    schemaVersion: BigInt(envelope.schemaVersion),
-  });
+  const recomputedLeaf = await leafFromAttributes(
+    BigInt(envelope.schemaVersion),
+    expectedCommitment,
+    BigInt("0x" + envelope.saltHex),
+    BigInt("0x" + envelope.owner.bindingHex),
+    envelope.attributes
+  );
 
   if (hex32FromScalar(recomputedLeaf) !== envelope.leafHex) {
     throw new Error("Envelope leafHex checksum mismatch against attributes!");

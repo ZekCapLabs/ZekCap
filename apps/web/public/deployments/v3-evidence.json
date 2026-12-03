@@ -1,0 +1,88 @@
+{
+  "network": "testnet",
+  "controller": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+  "verifier": "CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ",
+  "circuit": "CreditAuthorizationV3",
+  "executedAt": "2026-12-03T12:51:58.636Z",
+  "verifierAccepts": {
+    "txHash": "a91f919e2fd0a86b5d3ad9d18a09efad9d4cc172d65b53a49981af7e1efd4c21",
+    "ledger": 6055737,
+    "returned": true
+  },
+  "verifierRejects": {
+    "txHash": "f909846ad9599d0d9e9c40023b046c931feeca705bda280c652ea9abd0a4ef5f",
+    "ledger": 6055738,
+    "returned": false,
+    "mutated": "principal + 1"
+  },
+  "borrowUsdc": {
+    "txHash": "38aab8e5a37dc73912219d8f8eea25582c2af143a0cd15a0fb1d897728a0d379",
+    "ledger": 6055739,
+    "market": "CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D",
+    "loanId": 2,
+    "lockedXlm": "40009040797",
+    "bookedUsd": "302459685",
+    "xlmPrice": "112656",
+    "debtPrice": "1001613"
+  },
+  "borrowEurc": {
+    "txHash": "a28a421f763297b1164ff6757c2f65b335ed9b4c2e962608fa40d1a46558e939",
+    "ledger": 6055741,
+    "market": "CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX",
+    "loanId": 1,
+    "lockedXlm": "25039424443",
+    "bookedUsd": "220198031",
+    "priorRiskUsd": "302459685"
+  },
+  "riskAfterTwoLoansUsdMicros": "522657716",
+  "understatedRiskRefused": {
+    "mode": "simulation",
+    "error": "Error(Contract, #69)",
+    "meaning": "valid proof, controller refuses"
+  },
+  "replayRefused": {
+    "mode": "simulation",
+    "error": "Error(Contract, #50)"
+  },
+  "sapphireLocked": {
+    "mode": "simulation",
+    "error": "Error(Contract, #64)",
+    "meaning": "TierLocked without repayment history"
+  },
+  "healthyLiquidationRefused": {
+    "mode": "simulation",
+    "error": "Error(Contract, #72)"
+  },
+  "healthUsdc": {
+    "healthBps": "15000",
+    "maintenanceBps": 12000,
+    "liquidatable": false
+  },
+  "repayUsdc": {
+    "txHash": "8cc9ecef00bfa827c1fe38a9eed6158a78b79ae94a75eb5896aef260f1a22db4",
+    "ledger": 6055744
+  },
+  "repayEurc": {
+    "txHash": "8742072295ed9f3c58517488bce7df86d951920813a0a3fcffd3a1f5268033c6",
+    "ledger": 6055745
+  },
+  "historyAfter": {
+    "active_count": 0,
+    "created_at": "1796302222",
+    "default_count": 0,
+    "last_repaid_at": "1796302372",
+    "late_count": 0,
+    "lifetime_repaid_usd": "817960100",
+    "liquidation_count": 0,
+    "qualified_principal_usd": "0",
+    "qualifying_count": 0,
+    "total_closed": 3,
+    "unresolved_defaults": 0,
+    "version": 6
+  },
+  "borrowerXlm": {
+    "before": "9974.6066499",
+    "after": "9971.9554949"
+  },
+  "provingTimeMs": 2425
+}

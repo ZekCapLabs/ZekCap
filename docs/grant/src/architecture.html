@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZekCap Architecture Spec</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .node rect { fill: #fcfbf4; stroke: #4d1212; stroke-width: 1.1; rx: 5; }
+  .node.core rect { fill: #4d1212; }
+  .node.core text { fill: #f2eed0; }
+  .node.ext rect { fill: #eef9f2; stroke: #2f8a5c; stroke-dasharray: 3 2; }
+  .node.client rect { fill: #f6f2df; }
+  .t { font-size: 9.5px; font-weight: 700; fill: #1d1b16; }
+  .s { font-size: 7.6px; fill: #5a5440; }
+  .node.core .s { fill: #dcd8b1; }
+  .e { stroke: #4d1212; stroke-width: 1.1; fill: none; marker-end: url(#a); }
+  .e2 { stroke: #2f8a5c; stroke-width: 1.1; fill: none; marker-end: url(#g); stroke-dasharray: 3 2; }
+  .lbl { font-size: 7.4px; fill: #4d1212; font-style: italic; }
+  .zone { fill: none; stroke: #c9bf95; stroke-width: 1; stroke-dasharray: 4 3; }
+  .zt { font-size: 7.6px; font-weight: 700; fill: #7a7458; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div class="band">
+  <div>
+    <div class="brand">ZekCap</div>
+    <div class="tag">PRIVACY-PRESERVING ZK CREDIT PROTOCOL ON STELLAR SOROBAN</div>
+  </div>
+  <div class="right">
+    <div class="doc">ARCHITECTURE SPEC (V3)</div>
+    <div>Stellar Protocol 30 Testnet | Dec 2026</div>
+    <div>Demo: zekcap.79-137-204-191.nip.io</div>
+  </div>
+</div>
+
+<h1>System Architecture and Contract Topology</h1>
+<p class="lede">Browser-proven credit tiers, one USD exposure ledger, XLM collateral and per-asset tranche vaults, deployed and wired by Caatinga.</p>
+
+<div class="kpis">
+  <div class="kpi"><b>21 instances</b><span>13 codebases, one <code>ctg wire</code> run</span></div>
+  <div class="kpi"><b>12,058 R1CS</b><span>CreditAuthorizationV3, BN254</span></div>
+  <div class="kpi"><b>18 signals</b><span>canonical Fr, refused if &gt;= r</span></div>
+  <div class="kpi"><b>4 assets</b><span>tUSDC, tEURC, tUSDT0, tETH, Reflector priced</span></div>
+  <div class="kpi"><b>2.10 s</b><span>p50 single-thread prove (Node)</span></div>
+</div>
+
+<svg viewBox="0 0 700 372" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4d1212"/></marker>
+    <marker id="g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f8a5c"/></marker>
+  </defs>
+  <rect class="zone" x="2" y="14" width="168" height="352" rx="6"/>
+  <text class="zt" x="10" y="10">CLIENT (PRIVATE WITNESS)</text>
+  <rect class="zone" x="182" y="14" width="516" height="352" rx="6"/>
+  <text class="zt" x="190" y="10">STELLAR SOROBAN, PROTOCOL 30 TESTNET</text>
+
+  <g class="node client"><rect x="10" y="24" width="152" height="62"/><text class="t" x="18" y="40">Issuer CLI (apps/issuer)</text><text class="s" x="18" y="53">schema 3 leaf, depth-16 Poseidon</text><text class="s" x="18" y="64">receives only secret_commitment</text><text class="s" x="18" y="75">publishes root</text></g>
+  <g class="node client"><rect x="10" y="104" width="152" height="70"/><text class="t" x="18" y="120">Browser + Varial wallet</text><text class="s" x="18" y="133">subject_secret, attributes in RAM</text><text class="s" x="18" y="144">tier screen computed locally</text><text class="s" x="18" y="155">one signature per borrow / repay</text><text class="s" x="18" y="166">vault deposit / redeem</text></g>
+  <g class="node client"><rect x="10" y="192" width="152" height="70"/><text class="t" x="18" y="208">Web Worker prover</text><text class="s" x="18" y="221">snarkjs, singleThread</text><text class="s" x="18" y="232">wasm / zkey SHA-256 pinned</text><text class="s" x="18" y="243">proof + 18 public signals</text><text class="s" x="18" y="254">nothing private leaves the tab</text></g>
+  <g class="node client"><rect x="10" y="280" width="152" height="78"/><text class="t" x="18" y="296">Keeper (scripts/keeper-v3.ts)</text><text class="s" x="18" y="309">start / cancel liquidation</text><text class="s" x="18" y="320">settle with a buyer (opt-in)</text><text class="s" x="18" y="331">extend_ttl on 13 V3 contracts</text><text class="s" x="18" y="342">permissionless, no special role</text></g>
+
+  <g class="node"><rect x="196" y="24" width="150" height="54"/><text class="t" x="204" y="40">credentialRegistry</text><text class="s" x="204" y="53">issuer allowlist, active root</text><text class="s" x="204" y="64">epoch window, revoke</text></g>
+  <g class="node core"><rect x="196" y="150" width="150" height="92"/><text class="t" x="204" y="166">marketV3 x4</text><text class="s" x="204" y="179">Usdc, Eurc, Usdt0, Eth</text><text class="s" x="204" y="190">quote, borrow, repay, top_up</text><text class="s" x="204" y="201">XLM custody per loan</text><text class="s" x="204" y="212">health, cure window 30 min</text><text class="s" x="204" y="223">sale at 5% discount</text><text class="s" x="204" y="234">resolve_default</text></g>
+  <g class="node"><rect x="196" y="286" width="150" height="72"/><text class="t" x="204" y="302">lending-vault x4</text><text class="s" x="204" y="315">senior Lend: cash + receivable</text><text class="s" x="204" y="326">junior Cover: first loss</text><text class="s" x="204" y="337">reserve, premium, waterfall</text><text class="s" x="204" y="348">claimable sale surplus</text></g>
+
+  <g class="node core"><rect x="384" y="132" width="156" height="110"/><text class="t" x="392" y="148">creditControllerV3</text><text class="s" x="392" y="161">18 signals &lt; r, owner / linked wallet</text><text class="s" x="392" y="172">active root, tier policy hash</text><text class="s" x="392" y="183">repayment history gate (#64)</text><text class="s" x="392" y="194">reprice open loans (#69)</text><text class="s" x="392" y="205">one USD limit incl. V1 debt</text><text class="s" x="392" y="216">nullifier single use (#50)</text><text class="s" x="392" y="227">max 8 open loans (#68)</text></g>
+
+  <g class="node"><rect x="384" y="24" width="150" height="54"/><text class="t" x="392" y="40">tierPolicyRegistry</text><text class="s" x="392" y="53">5 immutable tiers per market</text><text class="s" x="392" y="64">Poseidon policy hash on-chain</text></g>
+  <g class="node"><rect x="560" y="24" width="130" height="54"/><text class="t" x="568" y="40">zkVerifierV3</text><text class="s" x="568" y="53">Groth16 BN254 pairing</text><text class="s" x="568" y="64">true / false, #46 on count</text></g>
+  <g class="node"><rect x="560" y="132" width="130" height="54"/><text class="t" x="568" y="148">oracleRouter</text><text class="s" x="568" y="161">USD micros, stale / skew</text><text class="s" x="568" y="172">and future reads refused</text></g>
+  <g class="node"><rect x="560" y="266" width="130" height="44"/><text class="t" x="568" y="282">assetRegistry</text><text class="s" x="568" y="295">decimals, feed, loan bounds</text></g>
+  <g class="node ext"><rect x="560" y="204" width="130" height="40"/><text class="t" x="568" y="220">Reflector (external)</text><text class="s" x="568" y="233">SEP-40, 5 min resolution</text></g>
+  <g class="node ext"><rect x="384" y="286" width="156" height="72"/><text class="t" x="392" y="302">V1 creditController</text><text class="s" x="392" y="315">read only from V3:</text><text class="s" x="392" y="326">wallet links, open V1 debt</text><text class="s" x="392" y="337">same credit_domain, no reset</text><text class="s" x="392" y="348">V1 markets: repay only</text></g>
+
+  <path class="e" d="M162,55 L196,51"/><text class="lbl" x="166" y="46">publish_root</text>
+  <path class="e" d="M162,227 L196,205"/><text class="lbl" x="164" y="236">borrow(proof)</text>
+  <path class="e" d="M162,318 L196,230"/>
+  <path class="e" d="M346,196 L384,190"/><text class="lbl" x="344" y="182">authorize</text>
+  <path class="e" d="M271,242 L271,286"/><text class="lbl" x="276" y="268">fund / settle</text>
+  <path class="e" d="M420,132 L300,78"/>
+  <path class="e" d="M460,132 L460,78"/>
+  <path class="e" d="M540,150 L600,78"/>
+  <path class="e" d="M540,165 L560,162"/>
+  <path class="e" d="M540,232 L560,282"/>
+  <path class="e" d="M462,242 L462,286"/>
+  <path class="e2" d="M625,186 L625,204"/>
+  <path class="e" d="M346,170 Q370,110 560,150"/>
+</svg>
+
+<h2>1. Architecture rules</h2>
+<ul>
+  <li><b>Client privacy boundary.</b> Passport attributes, Merkle paths and <code>subject_secret</code> stay in the browser. Proving runs in <code>apps/web/workers/prover.worker.ts</code> after the wasm and zkey match the SHA-256 values in the manifest.</li>
+  <li><b>One limit, many markets.</b> Four markets call one <code>creditControllerV3</code>. Each borrow is booked in USD at a fresh oracle price; the controller also reprices every open V3 loan and adds open V1 debt, so splitting across assets or versions does not raise the limit.</li>
+  <li><b>No call back into markets.</b> The graph is one-way: market to controller to registries, verifier and oracle; market to vault. Soroban forbids cross-contract reentrancy; markets apply checks before transfers.</li>
+  <li><b>Lenders choose risk.</b> Senior Lend is paid first. Junior Cover reserves cash for Emerald and Diamond loans, earns their premium and takes the first loss.</li>
+</ul>
+
+<div class="page-break"></div>
+<h2>2. Live Stellar Testnet deployment (21 instances, 13 codebases)</h2>
+<table>
+  <tr><th style="width:22%">Instance</th><th style="width:30%">Role</th><th>Testnet contract ID</th></tr>
+  <tr><td colspan="3"><b>V3 (ADR 0005)</b></td></tr>
+  <tr><td>assetRegistry</td><td>debt asset allowlist and bounds</td><td class="mono">CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF</td></tr>
+  <tr><td>oracleRouter</td><td>Reflector reads in USD micros</td><td class="mono">CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP</td></tr>
+  <tr><td>tierPolicyRegistry</td><td>tier policies, on-chain policy hash</td><td class="mono">CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5</td></tr>
+  <tr><td>zkVerifierV3</td><td>Groth16 verifier, 18 signals</td><td class="mono">CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ</td></tr>
+  <tr><td>creditControllerV3</td><td>USD limit, history, nullifiers</td><td class="mono">CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP</td></tr>
+  <tr><td>vaultUsdc / Eurc</td><td>tranche vaults</td><td class="mono">CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD<br>CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT</td></tr>
+  <tr><td>vaultUsdt0 / Eth</td><td>tranche vaults</td><td class="mono">CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR<br>CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T</td></tr>
+  <tr><td>marketV3Usdc / Eurc</td><td>XLM custody, loans, liquidation</td><td class="mono">CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D<br>CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX</td></tr>
+  <tr><td>marketV3Usdt0 / Eth</td><td>XLM custody, loans, liquidation</td><td class="mono">CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4<br>CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4</td></tr>
+  <tr><td colspan="3"><b>V1 and ADR 0004 (still deployed; new loans paused when V3 web is live)</b></td></tr>
+  <tr><td>credentialRegistry</td><td>issuers, active root (shared by V3)</td><td class="mono">CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI</td></tr>
+  <tr><td>policyRegistry</td><td>V1 market policies</td><td class="mono">CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U</td></tr>
+  <tr><td>zkVerifier</td><td>V1 verifier, 12 signals</td><td class="mono">CAPITEYDPZ5BQW2KB2XPAT462UDTGAO37YGLOZXXTEUWAM53XO3R2OMD</td></tr>
+  <tr><td>creditController</td><td>V1 limit, wallet links</td><td class="mono">CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS</td></tr>
+  <tr><td>marketA / marketB</td><td>V1 ZUSD pools</td><td class="mono">CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO<br>CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ</td></tr>
+  <tr><td>xlmMarketQ / O</td><td>ADR 0004 tUSDC against XLM</td><td class="mono">CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7<br>CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ</td></tr>
+  <tr><td colspan="3"><b>Tokens and external (not counted as custom instances)</b></td></tr>
+  <tr><td>tUSDC / tEURC SAC</td><td>synthetic, 7 decimals</td><td class="mono">CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI<br>CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7</td></tr>
+  <tr><td>tUSDT0 / tETH SAC</td><td>synthetic, 7 decimals</td><td class="mono">CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG<br>CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5</td></tr>
+  <tr><td>Reflector oracle</td><td>SEP-40 USD feeds</td><td class="mono">CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63</td></tr>
+</table>
+
+<h2>3. Borrow, repay and liquidation flow</h2>
+<ol>
+  <li><b>Quote.</b> <code>market.quote(tier, principal, duration)</code> returns XLM to lock, interest, premium and <code>request_usd</code> at the live oracle price.</li>
+  <li><b>Prove.</b> The Web Worker proves the tier screen for that exact request, including <code>prior_risk_usd</code> (current open risk plus 2% headroom) and the current <code>history_version</code>.</li>
+  <li><b>Borrow (one signature).</b> The market takes the XLM, calls <code>creditControllerV3.authorize_and_reserve</code> (verifier, root, policy hash, history gate, repricing, nullifier, limit), asks the vault to fund, and pays <code>P - premium</code>.</li>
+  <li><b>Repay.</b> The borrower pays <code>P + interest</code>, the vault books it, the XLM returns in the same transaction and the controller counts the repayment if the loan qualifies.</li>
+  <li><b>Liquidate.</b> Below maintenance health or after the due time anyone calls <code>start_liquidation</code>; after the 30 minute cure window a buyer settles the lot at a 5% discount and the waterfall pays senior, junior, then the borrower.</li>
+</ol>
+<div class="foot">Full IDs and hashes: deployments/testnet/manifest.json. Check: <code>ctg status --network testnet --strict</code>.</div>
+</body>
+</html>

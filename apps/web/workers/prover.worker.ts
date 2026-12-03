@@ -2,6 +2,7 @@
 import {
   encodePublicSignalsArray,
   encodeSnarkjsProofToHex,
+  hex32FromScalar,
   type SnarkjsProofJson,
 } from "../../../sdk/credentials/codec";
 import {
@@ -10,10 +11,17 @@ import {
 } from "../../../sdk/prover/options";
 import { sha256HexSafe } from "../lib/crypto-safe";
 
+export type CircuitId = "v1" | "v3";
+
 export interface ProverWorkerRequest {
   requestId: string;
   witnessInput: Record<string, string | string[] | number[]>;
+  /** v1: CreditAuthorizationV1 (12 signals). v3: CreditAuthorizationV3 (18 signals). Default v1. */
+  circuit?: CircuitId;
 }
+
+const ARTIFACT_BASE: Record<CircuitId, string> = { v1: "/artifacts", v3: "/artifacts/v3" };
+const N_PUBLIC: Record<CircuitId, number> = { v1: 12, v3: 18 };
 
 export interface ProverWorkerProgress {
   type: "progress";
@@ -40,12 +48,13 @@ export interface ProverWorkerError {
   error: string;
 }
 
-let cachedVerifiedArtifacts: {
+type VerifiedArtifacts = {
   wasmBytes: Uint8Array;
   zkeyBytes: Uint8Array;
   vkey: unknown;
   hashes: { wasmSha256: string; zkeySha256: string; vkSha256: string };
-} | null = null;
+};
+const cachedVerifiedArtifacts: Partial<Record<CircuitId, VerifiedArtifacts>> = {};
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return sha256HexSafe(bytes);
@@ -85,12 +94,14 @@ async function fetchVerifiedBytes(
   return bytes;
 }
 
-async function loadVerifiedArtifacts() {
-  if (cachedVerifiedArtifacts) return cachedVerifiedArtifacts;
+async function loadVerifiedArtifacts(circuit: CircuitId) {
+  const cached = cachedVerifiedArtifacts[circuit];
+  if (cached) return cached;
+  const base = ARTIFACT_BASE[circuit];
 
-  const manRes = await fetch("/artifacts/manifest.json", { cache: "no-store" });
+  const manRes = await fetch(`${base}/manifest.json`, { cache: "no-store" });
   if (!manRes.ok) {
-    throw new Error(`Failed to fetch circuit manifest (/artifacts/manifest.json): HTTP ${manRes.status}`);
+    throw new Error(`Failed to fetch circuit manifest (${base}/manifest.json): HTTP ${manRes.status}`);
   }
   const manifest = (await manRes.json()) as {
     artifacts: {
@@ -102,19 +113,19 @@ async function loadVerifiedArtifacts() {
 
   const [wasmBytes, zkeyBytes, vkBytes] = await Promise.all([
     fetchVerifiedBytes(
-      `/artifacts/${manifest.artifacts.wasm.path}`,
+      `${base}/${manifest.artifacts.wasm.path}`,
       manifest.artifacts.wasm.sha256,
       "circuit WASM",
       true
     ),
     fetchVerifiedBytes(
-      `/artifacts/${manifest.artifacts.zkey.path}`,
+      `${base}/${manifest.artifacts.zkey.path}`,
       manifest.artifacts.zkey.sha256,
       "circuit ZKEY",
       false
     ),
     fetchVerifiedBytes(
-      `/artifacts/${manifest.artifacts.verificationKey.path}`,
+      `${base}/${manifest.artifacts.verificationKey.path}`,
       manifest.artifacts.verificationKey.sha256,
       "verification_key.json",
       false
@@ -132,12 +143,13 @@ async function loadVerifiedArtifacts() {
       vkSha256: manifest.artifacts.verificationKey.sha256,
     },
   };
-  cachedVerifiedArtifacts = verified;
+  cachedVerifiedArtifacts[circuit] = verified;
   return verified;
 }
 
 self.onmessage = async (event: MessageEvent<ProverWorkerRequest>) => {
   const { requestId, witnessInput } = event.data;
+  const circuit: CircuitId = event.data.circuit ?? "v1";
   try {
     self.postMessage({
       type: "progress",
@@ -146,7 +158,7 @@ self.onmessage = async (event: MessageEvent<ProverWorkerRequest>) => {
       message: "Verifying WASM & ZKEY SHA-256 checksums and magic header...",
     } satisfies ProverWorkerProgress);
 
-    const artifacts = await loadVerifiedArtifacts();
+    const artifacts = await loadVerifiedArtifacts(circuit);
 
     self.postMessage({
       type: "progress",
@@ -191,7 +203,11 @@ self.onmessage = async (event: MessageEvent<ProverWorkerRequest>) => {
     } satisfies ProverWorkerProgress);
 
     const sorobanProofHex = encodeSnarkjsProofToHex(proof as SnarkjsProofJson);
-    const sorobanSignalsHex = encodePublicSignalsArray(publicSignals);
+    if (publicSignals.length !== N_PUBLIC[circuit]) {
+      throw new Error(`Expected ${N_PUBLIC[circuit]} public signals, got ${publicSignals.length}`);
+    }
+    const sorobanSignalsHex =
+      circuit === "v1" ? encodePublicSignalsArray(publicSignals) : publicSignals.map((x) => hex32FromScalar(x));
 
     self.postMessage({
       type: "success",

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { SecurityLabV3 } from "../../components/v3/SecurityLabV3";
 import {
   AlertOctagon,
   CheckCircle2,
@@ -757,9 +758,11 @@ export default function SecurityLabPage() {
         </p>
       </div>
 
+      <SecurityLabV3 />
+
       <section className="space-y-3">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">Refused on the ledger</h2>
+          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">V1: refused on the ledger</h2>
           <p className="text-xs text-[#8a8569] mt-0.5">
             Real transactions with status FAILED, executed by validators. Not simulations.
           </p>

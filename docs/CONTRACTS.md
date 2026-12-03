@@ -46,3 +46,48 @@
 - **Methods:** `__constructor(admin, controller, asset, policy_registry)`, `admin()`, `set_paused(paused)`, `set_controller(controller)`, `deposit(lp, amount, min_shares) -> i128`, `withdraw(lp, shares, min_amount) -> i128`, `borrow(borrower, amount, max_collateral, max_interest, proof, signals) -> Loan`, `repay(borrower, loan_id) -> Loan`, `settle_default(loan_id) -> Loan`, `claim_surplus(borrower) -> i128`, `claimable_surplus(borrower) -> i128`, `claimable_surplus_total() -> i128`, `get_loan(loan_id) -> Loan`, `get_pool() -> PoolState`, `get_shares(lp) -> i128`, `next_loan_id() -> u64`, `controller()`, `policy_registry()`, `extend_ttl()`, `extend_loan_ttl(loan_id)`, `extend_lp_ttl(lp)`, `extend_claimable_surplus_ttl(borrower)`.
 - **Security Guarantees:** `set_controller` rejects updates while `outstanding_principal > 0`; `pause` blocks new borrows/deposits while leaving `repay` and `settle_default` active; atomic rollback on failed `SAC.transfer` or `CreditController` error; `settle_default` attempts synchronous push surplus transfer via `try_transfer` and falls back to pull `ClaimableSurplus(borrower)` (isolated from LP NAV via `ClaimableSurplusTotal`) so blocked/missing borrower trustlines cannot halt liquidation; direct SAC transfers eliminate `approve` overhang.
 - **Events:** `LiquidityDeposited`, `LiquidityWithdrawn`, `LoanOpened`, `LoanRepaid`, `LoanDefaulted`, `SurplusDeferred`, `SurplusClaimed`.
+
+---
+
+## 3. V3 Contracts (ADR 0005)
+
+Seven codebases, 13 instances, deployed and wired with the V1 set by the same `caatinga.config.ts`. Errors share one enum, `V3Error` (codes 40 to 79, `crates/protocol-types/src/v3.rs`), so they never collide with V1 codes.
+
+| Contract | Crate | Instances | Depends on | Responsibility |
+|---|---|---|---|---|
+| `AssetRegistry` | `contracts/asset-registry` | 1 | none | Debt asset allowlist: decimals, Reflector symbol, max price age, loan bounds, enabled flags, synthetic flag |
+| `OracleRouter` | `contracts/oracle-router` | 1 | Reflector, `AssetRegistry` | XLM and debt prices in USD micros; refuses zero, future, stale (`> max age`) and out-of-step (`> 300 s` apart) pairs |
+| `TierPolicyRegistry` | `contracts/tier-policy-registry` | 1 | none | Immutable versioned tier policies per (market, tier), Poseidon policy hash computed on-chain |
+| `ZkVerifierV3` | `contracts/zk-verifier-v3` | 1 | none | Groth16 BN254 verification of `CreditAuthorizationV3`, 18 signals; immutable |
+| `CreditControllerV3` | `contracts/credit-controller-v3` | 1 | `CredentialRegistry`, `TierPolicyRegistry`, `ZkVerifierV3`, `OracleRouter`, `AssetRegistry`, V1 `CreditController` | Proof acceptance, one USD limit across assets and V1 debt, repayment history, nullifiers, reservations |
+| `LendingVault` | `contracts/lending-vault` | 4 (tUSDC, tEURC, tUSDT0, tETH) | debt SAC | Senior and junior tranches, reserves, waterfall, sale surplus claims |
+| `LendingMarketV3` | `contracts/lending-market-v3` | 4 | `CreditControllerV3`, `LendingVault`, `OracleRouter`, `TierPolicyRegistry`, XLM SAC | XLM custody, quote, borrow, repay, top-up, liquidation lifecycle |
+
+### `AssetRegistry`
+- **Methods:** `__constructor(admin)`, `admin()`, `set_asset(config)`, `set_enabled(token, borrow, deposit)`, `get_asset(token)`, `assets()`, `extend_ttl()`.
+- **Events:** `AssetConfigured`.
+
+### `OracleRouter`
+- **Methods:** `__constructor(admin, reflector, reflector_decimals, asset_registry, xlm_token, xlm_max_age, max_skew)`, `price(token) -> UsdPrice`, `pair(collateral, debt) -> (UsdPrice, UsdPrice)`, `reflector()`, `xlm_token()`, `asset_registry()`, `set_reflector(reflector, decimals)`, `extend_ttl()`.
+- **Rules:** Reflector prices (14 decimals) are truncated to USD micros (6 decimals).
+
+### `TierPolicyRegistry`
+- **Methods:** `__constructor(admin)`, `admin()`, `publish(market, tier_id, terms) -> TierPolicy`, `activate(market, tier_id, version)`, `get_active(market, tier_id)`, `get_policy(market, tier_id, version)`, `extend_ttl()`.
+- **Rules:** versions are append-only; a loan snapshots its policy at origination. **Events:** `PolicyPublished`, `PolicyActivated`.
+
+### `ZkVerifierV3`
+- **Methods:** `verify(proof, pub_signals) -> Result<bool>`, `vk_metadata()`, `extend_ttl()`.
+- **Rules:** a wrong signal count is `Err(InvalidEncoding)` (#46); any signal `>= r` returns `false` before field conversion.
+
+### `CreditControllerV3`
+- **Methods:** `__constructor(admin, credential_registry, tier_registry, verifier, oracle_router, asset_registry, legacy_controller)`, `init_domains(network_passphrase)`, `register_market(market, asset)`, `set_market_enabled(market, enabled)`, `set_paused(paused)`, `link_wallet`, `unlink_wallet`, `is_wallet_linked`, `authorize_and_reserve(market, loan_id, borrower, request, proof, signals)`, `record_repayment(market, loan_id)`, `record_sale(market, loan_id, overdue, shortfall)`, `set_liquidating(market, loan_id, on)`, `record_recovery(market, loan_id, amount)`, `get_history(credit_id)`, `get_reservation(market, loan_id)`, `get_active_loans(credit_id)`, `get_risk_usd(credit_id)`, `max_history_tier(credit_id, market)`, `is_nullifier_used(nullifier)`, `get_market(market)`, `get_proof_domain()`, `get_credit_domain()`, `admin()`, `extend_ttl()`.
+- **Checks in `authorize_and_reserve`:** market registered and authenticated, borrower authenticated, root active, policy active and matching the proof, history version current (#63), tier open to the history (#64, #65), no overdue or liquidating loan (#66), no unresolved default (#67), at most 8 open loans (#68), per-loan cap at the fresh price (#75), booked value and existing risk at or below the proven bounds (#69), nullifier unused (#50), proof valid (#45).
+- **Events:** `CreditReservedV3`, `HistoryUpdated`, `WalletLinkChangedV3`.
+
+### `LendingVault`
+- **Methods:** `__constructor(admin, asset)`, `set_market(market)` (once), `set_deposits_paused(paused)`, `deposit(owner, tranche, amount, min_shares)`, `redeem(owner, tranche, shares, min_assets)`, `preview_deposit`, `preview_redeem`, `get_position(owner, tranche)`, `get_state()`, `get_funding(loan_id)`, `claim_surplus(borrower)`, `claimable_surplus(borrower)`, `quarantined()`, `asset()`, `market()`, `admin()`, `extend_ttl()`; market-only `fund_loan`, `receive_repayment`, `settle_sale`, `receive_recovery`.
+- **Rules:** redemptions only from free cash (#74); junior reserve cannot leave while loans are open; unsolicited transfers are quarantined outside both tranches. **Events:** `VaultDeposited`, `VaultRedeemed`, `GuaranteeReserved`, `GuaranteeReleased`, `GuaranteePaid`.
+
+### `LendingMarketV3`
+- **Methods:** `__constructor(admin, controller, vault, oracle_router, tier_registry, xlm, debt, debt_decimals, discount_bps, cure_seconds)`, `set_paused`, `quote(tier_id, principal, duration)`, `borrow(borrower, request, proof, signals)`, `repay(payer, loan_id)`, `add_collateral(payer, loan_id, amount)`, `health(loan_id)`, `start_liquidation(loan_id)`, `cancel_liquidation(loan_id)`, `settle_liquidation(buyer, loan_id, max_payment, min_xlm)`, `resolve_default(payer, loan_id, amount)`, `get_recovery`, `get_loan`, `get_loans_of(borrower, start, limit)`, `get_config`, `locked_xlm`, `next_loan_id`, `is_paused`, `extend_ttl()`.
+- **Rules:** repayment never needs a price and stays open until the sale; pause blocks new loans only. **Events:** `LoanOpenedV3`, `LoanRepaidV3`, `CollateralAdded`, `LiquidationStarted`, `LiquidationCancelled`, `LoanSoldV3`, `RecoveryPaid`.

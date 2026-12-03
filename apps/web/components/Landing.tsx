@@ -255,11 +255,11 @@ export function SolvencyCheck() {
 const FAQ: { q: string; a: string }[] = [
   {
     q: "What is ZekCap?",
-    a: "A lending protocol on Stellar where you borrow against XLM and prove that you qualify without publishing your income, debts or savings. One credit limit is shared by every pool, so a valid proof cannot be used to over-borrow across lenders.",
+    a: "A lending protocol on Stellar where you lock XLM, borrow tUSDC, tEURC, tUSDT0 or tETH, and prove that you qualify without publishing your income, debts or savings. One USD credit limit is shared by every asset, so a valid proof cannot be used to over-borrow across vaults.",
   },
   {
     q: "Are the numbers on this page real?",
-    a: "The quote, prices and pool balances are read live from Stellar Testnet when the page loads. They are Testnet values: tUSDC and ZUSD are test tokens with no market value, and the borrowers are synthetic.",
+    a: "The quote, prices and pool balances are read live from Stellar Testnet when the page loads. They are Testnet values: the four loan assets are project-issued test tokens with no market value, priced through real Reflector feeds, and the borrowers are synthetic.",
   },
   {
     q: "What does the lender actually learn about me?",
@@ -267,23 +267,23 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can I lose my XLM?",
-    a: "Yes. If XLM falls until your loan is worth less than its maintenance ratio, or you miss the due date, anyone can buy your collateral at a 5% discount to close the loan. Anything above what you owe is paid to you in tUSDC, not returned as XLM. Repay or add collateral before that point to keep it.",
+    a: "Yes. If XLM falls until your loan is worth less than its maintenance ratio, or you miss the due date, anyone can buy your collateral at a 5% discount to close the loan. Anything above what you owe is sent to you in the loan asset; if your wallet cannot receive it, it waits in the vault and you claim it from the dashboard. Repay or add collateral before that point to keep it.",
   },
   {
     q: "Where does the XLM price come from?",
-    a: "Reflector, a decentralized SEP-40 oracle on Stellar, updated every 5 minutes. The contract refuses new loans and liquidations if the price is older than 15 minutes. Repaying never needs a price.",
+    a: "Reflector, a decentralized SEP-40 oracle on Stellar, updated every 5 minutes. XLM and each loan asset are read together; the contract refuses new loans and liquidations if a price is older than 15 minutes or the two are too far apart in time. Repaying never needs a price.",
   },
   {
     q: "What if someone steals my passport file?",
     a: "Passports are bound to your main wallet. A stolen file cannot open a loan from another wallet unless you linked that wallet yourself. It would still reveal the private numbers inside, so treat the file like a key.",
   },
   {
-    q: "Why are the 100%, 90% and 70% tiers locked?",
-    a: "They need a record of on-time repayments and a first-loss reserve funded by risk takers. Both are specified but not deployed yet. We show the rules instead of pretending they are available.",
+    q: "How do I unlock the 100%, 90% and 70% tiers?",
+    a: "Repay on time. The shared controller counts on-time repayments and repaid USD volume for your credit ID. Sapphire needs 10 loans and over $1,000, Emerald 50 and $5,000, Diamond 100 and $10,000. One late repayment, default or liquidation closes them. Below 100% collateral the vault's cover tranche reserves the gap.",
   },
   {
     q: "Can lenders lose money?",
-    a: "Yes. If XLM falls faster than liquidations can happen, or nobody buys the collateral, a pool can book a loss. Interest is fixed per loan but not guaranteed to be paid. Withdrawals are limited to tUSDC that is not lent out.",
+    a: "Yes. If XLM falls faster than liquidations can happen, or nobody buys the collateral, a vault books a loss: the cover tranche pays first, then the lending tranche. Interest is fixed per loan but not guaranteed to be paid. Withdrawals are limited to cash that is not lent out or reserved.",
   },
   {
     q: "Is it audited? Is it live?",

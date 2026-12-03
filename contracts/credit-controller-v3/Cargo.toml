@@ -1,0 +1,26 @@
+[package]
+name = "credit-controller-v3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["contract"]
+contract = []
+
+[dependencies]
+soroban-sdk = { workspace = true }
+zekcap-protocol-types = { workspace = true }
+zekcap-interfaces = { workspace = true }
+zekcap-fixed-point = { workspace = true }
+zekcap-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+credential-registry = { path = "../credential-registry" }
+asset-registry = { path = "../asset-registry" }
+oracle-router = { path = "../oracle-router" }
+tier-policy-registry = { path = "../tier-policy-registry" }

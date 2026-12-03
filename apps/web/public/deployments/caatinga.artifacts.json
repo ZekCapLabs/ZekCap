@@ -189,6 +189,332 @@
             "timestamp": "2026-12-03T06:29:55.024Z",
             "checksum": "cb3eff308ef86c19d6041999f2f0e8ecedc955c11f105b087f5aa38785491e38"
           }
+        },
+        "assetRegistry": {
+          "contractId": "CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF",
+          "wasmHash": "f230eff0093620ed873499535a79530d664aaff5ed63f1fade361fa0da0d8f80",
+          "deployedAt": "2026-12-03T12:28:39.248Z",
+          "sourcePath": "./contracts/asset-registry",
+          "wasmPath": "./target/wasm32v1-none/release/asset_registry.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:28:39.245Z",
+            "checksum": "f230eff0093620ed873499535a79530d664aaff5ed63f1fade361fa0da0d8f80"
+          }
+        },
+        "oracleRouter": {
+          "contractId": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+          "wasmHash": "55579870e1a491cfaddf08240b10353f7c58ad1d721ca78c947bdcd5d168160a",
+          "deployedAt": "2026-12-03T12:28:54.200Z",
+          "sourcePath": "./contracts/oracle-router",
+          "wasmPath": "./target/wasm32v1-none/release/oracle_router.wasm",
+          "dependencies": [
+            "assetRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "reflector": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+            "reflectorDecimals": 14,
+            "assetRegistry": "CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF",
+            "xlmToken": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "xlmMaxAge": 900,
+            "maxSkew": 300
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:28:54.199Z",
+            "checksum": "55579870e1a491cfaddf08240b10353f7c58ad1d721ca78c947bdcd5d168160a"
+          }
+        },
+        "tierPolicyRegistry": {
+          "contractId": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+          "wasmHash": "70c36b7bcd6c26d39448e38d0285327d67ed865105bd83b5a28603be90497596",
+          "deployedAt": "2026-12-03T12:29:04.379Z",
+          "sourcePath": "./contracts/tier-policy-registry",
+          "wasmPath": "./target/wasm32v1-none/release/tier_policy_registry.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:29:04.378Z",
+            "checksum": "70c36b7bcd6c26d39448e38d0285327d67ed865105bd83b5a28603be90497596"
+          }
+        },
+        "zkVerifierV3": {
+          "contractId": "CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ",
+          "wasmHash": "3458633103e00ba52bf08c7dcd612d6cd5680eaad42fc0e4185973d52ff2a541",
+          "deployedAt": "2026-12-03T12:29:19.114Z",
+          "sourcePath": "./contracts/zk-verifier-v3",
+          "wasmPath": "./target/wasm32v1-none/release/zk_verifier_v3.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {},
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:29:19.113Z",
+            "checksum": "3458633103e00ba52bf08c7dcd612d6cd5680eaad42fc0e4185973d52ff2a541"
+          }
+        },
+        "creditControllerV3": {
+          "contractId": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+          "wasmHash": "4b63b3dd4df8c87c5adbfef29a5eae88ec466cf84b5272a7584158276eb9b2a8",
+          "deployedAt": "2026-12-03T12:29:34.824Z",
+          "sourcePath": "./contracts/credit-controller-v3",
+          "wasmPath": "./target/wasm32v1-none/release/credit_controller_v3.wasm",
+          "dependencies": [
+            "credentialRegistry",
+            "tierPolicyRegistry",
+            "zkVerifierV3",
+            "oracleRouter",
+            "assetRegistry",
+            "creditController"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "credentialRegistry": "CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI",
+            "tierRegistry": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+            "verifier": "CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ",
+            "oracleRouter": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+            "assetRegistry": "CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF",
+            "legacyController": "CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:29:34.823Z",
+            "checksum": "4b63b3dd4df8c87c5adbfef29a5eae88ec466cf84b5272a7584158276eb9b2a8"
+          }
+        },
+        "vaultUsdc": {
+          "contractId": "CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD",
+          "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+          "deployedAt": "2026-12-03T12:29:49.517Z",
+          "sourcePath": "./contracts/lending-vault",
+          "wasmPath": "./target/wasm32v1-none/release/lending_vault.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "asset": "CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:29:49.516Z",
+            "checksum": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e"
+          }
+        },
+        "vaultEurc": {
+          "contractId": "CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT",
+          "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+          "deployedAt": "2026-12-03T12:29:59.135Z",
+          "sourcePath": "./contracts/lending-vault",
+          "wasmPath": "./target/wasm32v1-none/release/lending_vault.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "asset": "CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:29:59.133Z",
+            "checksum": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e"
+          }
+        },
+        "vaultUsdt0": {
+          "contractId": "CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR",
+          "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+          "deployedAt": "2026-12-03T12:30:08.758Z",
+          "sourcePath": "./contracts/lending-vault",
+          "wasmPath": "./target/wasm32v1-none/release/lending_vault.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "asset": "CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:30:08.757Z",
+            "checksum": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e"
+          }
+        },
+        "vaultEth": {
+          "contractId": "CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T",
+          "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+          "deployedAt": "2026-12-03T12:30:18.499Z",
+          "sourcePath": "./contracts/lending-vault",
+          "wasmPath": "./target/wasm32v1-none/release/lending_vault.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "asset": "CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5"
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:30:18.498Z",
+            "checksum": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e"
+          }
+        },
+        "marketV3Usdc": {
+          "contractId": "CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D",
+          "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+          "deployedAt": "2026-12-03T12:30:40.547Z",
+          "sourcePath": "./contracts/lending-market-v3",
+          "wasmPath": "./target/wasm32v1-none/release/lending_market_v3.wasm",
+          "dependencies": [
+            "creditControllerV3",
+            "vaultUsdc",
+            "oracleRouter",
+            "tierPolicyRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "controller": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+            "vault": "CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD",
+            "oracleRouter": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+            "tierRegistry": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+            "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "debt": "CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI",
+            "debtDecimals": 7,
+            "discountBps": 500,
+            "cureSeconds": 1800
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:30:40.546Z",
+            "checksum": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe"
+          }
+        },
+        "marketV3Eurc": {
+          "contractId": "CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX",
+          "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+          "deployedAt": "2026-12-03T12:30:50.267Z",
+          "sourcePath": "./contracts/lending-market-v3",
+          "wasmPath": "./target/wasm32v1-none/release/lending_market_v3.wasm",
+          "dependencies": [
+            "creditControllerV3",
+            "vaultEurc",
+            "oracleRouter",
+            "tierPolicyRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "controller": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+            "vault": "CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT",
+            "oracleRouter": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+            "tierRegistry": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+            "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "debt": "CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7",
+            "debtDecimals": 7,
+            "discountBps": 500,
+            "cureSeconds": 1800
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:30:50.266Z",
+            "checksum": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe"
+          }
+        },
+        "marketV3Usdt0": {
+          "contractId": "CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4",
+          "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+          "deployedAt": "2026-12-03T12:31:00.013Z",
+          "sourcePath": "./contracts/lending-market-v3",
+          "wasmPath": "./target/wasm32v1-none/release/lending_market_v3.wasm",
+          "dependencies": [
+            "creditControllerV3",
+            "vaultUsdt0",
+            "oracleRouter",
+            "tierPolicyRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "controller": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+            "vault": "CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR",
+            "oracleRouter": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+            "tierRegistry": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+            "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "debt": "CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG",
+            "debtDecimals": 7,
+            "discountBps": 500,
+            "cureSeconds": 1800
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:31:00.011Z",
+            "checksum": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe"
+          }
+        },
+        "marketV3Eth": {
+          "contractId": "CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4",
+          "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+          "deployedAt": "2026-12-03T12:31:09.736Z",
+          "sourcePath": "./contracts/lending-market-v3",
+          "wasmPath": "./target/wasm32v1-none/release/lending_market_v3.wasm",
+          "dependencies": [
+            "creditControllerV3",
+            "vaultEth",
+            "oracleRouter",
+            "tierPolicyRegistry"
+          ],
+          "resolvedDeployArgs": {
+            "admin": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+            "controller": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+            "vault": "CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T",
+            "oracleRouter": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+            "tierRegistry": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+            "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "debt": "CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5",
+            "debtDecimals": 7,
+            "discountBps": 500,
+            "cureSeconds": 1800
+          },
+          "metadata": {
+            "gitCommit": "93a3eadb2d030f0bf97abd6ca52a1d5e791a7f38",
+            "rustcVersion": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            "caatingaVersion": "3.14.0",
+            "network": "testnet",
+            "timestamp": "2026-12-03T12:31:09.735Z",
+            "checksum": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe"
+          }
         }
       },
       "dependencyGraph": {
@@ -215,6 +541,48 @@
         "xlmMarketO": [
           "creditController",
           "policyRegistry"
+        ],
+        "assetRegistry": [],
+        "oracleRouter": [
+          "assetRegistry"
+        ],
+        "tierPolicyRegistry": [],
+        "zkVerifierV3": [],
+        "creditControllerV3": [
+          "credentialRegistry",
+          "tierPolicyRegistry",
+          "zkVerifierV3",
+          "oracleRouter",
+          "assetRegistry",
+          "creditController"
+        ],
+        "vaultUsdc": [],
+        "vaultEurc": [],
+        "vaultUsdt0": [],
+        "vaultEth": [],
+        "marketV3Usdc": [
+          "creditControllerV3",
+          "vaultUsdc",
+          "oracleRouter",
+          "tierPolicyRegistry"
+        ],
+        "marketV3Eurc": [
+          "creditControllerV3",
+          "vaultEurc",
+          "oracleRouter",
+          "tierPolicyRegistry"
+        ],
+        "marketV3Usdt0": [
+          "creditControllerV3",
+          "vaultUsdt0",
+          "oracleRouter",
+          "tierPolicyRegistry"
+        ],
+        "marketV3Eth": [
+          "creditControllerV3",
+          "vaultEth",
+          "oracleRouter",
+          "tierPolicyRegistry"
         ]
       }
     }

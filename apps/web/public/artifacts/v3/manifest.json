@@ -1,0 +1,58 @@
+{
+  "circuitName": "CreditAuthorizationV3",
+  "circuitVersion": 3,
+  "curve": "bn128",
+  "protocol": "groth16",
+  "merkleDepth": 16,
+  "nonLinearConstraints": 12058,
+  "nPublic": 18,
+  "publicSignalNames": [
+    "root",
+    "credit_id",
+    "owner",
+    "allowance_usd",
+    "policy_hash",
+    "tier_id",
+    "market_binding",
+    "borrower_binding",
+    "principal",
+    "request_usd",
+    "prior_risk_usd",
+    "duration",
+    "quote_expiry",
+    "nonce",
+    "nullifier",
+    "epoch",
+    "domain",
+    "history_version"
+  ],
+  "ceremony": {
+    "ptauFile": "ppot_0080_14.ptau",
+    "ptauSha256": "3ca1149e9349b22b0ee0649399cfb787677129b7b1189d1899fc0d615d9583db",
+    "contributor": "zekcap-v3-demo-ceremony-2026-12-03",
+    "zkeyVerified": true,
+    "note": "Single-party demo ceremony; NOT a production multi-party setup."
+  },
+  "artifacts": {
+    "wasm": {
+      "path": "credit_authorization_v3.wasm",
+      "bytes": 3060796,
+      "sha256": "ed873f40a824571d64b615570419e3d483aa17259829787ab7d709604ddf1275"
+    },
+    "zkey": {
+      "path": "credit_authorization_v3_final.zkey",
+      "bytes": 11361184,
+      "sha256": "8aeff91f5b2fc562c6449bd3296569f36e10de8ce760416c29c2c6d8763f7680"
+    },
+    "verificationKey": {
+      "path": "verification_key.json",
+      "bytes": 6491,
+      "sha256": "ddd006a7dbbc429f7d3925bc58731cbfcc87f7f3e54aaecf55d0aec3c8d008fb"
+    },
+    "r1cs": {
+      "bytes": 7483428,
+      "sha256": "9a6660964c2fcbaf8cf8bc87a91c6ec04a2808eb1d77b0b4964766f52f27c6d4"
+    }
+  },
+  "generatedAt": "2026-12-03T12:05:43.898Z"
+}

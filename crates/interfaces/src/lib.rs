@@ -124,3 +124,4 @@ pub trait LendingMarketInterface {
     fn next_loan_id(env: Env) -> u64;
     fn extend_ttl(env: Env);
 }
+pub mod v3;

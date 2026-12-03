@@ -3,8 +3,8 @@
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "protocolVersion": 30,
-  "deployedAt": "2026-12-03T06:33:22.930Z",
-  "deployDurationMs": 235478,
+  "deployedAt": "2026-12-03T12:49:23.442Z",
+  "deployDurationMs": 411456,
   "asset": {
     "code": "ZUSD",
     "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
@@ -14,7 +14,8 @@
   "domains": {
     "creditDomainHex": "2ff4359ca3a6da0bd1aa72edd236f6c992932990a9cea8f09dcf0946d0c406e8",
     "proofDomainHex": "2fb029cccfc8fb8d99931a3b52db17001bbf8570b9b698eff38d56859dc47b84",
-    "circuitVersion": 1
+    "circuitVersion": 1,
+    "proofDomainV3Hex": "23e5fb661aa988019710a776ee5755f968f6c880628f7b183b03a1b65ab2a663"
   },
   "circuit": {
     "name": "CreditAuthorizationV1",
@@ -23,6 +24,44 @@
     "wasmSha256": "fc572e2299d759f0a95d6d7e7538aa76115ae7d751293a694b5b47a4304fc58b",
     "zkeySha256": "f9e0b8f534b521afb2cceb6406b5aac86994a3e742c0a39977569ac9b608324f"
   },
+  "circuitV3": {
+    "name": "CreditAuthorizationV3",
+    "nPublic": 18,
+    "constraints": 12058,
+    "r1csSha256": "9a6660964c2fcbaf8cf8bc87a91c6ec04a2808eb1d77b0b4964766f52f27c6d4",
+    "vkSha256": "ddd006a7dbbc429f7d3925bc58731cbfcc87f7f3e54aaecf55d0aec3c8d008fb",
+    "wasmSha256": "ed873f40a824571d64b615570419e3d483aa17259829787ab7d709604ddf1275",
+    "zkeySha256": "8aeff91f5b2fc562c6449bd3296569f36e10de8ce760416c29c2c6d8763f7680"
+  },
+  "v3Assets": [
+    {
+      "assetCode": "TEURC",
+      "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "decimals": 7,
+      "synthetic": true,
+      "oracleFeed": "EURC",
+      "sacContractId": "CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7",
+      "offerPriceXlm": 10
+    },
+    {
+      "assetCode": "TUSDT0",
+      "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "decimals": 7,
+      "synthetic": true,
+      "oracleFeed": "USDT",
+      "sacContractId": "CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG",
+      "offerPriceXlm": 9
+    },
+    {
+      "assetCode": "TETH",
+      "issuer": "GBRRV3R77DS6YNJN7VHEEZLYQHRD2WMAPIA7YZHRJALSENSUKEPZEEDM",
+      "decimals": 7,
+      "synthetic": true,
+      "oracleFeed": "ETH",
+      "sacContractId": "CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5",
+      "offerPriceXlm": 30000
+    }
+  ],
   "contracts": {
     "credentialRegistry": {
       "contractId": "CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI",
@@ -87,14 +126,128 @@
         "creditController",
         "policyRegistry"
       ]
+    },
+    "assetRegistry": {
+      "contractId": "CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF",
+      "wasmHash": "f230eff0093620ed873499535a79530d664aaff5ed63f1fade361fa0da0d8f80",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "oracleRouter": {
+      "contractId": "CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP",
+      "wasmHash": "55579870e1a491cfaddf08240b10353f7c58ad1d721ca78c947bdcd5d168160a",
+      "deployTxHash": null,
+      "dependsOn": [
+        "assetRegistry"
+      ]
+    },
+    "tierPolicyRegistry": {
+      "contractId": "CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5",
+      "wasmHash": "70c36b7bcd6c26d39448e38d0285327d67ed865105bd83b5a28603be90497596",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "zkVerifierV3": {
+      "contractId": "CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ",
+      "wasmHash": "3458633103e00ba52bf08c7dcd612d6cd5680eaad42fc0e4185973d52ff2a541",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "creditControllerV3": {
+      "contractId": "CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP",
+      "wasmHash": "4b63b3dd4df8c87c5adbfef29a5eae88ec466cf84b5272a7584158276eb9b2a8",
+      "deployTxHash": null,
+      "dependsOn": [
+        "credentialRegistry",
+        "tierPolicyRegistry",
+        "zkVerifierV3",
+        "oracleRouter",
+        "assetRegistry",
+        "creditController"
+      ]
+    },
+    "vaultUsdc": {
+      "contractId": "CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD",
+      "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "vaultEurc": {
+      "contractId": "CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT",
+      "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "vaultUsdt0": {
+      "contractId": "CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR",
+      "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "vaultEth": {
+      "contractId": "CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T",
+      "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+      "deployTxHash": null,
+      "dependsOn": []
+    },
+    "marketV3Usdc": {
+      "contractId": "CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D",
+      "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditControllerV3",
+        "vaultUsdc",
+        "oracleRouter",
+        "tierPolicyRegistry"
+      ]
+    },
+    "marketV3Eurc": {
+      "contractId": "CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX",
+      "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditControllerV3",
+        "vaultEurc",
+        "oracleRouter",
+        "tierPolicyRegistry"
+      ]
+    },
+    "marketV3Usdt0": {
+      "contractId": "CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4",
+      "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditControllerV3",
+        "vaultUsdt0",
+        "oracleRouter",
+        "tierPolicyRegistry"
+      ]
+    },
+    "marketV3Eth": {
+      "contractId": "CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4",
+      "wasmHash": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe",
+      "deployTxHash": null,
+      "dependsOn": [
+        "creditControllerV3",
+        "vaultEth",
+        "oracleRouter",
+        "tierPolicyRegistry"
+      ]
     }
   },
   "localWasmChecksums": {
-    "credentialRegistry": "f17d3bebf09b974e8dd4c07df2564489e24b95e300b5e32a0cc0e63370bb2067",
-    "policyRegistry": "0f6916333455f1303b24524d0e4f505c143e809b4aa33f06ddae253dc5c39659",
+    "credentialRegistry": "e6995a48bc0284cf2f0333aba0ab41d9ddc560bf79b77c367ee70c722a86e281",
+    "policyRegistry": "cd66f9599fa6dfb15044c920d075f19f2d65cab4f909d231fafe7f9a0aa3e72b",
     "zkVerifier": "86ccefe3165a1b353e065e570fca482480fd1cc85e45d1ab133ddfd13e0b24f2",
-    "creditController": "3773f325a518f9b8a5bc2656e8f42dfd2ee063207c77bd189e45cb07102846de",
-    "lendingMarket": "f4a1d5554c1d0d473e4e9465efc49828255f84bca37195d3e37db4ee4f680b30"
+    "creditController": "a9d324b6d80adcbbad53070287d3ea101c8d609a7c26689d4c8132a1b1951674",
+    "lendingMarket": "7f10571397ddf783f7bf4c0e80e873ea4e4decfd17fce304f2e628e398b00257",
+    "assetRegistry": "f230eff0093620ed873499535a79530d664aaff5ed63f1fade361fa0da0d8f80",
+    "oracleRouter": "55579870e1a491cfaddf08240b10353f7c58ad1d721ca78c947bdcd5d168160a",
+    "tierPolicyRegistry": "70c36b7bcd6c26d39448e38d0285327d67ed865105bd83b5a28603be90497596",
+    "zkVerifierV3": "3458633103e00ba52bf08c7dcd612d6cd5680eaad42fc0e4185973d52ff2a541",
+    "creditControllerV3": "4b63b3dd4df8c87c5adbfef29a5eae88ec466cf84b5272a7584158276eb9b2a8",
+    "lendingVault": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+    "lendingMarketV3": "abd06259d37d14765c0dc9fc336d3b14d2113010ba7fcd1050ef95a1383334fe"
   },
-  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ──────────────────────────────────────────────\nℹ credentialRegistry  CCNHB…5FNI   f17d3beb   ✓         fresh     —\nℹ policyRegistry      CBJD3…I35U   0f691633   ✓         fresh     —\nℹ zkVerifier          CAPIT…2OMD   86ccefe3   ✓         fresh     —\nℹ creditController    CCXET…DPUS   3773f325   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CDS4P…GWSO   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ marketB             CBRTL…TYNZ   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ xlmMarketQ          CBUOA…XPV7   cb3eff30   ✓         fresh     creditController, policyRegistry\nℹ xlmMarketO          CDVYY…AHSZ   cb3eff30   ✓         fresh     creditController, policyRegistry"
+  "caatingaStatusRaw": "✔ Project: zekcap\n\nℹ Network: testnet (flag)\nℹ CONTRACT            CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS\nℹ ──────────────────  ───────────  ─────────  ────────  ────────  ───────────────────────────────────────────────────────────────────────────────────────────────────\nℹ credentialRegistry  CCNHB…5FNI   f17d3beb   ✓         fresh     —\nℹ policyRegistry      CBJD3…I35U   0f691633   ✓         fresh     —\nℹ zkVerifier          CAPIT…2OMD   86ccefe3   ✓         fresh     —\nℹ creditController    CCXET…DPUS   3773f325   ✓         fresh     credentialRegistry, policyRegistry, zkVerifier\nℹ marketA             CDS4P…GWSO   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ marketB             CBRTL…TYNZ   f4a1d555   ✓         fresh     creditController, policyRegistry\nℹ xlmMarketQ          CBUOA…XPV7   cb3eff30   ✓         fresh     creditController, policyRegistry\nℹ xlmMarketO          CDVYY…AHSZ   cb3eff30   ✓         fresh     creditController, policyRegistry\nℹ assetRegistry       CAAZ4…7MHF   f230eff0   ✓         fresh     —\nℹ oracleRouter        CATMV…KDFP   55579870   ✓         fresh     assetRegistry\nℹ tierPolicyRegistry  CAA5P…4BT5   70c36b7b   ✓         fresh     —\nℹ zkVerifierV3        CANEG…BSYZ   34586331   ✓         fresh     —\nℹ creditControllerV3  CD4RV…IBQP   4b63b3dd   ✓         fresh     credentialRegistry, tierPolicyRegistry, zkVerifierV3, oracleRouter, assetRegistry, creditController\nℹ vaultUsdc           CD5JW…76UD   a6771fb3   ✓         fresh     —\nℹ vaultEurc           CAIWO…RBXT   a6771fb3   ✓         fresh     —\nℹ vaultUsdt0          CAKIX…TBPR   a6771fb3   ✓         fresh     —\nℹ vaultEth            CDAMS…AV5T   a6771fb3   ✓         fresh     —\nℹ marketV3Usdc        CAOUV…GU5D   abd06259   ✓         fresh     creditControllerV3, vaultUsdc, oracleRouter, tierPolicyRegistry\nℹ marketV3Eurc        CBKCX…V6QX   abd06259   ✓         fresh     creditControllerV3, vaultEurc, oracleRouter, tierPolicyRegistry\nℹ marketV3Usdt0       CD7S5…EGJ4   abd06259   ✓         fresh     creditControllerV3, vaultUsdt0, oracleRouter, tierPolicyRegistry\nℹ marketV3Eth         CA52R…4YA4   abd06259   ✓         fresh     creditControllerV3, vaultEth, oracleRouter, tierPolicyRegistry"
 }

@@ -9,7 +9,7 @@ const TRACK: { stage: Stage; title: string; text: string }[] = [
   {
     stage: "Live on Testnet",
     title: "A credit passport in zero knowledge",
-    text: "An original Groth16 circuit (9,387 constraints) proves in your browser in about two seconds that you meet a lender's rules. One credit limit holds across every pool; seven attacks were refused on-chain.",
+    text: "An original Groth16 circuit (CreditAuthorizationV3, 12,058 constraints, 18 public signals) proves in your browser that you meet a tier's rules. One USD credit limit holds across every asset.",
   },
   {
     stage: "Live on Testnet",
@@ -18,23 +18,23 @@ const TRACK: { stage: Stage; title: string; text: string }[] = [
   },
   {
     stage: "Live on Testnet",
-    title: "Borrow against XLM",
-    text: "tUSDC against native XLM, priced live by the Reflector oracle, at 150% or 130% collateral, with liquidation below maintenance.",
+    title: "Borrow four assets against XLM",
+    text: "tUSDC, tEURC, tUSDT0 and tETH against native XLM, priced live by Reflector, 7 to 180 days, with liquidation below maintenance.",
   },
   {
-    stage: "Next",
+    stage: "Live on Testnet",
     title: "Repay on time, lock less",
-    text: "Sapphire 100%, Emerald 90% and Diamond 70% unlocked by a record of on-time repayments, with a first-loss reserve covering the gap.",
+    text: "The shared controller records repayments. Sapphire 100%, Emerald 90% and Diamond 70% open after enough on-time loans, with the cover tranche reserving the gap.",
   },
   {
-    stage: "Then",
-    title: "More assets to borrow",
-    text: "USDC, EURC, USDT0 and ETH pools, each with a lending tranche and a first-loss tranche.",
+    stage: "Live on Testnet",
+    title: "Senior and cover vaults",
+    text: "Each asset has its own vault: a lending tranche paid by interest and a first-loss cover tranche paid by the premium.",
   },
   {
     stage: "After an audit",
     title: "Mainnet",
-    text: "Only after an external audit and a multi-party trusted setup.",
+    text: "Only after an external audit, a multi-party trusted setup and real assets in place of the test tokens.",
   },
 ];
 

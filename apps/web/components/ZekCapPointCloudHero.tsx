@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { ArrowDown, ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowRight, ShieldCheck } from "lucide-react";
 import { sha256HexSafe } from "../lib/crypto-safe";
 import { useAppContext } from "./WalletContext";
 
@@ -562,6 +562,7 @@ export interface HeroMetricsProps {
   protocolVersion: number;
   contractCount: number;
   totalTvlFormatted: string;
+  provingText?: string;
   activeRootText: string;
   vkShort: string;
   loadingOnChain: boolean;
@@ -1182,28 +1183,24 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
           </h1>
 
           <p className="text-sm sm:text-[17px] text-[#DCD8B1]/85 leading-[1.5] max-w-[44ch]">
-            Lock XLM, receive tUSDC, get the same XLM back when you repay. Your browser proves you
-            qualify; lenders see pass or fail, never your income.
+            Lock XLM, borrow tUSDC, tEURC, tUSDT0 or tETH, and get the same XLM back when you repay.
+            Your browser proves you qualify; lenders see pass or fail, never your income.
           </p>
 
           <div className="flex flex-wrap gap-3 pt-0.5">
             <Link
-              href="/borrow/xlm"
+              href="/dashboard/borrow"
               className="inline-flex items-center gap-2.5 rounded-xl bg-[#86E8B7] hover:bg-[#a2f2ca] active:scale-[0.98] px-5 sm:px-6 py-3 text-sm sm:text-base font-semibold text-[#140708] shadow-xl shadow-[#0b0809]/80 transition-all whitespace-nowrap"
             >
-              <span>{isProd ? "Apply for credit" : "Borrow against XLM"}</span>
+              <span>Take a loan</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href={isProd ? "/proof" : "/security-lab"}
+              href="/vaults"
               className="inline-flex items-center gap-2.5 rounded-xl border border-[#6e2121] bg-[#4D1212]/55 backdrop-blur-md hover:bg-[#4D1212]/85 hover:border-[#DCD8B1]/50 px-5 py-3 text-sm sm:text-base font-medium text-[#DCD8B1] transition-colors whitespace-nowrap"
             >
-              {isProd ? (
-                <ShieldCheck className="h-4 w-4 text-[#86E8B7]" />
-              ) : (
-                <ShieldAlert className="h-4 w-4 text-[#86E8B7]" />
-              )}
-              <span>{isProd ? "Verify ZK security" : "See attacks fail"}</span>
+              <ShieldCheck className="h-4 w-4 text-[#86E8B7]" />
+              <span>Fund a vault</span>
             </Link>
           </div>
         </div>
@@ -1220,7 +1217,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
         <div className="border-t border-[#4D1212]/80 pt-3.5 sm:pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-center">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a8569]">
-              {isProd ? "Protocol Liquidity" : "Live Pool Liquidity"}
+              Vault liquidity (USD)
             </div>
             <div className="font-display text-lg sm:text-xl font-semibold text-[#86E8B7] tabular-nums mt-0.5">
               {metrics.loadingOnChain ? "Syncing..." : metrics.totalTvlFormatted}
@@ -1232,7 +1229,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
               Client Proving
             </div>
             <div className="font-display text-lg sm:text-xl font-semibold text-[#DCD8B1] tabular-nums mt-0.5">
-              ~1.95s Groth16
+              {metrics.provingText ?? "Groth16, in browser"}
             </div>
           </div>
 
@@ -1241,7 +1238,7 @@ export function ZekCapPointCloudHero({ metrics }: { metrics: HeroMetricsProps })
               Exposure Guard
             </div>
             <div className="font-display text-lg sm:text-xl font-semibold text-[#DCD8B1] mt-0.5">
-              Unified Credit Cap
+              One limit, 4 assets
             </div>
           </div>
 

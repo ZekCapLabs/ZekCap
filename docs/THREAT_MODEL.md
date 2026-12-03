@@ -91,3 +91,33 @@ Every rejection path is covered by automated tests and by [six transactions reje
 6. **Single-Party Demo Ceremony & Browser Side-Channels:** Phase 2 `.zkey` used single-party ephemeral entropy rather than a distributed MPC ceremony, and JS/WASM browser environments cannot guarantee cryptographic zeroization of freed linear heap memory.
 7. **Off-Protocol Debt Invisibility:** Global exposure reflects loans originated within ZekCap's connected markets only.
 8. **Public Demo Passports (Testnet only):** Ten synthetic credentials are published with their secrets so that visitors can try the protocol. They give no privacy and share their limits. See [ADR 0002](./adr/0002-public-demo-passports.md).
+
+---
+
+## 5. V3 Additions (ADR 0005)
+
+### What the V3 proof adds
+`CreditAuthorizationV3` (18 public signals) proves the tier screen of the hashed tier policy: income, DTI, liquid and net assets, relationship age, required risk flags, risk ratio, ability to repay for haircut tiers, duration bounds and `request_usd + prior_risk_usd <= allowance_usd`. It binds the tier, market, borrower, owner, principal, duration, quote expiry, history version, epoch and V3 proof domain.
+
+### What the controller checks that the proof cannot
+| Threat | Mitigation | Error |
+|---|---|---|
+| Borrower understates existing debt in the witness | Controller recomputes risk from its own reservations at fresh prices plus V1 exposure; refuses if above the proven `prior_risk_usd` | #69 |
+| Oracle moves between proof and inclusion | Booked value checked against the proven `request_usd`; per-loan cap rechecked at the fresh price | #69, #75 |
+| Claiming a tier without history | History is read from the controller, never from the witness; the proof binds `history_version` | #63, #64 |
+| Borrowing while a loan is overdue or being liquidated | Liquidating flag and due times checked on every borrow | #66 |
+| Walking away from a shortfall | Unresolved default blocks new loans until `resolve_default` clears it | #67 |
+| Splitting across assets | One USD risk per credit ID across all four markets and V1 debt; 8 open loans at most | #69, #68 |
+| Stale, future, zero or out-of-step oracle prices | Oracle router refuses; borrow and liquidation need fresh prices, repayment needs none | #58 to #60 |
+| Liquidating a healthy loan | Health computed at a fresh price; 30-minute cure window; `cancel_liquidation` if healthy again | #72, #73 |
+| First-deposit share inflation in a vault | Virtual 10^4 share and asset offset; minimum shares and assets on deposit and redeem | #78, #62 |
+| Donation to distort share price | Tokens outside `deposit` are quarantined, counted in neither tranche | n/a |
+| Replay across V1 and V3 | Separate proof domains; per-domain nullifiers | #50 |
+
+### New residual risks
+1. **Synthetic assets and proxy feeds.** tUSDC, tEURC, tUSDT0 and tETH are test tokens priced through the real USDC, EURC, USDT and ETH feeds.
+2. **Liquidation needs a buyer.** A sale needs an account with the debt token. Nobody runs `scripts/keeper-v3.ts` as a service on Testnet; an unhealthy loan can stay open until someone does.
+3. **Oracle dependence.** Reflector is trusted for every borrow and liquidation. A frozen feed stops new loans and liquidations but never repayment.
+4. **Junior tranche is first loss.** Cover depositors can lose their reserve in a sale below principal; the UI asks for an explicit acknowledgment.
+5. **Public tier.** The tier ID and history version are public signals, so a loan reveals which tier the borrower qualified for.
+6. **Registered markets are trusted code.** The controller trusts the four admin-registered `lending-market-v3` instances to report repayments and sales honestly, as in V1.

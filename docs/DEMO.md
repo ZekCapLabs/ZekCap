@@ -1,54 +1,49 @@
-# ZekCap — Live Demo & Hackathon Video Script (`<= 3:00`)
+# ZekCap Demo and Video Script (V3, 3:00 or less)
 
-> Covers both **Track A (Multi-Contract & Composable DeFi)** and **Track B (Zero-Knowledge & Privacy)** in a single tight 2 minute 50 second end-to-end walkthrough on Stellar Testnet.
+One recording covers Track A (multi-contract, Caatinga) and Track B (zero knowledge). Everything shown runs on Stellar Testnet. Live site: https://zekcap.79-137-204-191.nip.io (or `npm --prefix apps/web run start`, port 3000).
 
----
+## Reference state
 
-## Live Testnet Reference State (Recorded Evidence)
+- Network: Stellar Testnet, Protocol 30.
+- Deployment: 21 contract instances from 13 codebases, all in [deployments/testnet/manifest.json](../deployments/testnet/manifest.json) and `ctg status --network testnet --strict`.
+- V3 live run: [deployments/testnet/v3-evidence.json](../deployments/testnet/v3-evidence.json), produced by `npx tsx scripts/demo-v3.ts`.
+- V1 on-chain rejections: [deployments/testnet/rejection-evidence.json](../deployments/testnet/rejection-evidence.json).
 
-- **Network:** Stellar Testnet (`Protocol 30`, `"Test SDF Network ; September 2015"`)
-- **ZUSD SAC (`7` decimals):** `CAJ4FL2URH2AUFGJZPBV375HPOHLN57NFEKOLRMFQCWCAOWGXTCLA5CR`
-- **Deployed Contracts (`caatinga.artifacts.json`):**
-  - `credentialRegistry`: `CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI`
-  - `policyRegistry`: `CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U`
-  - `zkVerifier`: `CAPITEYDPZ5BQW2KB2XPAT462UDTGAO37YGLOZXXTEUWAM53XO3R2OMD`
-  - `creditController`: `CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS`
-  - `marketA`: `CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO`
-  - `marketB`: `CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ`
+| Evidence | Transaction |
+|---|---|
+| V3 verifier returns `true` for a valid 18-signal proof | `a91f919e2fd0a86b5d3ad9d18a09efad9d4cc172d65b53a49981af7e1efd4c21` (ledger 6055737) |
+| V3 verifier returns `false` for the same proof with principal + 1 | `f909846ad9599d0d9e9c40023b046c931feeca705bda280c652ea9abd0a4ef5f` (ledger 6055738) |
+| Borrow 300 tUSDC on Quartz | `38aab8e5a37dc73912219d8f8eea25582c2af143a0cd15a0fb1d897728a0d379` |
+| Borrow 200 tEURC on Onyx, prior risk includes the tUSDC loan | `a28a421f763297b1164ff6757c2f65b335ed9b4c2e962608fa40d1a46558e939` |
+| Repay tUSDC, XLM returned | `8cc9ecef00bfa827c1fe38a9eed6158a78b79ae94a75eb5896aef260f1a22db4` |
+| V1 shared limit refusal `#11 AllowanceExceeded` (FAILED on-chain) | `94108ea8713af957026c08953874a39f0eb83362e62cc511b4a0bf86fb150238` |
+| V1 stolen passport `#23 WalletNotLinked` (FAILED on-chain) | `441b4f16f560571924a0ecee60b6c151d9302515fd41baac9ca0936a95975830` |
 
----
+## Before recording
 
-## Time-Coded Recording Script (`0:00` — `2:50`)
+1. Fund the borrower wallet in Varial with test XLM (Friendbot) and load the public demo passport `public-v3-01` from `/onboarding`.
+2. Open the terminal at the repository root for `ctg status`.
+3. Check that the Reflector quote on `/` locks (the ring stops and shows the oracle time).
 
-### `0:00 – 0:25` | Problem Statement & Architecture (`/`)
-- **Screen:** Open `/` on local ZekCap web app (`http://localhost:3000`). Show live Testnet Market A (`5% APR / 130% Collat / <= 20% DTI`) and Market B (`8% APR / 150% Collat / <= 35% DTI`), plus active Issuer root and Verifier VK hash.
-- **Narration:** "DeFi lending protocols face two opposite bugs: putting income and debt on-chain leaks borrower privacy, while verifying separate ZK credentials per pool lets borrowers Sybil-borrow up to `N * allowance`. ZekCap solves both using BN254 Groth16 proofs verified natively on Soroban Protocol 30 and orchestrated cleanly across six contracts via Caatinga."
+## Script
 
-### `0:25 – 0:50` | Track A: Caatinga Multi-Contract Orchestration (`/protocol` + Terminal)
-- **Screen:** Split to terminal running `ctg status --network testnet --strict`, showing all 6 contracts `✓` deployed and `fresh` bindings with `dependsOn` topology (`creditController -> credentialRegistry, policyRegistry, zkVerifier`, `marketA/B -> creditController, policyRegistry`), then switch to `/protocol` showing `caatinga.config.ts` contract wiring and `creditDomain` / `proofDomain` parity.
-- **Narration:** "No contract IDs were manually copy-pasted. `caatinga.config.ts` resolves constructors, runs `ctg wire` hooks, and generates typed bindings across `Market A`, `Market B`, `CreditController`, `CredentialRegistry`, `PolicyRegistry`, and `ZkVerifier`."
+| Time | Screen | What to show and say |
+|---|---|---|
+| 0:00-0:20 | `/` | Problem: on-chain credit either leaks income or lets a borrower take the full limit from every lender. Show the quote ring locking on the live Reflector price for tUSDC, then switch the asset to tETH. "Lock XLM, borrow four assets, prove you qualify without showing what you earn." |
+| 0:20-0:45 | terminal, `/protocol` | `ctg status --network testnet --strict`: 21 instances, dependencies resolved, bindings fresh. `/protocol`: the V3 call graph and the assets table. "`ctg wire` registered four markets and four vaults with the controller; no contract ID was copied by hand." |
+| 0:45-1:10 | `/profile`, Proof studio | Passport valid, root active on-chain, owner bound to the wallet. Tier screen computed locally. Proof studio: 18 public signals, artifact SHA-256 hashes match the manifest. "Income, debt and assets stay in the browser; the chain sees pass or fail." |
+| 1:10-1:55 | `/dashboard/borrow`, `/dashboard` | tUSDC, Quartz 150%, 30 days. Quote: XLM to lock, interest, liquidation price. Prove in the Web Worker (about 2 s), sign once, loan opens. Dashboard: risk in USD, health. Then the tier cards: Sapphire, Emerald, Diamond locked with the reason "no on-chain repayment history". Repay: the XLM returns in the same transaction. |
+| 1:55-2:20 | `/vaults/tusdc` | Senior (Lend) and junior (Cover) tranches, free cash, reserve, preview of shares, the first-loss acknowledgment. "Lenders choose their risk; returns are variable, not promised." |
+| 2:20-2:45 | `/security-lab` | V3 panel: on-chain `true` and `false` from the verifier; run the four live probes (valid, principal + 1, nullifier + r, 17 signals). Simulated refusals labelled as simulation: understated risk #69, replay #50, Sapphire #64, healthy liquidation #72. V1 panel: FAILED on-chain transactions, including the shared limit #11 and the stolen passport #23. |
+| 2:45-3:00 | `/` track and FAQ | What runs today and the limits: test tokens, single-party trusted setup, not audited, liquidation needs a buyer. |
 
-### `0:50 – 1:25` | Track B: Client-Side ZK Passport & Browser Proving (`/passport` + `/proof`)
-- **Screen:** Show `/passport` (Varial Testnet connect, Friendbot XLM, test ZUSD, Demo/Prod passport setup) and click into `/proof` -> run **Sample Proof in Browser Worker**. Show SHA-256 WASM/ZKEY verification matching on-chain `vk_metadata()` and Web Worker proof output in about two seconds (`12` canonical BN254 `Fr` signals incl. ADR 0003 `owner`).
-- **Narration:** "Our custom `CreditAuthorizationV1` Circom circuit (`9,387` constraints) runs inside a single-thread Web Worker. Raw income, debt, assets, and the borrower's `subject_secret` never leave the browser."
-
-### `1:25 – 2:10` | Shared Cross-Market Allowance, Borrow, Repay & Cap Rejection (`/borrow`, `/portfolio`, Testnet Evidence)
-- **Screen:** Show `/borrow` & `/portfolio` alongside live Testnet demo output (`scripts/demo.ts`):
-  1. **Borrow `3,000 ZUSD` on Market A** (`tx: 005fff01...`, Ledger `6040316`) -> shared exposure = `3,000`.
-  2. **Borrow `2,500 ZUSD` on Market B** (`tx: 05b23586...`, Ledger `6040318`) -> shared exposure = `5,500`.
-  3. **Valid `5,000 ZUSD` proof** accepted by `ZkVerifier` (`tx: 039cc281...`) yet **blocked** by `CreditController` (`5,500 + 5,000 > 10,000`, `AllowanceExceeded #11`).
-  4. **Repay `3,000 ZUSD` on Market A** (`tx: 1268e2f9...`) -> exposure drops to `2,500`; fresh **`5,000 ZUSD` on Market B** now succeeds (`tx: b134a785...`, exposure = `7,500`).
-
-### `2:10 – 2:50` | Invalid Proof Rejection, Malleability & Policy Upgrade (`/security-lab`)
-- **Screen:** Open `/security-lab`, trigger live **Corrupted Proof Attack** and **BN254 `n + r` Malleability Probe** (showing `RPC SIMULATION ONLY` vs `SIGNED TESTNET TX` badges), point to recorded ON-CHAIN `verify == false` (`tx: dbdd7866...`, Ledger `6040321`), stolen-passport `WalletNotLinked #23` (`tx: 441b4f16...`, Ledger `6040414`), and Policy V1 -> V2 upgrade (`tx: 2838c9a3...`) where stale V1 borrows fail while active V1 loans repay safely.
-- **Narration:** "Both invalid Groth16 pairings and non-canonical `n + r` Soroban modulus attacks fail cleanly on-chain, replay nullifiers lock double-spends, and versioned policies let pools upgrade without breaking active borrowers."
-
----
-
-## Reproducible Demo Commands
+## Commands
 
 ```powershell
-npx tsx scripts/seed.ts
-npx tsx scripts/demo.ts
+npx tsx scripts/deploy.ts
+npx tsx scripts/demo-v3.ts
+npx tsx scripts/keeper-v3.ts
 npm --prefix apps/web run start
 ```
+
+`scripts/demo.ts` and `scripts/demo-rejections.ts` reproduce the V1 evidence.

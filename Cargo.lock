@@ -182,6 +182,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
+name = "asset-registry"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "zekcap-protocol-types",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -374,6 +382,21 @@ dependencies = [
  "zekcap-sdk",
  "zekcap-test-utils",
  "zk-verifier",
+]
+
+[[package]]
+name = "credit-controller-v3"
+version = "0.1.0"
+dependencies = [
+ "asset-registry",
+ "credential-registry",
+ "oracle-router",
+ "soroban-sdk",
+ "tier-policy-registry",
+ "zekcap-fixed-point",
+ "zekcap-interfaces",
+ "zekcap-protocol-types",
+ "zekcap-sdk",
 ]
 
 [[package]]
@@ -1143,6 +1166,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "lending-market-v3"
+version = "0.1.0"
+dependencies = [
+ "asset-registry",
+ "credential-registry",
+ "credit-controller-v3",
+ "lending-vault",
+ "oracle-router",
+ "soroban-sdk",
+ "tier-policy-registry",
+ "zekcap-fixed-point",
+ "zekcap-interfaces",
+ "zekcap-protocol-types",
+ "zekcap-sdk",
+ "zekcap-test-utils",
+ "zk-verifier-v3",
+]
+
+[[package]]
+name = "lending-vault"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "zekcap-fixed-point",
+ "zekcap-protocol-types",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1227,6 +1278,16 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "oracle-router"
+version = "0.1.0"
+dependencies = [
+ "asset-registry",
+ "soroban-sdk",
+ "zekcap-interfaces",
+ "zekcap-protocol-types",
+]
 
 [[package]]
 name = "p256"
@@ -1926,6 +1987,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tier-policy-registry"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "zekcap-protocol-types",
+ "zekcap-sdk",
+]
+
+[[package]]
 name = "time"
 version = "0.3.55"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2172,12 +2242,19 @@ dependencies = [
 name = "zekcap-protocol-suite"
 version = "0.1.0"
 dependencies = [
+ "asset-registry",
  "credential-registry",
  "credit-controller",
+ "credit-controller-v3",
  "lending-market",
+ "lending-market-v3",
+ "lending-vault",
+ "oracle-router",
  "policy-registry",
  "soroban-sdk",
+ "tier-policy-registry",
  "zekcap-fixed-point",
+ "zekcap-interfaces",
  "zekcap-protocol-types",
  "zekcap-sdk",
  "zekcap-test-utils",
@@ -2253,6 +2330,15 @@ name = "zk-verifier"
 version = "0.1.0"
 dependencies = [
  "soroban-poseidon",
+ "soroban-sdk",
+ "zekcap-protocol-types",
+ "zekcap-test-utils",
+]
+
+[[package]]
+name = "zk-verifier-v3"
+version = "0.1.0"
+dependencies = [
  "soroban-sdk",
  "zekcap-protocol-types",
  "zekcap-test-utils",

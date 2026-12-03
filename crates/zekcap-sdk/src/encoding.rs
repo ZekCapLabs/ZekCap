@@ -17,6 +17,15 @@ pub const TAG_PROOF_DOMAIN: u32 = 13;
 /// Leaf schema 2 adds the owner wallet binding (ADR 0003).
 pub const SCHEMA_VERSION: u32 = 2;
 pub const CIRCUIT_VERSION_V1_NUM: u32 = 1;
+/// `CreditAuthorizationV3` (ADR 0005). Gives V3 its own proof domain under the same credit domain.
+pub const CIRCUIT_VERSION_V3_NUM: u32 = 3;
+pub const TAG_TIER_POLICY_1: u32 = 20;
+pub const TAG_TIER_POLICY_2: u32 = 21;
+pub const TAG_TIER_POLICY_3: u32 = 22;
+pub const TAG_TIER_POLICY_4: u32 = 23;
+pub const TAG_TIER_POLICY_5: u32 = 24;
+pub const TAG_TIER_POLICY_6: u32 = 25;
+pub const TAG_TIER_POLICY_FINAL: u32 = 26;
 
 pub const MAX_BPS: u32 = 10_000;
 pub const MAX_COLLATERAL_BPS: u32 = 30_000;
@@ -266,6 +275,69 @@ mod poseidon_ops {
     }
 
     /// Validates policy term bounds and computes the canonical 2-layer Poseidon `policy_hash`.
+    /// V3 tier policy hash over every term (ADR 0005). Seven chained Poseidon calls of at most five
+    /// inputs, mirrored by `TierPolicyHashV3` in the circuit and by `apps/web/lib/v3/policy.ts`.
+    pub fn compute_tier_policy_hash(
+        env: &Env,
+        market_binding: &BytesN<32>,
+        tier_id: u32,
+        version: u32,
+        t: &zekcap_protocol_types::v3::TierTerms,
+    ) -> Result<BytesN<32>, ZekCapError> {
+        let n = |v: i128| bounded_i128_to_u256(env, v);
+        let u = |v: u32| U256::from_u32(env, v);
+        let h1 = poseidon5(
+            env,
+            &u(TAG_TIER_POLICY_1),
+            &canonical_bytes_to_u256(env, market_binding)?,
+            &u(tier_id),
+            &u(version),
+            &u(t.collateral_bps),
+        )?;
+        let h2 = poseidon5(
+            env,
+            &u(TAG_TIER_POLICY_2),
+            &u(t.reserve_bps),
+            &u(t.maintenance_bps),
+            &u(t.apr_bps),
+            &u(t.guarantee_apr_bps),
+        )?;
+        let h3 = poseidon5(
+            env,
+            &u(TAG_TIER_POLICY_3),
+            &n(t.min_income)?,
+            &u(t.max_dti_bps),
+            &n(t.min_liquid)?,
+            &n(t.min_net_assets)?,
+        )?;
+        let h4 = poseidon5(
+            env,
+            &u(TAG_TIER_POLICY_4),
+            &u64_to_u256(env, t.min_relationship_days),
+            &u(t.required_flags),
+            &u(t.max_risk_ratio_bps),
+            &u(t.haircut_bps),
+        )?;
+        let h5 = poseidon5(
+            env,
+            &u(TAG_TIER_POLICY_5),
+            &n(t.max_loan_usd)?,
+            &u64_to_u256(env, t.min_duration),
+            &u64_to_u256(env, t.max_duration),
+            &u(t.history_rule_version),
+        )?;
+        let h6 = poseidon5(
+            env,
+            &u(TAG_TIER_POLICY_6),
+            &n(t.min_volume_usd)?,
+            &u(t.min_count),
+            &h1,
+            &h2,
+        )?;
+        let out = poseidon5(env, &u(TAG_TIER_POLICY_FINAL), &h3, &h4, &h5, &h6)?;
+        u256_to_canonical_bytes(env, &out)
+    }
+
     pub fn compute_policy_hash(
         env: &Env,
         market_binding: &BytesN<32>,

@@ -4,21 +4,15 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAppContext } from "../components/WalletContext";
 import { ZekCapPointCloudHero } from "../components/ZekCapPointCloudHero";
-import { Faq, LiveQuote, SolvencyCheck, TierLadder } from "../components/Landing";
+import { Faq } from "../components/Landing";
+import { LiveQuoteV3, SolvencyCheckV3, TierLadderV3 } from "../components/v3/LandingV3";
+import { DAY, V3_ASSETS, formatUsd, hasV3, marketClient, vaultClient, verifierClient } from "../lib/v3";
 import { PrivacyBeam } from "../components/motion/PrivacyBeam";
 import { Roadmap } from "../components/motion/Roadmap";
 import { createProtocolClients } from "../lib/rpc";
-import { formatZusd, shortenHash } from "../lib/amounts";
+import { shortenHash } from "../lib/amounts";
 import { loadRejectionCases, type RejectionCase } from "../lib/manifest";
 
-interface MarketSnapshot {
-  key: "A" | "B";
-  availableLiquidity: bigint;
-  outstandingPrincipal: bigint;
-  aprBps: number;
-  collateralBps: number;
-  durationSec: bigint;
-}
 
 const STEPS = [
   {
@@ -27,7 +21,7 @@ const STEPS = [
   },
   {
     title: "Lock and borrow",
-    text: "Choose a tier and an amount. The contract prices your XLM, locks it and sends tUSDC in one transaction you sign once.",
+    text: "Choose an asset, a tier, an amount and a term. The contract prices your XLM, locks it and sends the loan from that asset's vault in one transaction you sign once.",
   },
   {
     title: "Repay, get XLM back",
@@ -39,12 +33,32 @@ const STEPS = [
 export default function HomePage() {
   const { manifest, appMode } = useAppContext();
   const isProd = appMode === "production";
-  const [markets, setMarkets] = useState<MarketSnapshot[]>([]);
   const [activeRoot, setActiveRoot] = useState<{ version: number; rootHex: string } | null>(null);
   const [vkInfo, setVkInfo] = useState<{ nPublic: number; vkHash: string } | null>(null);
   const [capCase, setCapCase] = useState<RejectionCase | null>(null);
   const [refusedCount, setRefusedCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [vaultUsd, setVaultUsd] = useState<bigint | null>(null);
+
+  useEffect(() => {
+    if (!hasV3(manifest)) return;
+    let cancelled = false;
+    Promise.all(
+      V3_ASSETS.map(async (a) => {
+        const [state, q] = await Promise.all([
+          vaultClient(manifest, a).get_state().then((r) => r.result),
+          marketClient(manifest, a).quote({ tier_id: 0, principal: a.sample, duration: 30n * DAY }).then((r) => r.result.unwrap()),
+        ]);
+        const units = state.senior_cash + state.senior_receivable + state.junior_cash;
+        return (units * q.debt_price) / 10n ** BigInt(a.decimals);
+      })
+    )
+      .then((v) => !cancelled && setVaultUsd(v.reduce((x, y) => x + y, 0n)))
+      .catch(() => !cancelled && setVaultUsd(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [manifest]);
 
   useEffect(() => {
     loadRejectionCases().then((cases) => {
@@ -59,35 +73,11 @@ export default function HomePage() {
     (async () => {
       try {
         const clients = createProtocolClients(manifest);
-        const { marketA, marketB } = manifest.contracts;
-        const [poolA, poolB, polA, polB, root, vk] = await Promise.all([
-          clients.marketA.get_pool(),
-          clients.marketB.get_pool(),
-          clients.policyRegistry.get_active_policy({ market: marketA.contractId }),
-          clients.policyRegistry.get_active_policy({ market: marketB.contractId }),
+        const [root, vk] = await Promise.all([
           clients.credentialRegistry.active_root(),
-          clients.zkVerifier.vk_metadata(),
+          hasV3(manifest) ? verifierClient(manifest).vk_metadata() : clients.zkVerifier.vk_metadata(),
         ]);
         if (cancelled) return;
-        setMarkets(
-          (
-            [
-              ["A", poolA, polA],
-              ["B", poolB, polB],
-            ] as const
-          ).map(([key, pool, policy]) => {
-            const p = pool.result.unwrap();
-            const t = policy.result.unwrap();
-            return {
-              key,
-              availableLiquidity: p.available_liquidity,
-              outstandingPrincipal: p.outstanding_principal,
-              aprBps: t.apr_bps,
-              collateralBps: t.collateral_bps,
-              durationSec: t.duration_seconds,
-            };
-          })
-        );
         if (root.result.isOk()) {
           const r = root.result.unwrap();
           setActiveRoot({ version: r.version, rootHex: Buffer.from(r.root).toString("hex") });
@@ -105,7 +95,6 @@ export default function HomePage() {
     };
   }, [manifest]);
 
-  const totalTvl = markets.reduce((acc, m) => acc + m.availableLiquidity + m.outstandingPrincipal, 0n);
   const unavailable = loading ? "Loading..." : "Unavailable";
 
   return (
@@ -114,7 +103,8 @@ export default function HomePage() {
         metrics={{
           protocolVersion: manifest?.protocolVersion ?? 30,
           contractCount: manifest ? Object.keys(manifest.contracts).length : 6,
-          totalTvlFormatted: markets.length > 0 ? formatZusd(totalTvl, { maxFractionDigits: 0 }) : unavailable,
+          totalTvlFormatted: vaultUsd !== null ? formatUsd(vaultUsd, 0) : unavailable,
+          provingText: "Groth16, 18 signals",
           activeRootText: activeRoot ? `v${activeRoot.version}` : unavailable,
           vkShort: vkInfo ? shortenHash(vkInfo.vkHash, 6, 6) : unavailable,
           loadingOnChain: loading,
@@ -122,7 +112,7 @@ export default function HomePage() {
       />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-20 sm:space-y-28">
-        <LiveQuote />
+        <LiveQuoteV3 />
 
         <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24">
           <h2 id="how-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
@@ -147,29 +137,30 @@ export default function HomePage() {
             {isProd
               ? "Runs natively on Stellar Soroban with Varial Wallet or hardware signer support. "
               : "Runs on Stellar Testnet with free test money. You need the Varial browser extension. "}
-            <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]">
-              {isProd ? "Open borrower onboarding" : "Start with step 1"}
+            <Link href="/onboarding" className="text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]">
+              Start onboarding
             </Link>
           </p>
         </section>
 
-        <TierLadder />
+        <TierLadderV3 />
 
         <section aria-labelledby="limit-title" className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <h2 id="limit-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.06]">
-              One credit limit across all lenders
+              One credit limit across all assets
             </h2>
             <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#b5b08f]">
-              Lenders do not see each other&apos;s customers, so a borrower could take the full limit from
-              each of them. ZekCap counts every loan against one limit on-chain. A perfectly valid proof
-              is still refused when the limit would be exceeded.
+              Separate vaults do not see each other&apos;s borrowers, so a borrower could take the full limit
+              from each of them. ZekCap counts every loan, in every asset, against one USD limit on-chain, at
+              the higher of its booked value and the live oracle price. A valid proof is still refused when
+              the limit would be exceeded.
             </p>
           </div>
           <div className="lg:col-span-7 rounded-xl border border-[#4D1212] bg-[#130c0d] p-5 sm:p-6">
             <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium text-[#DCD8B1]">Example: limit of 10,000</span>
-              <span className="font-mono tabular-nums text-[#86E8B7]">5,500 used</span>
+              <span className="font-medium text-[#DCD8B1]">Example: limit of $10,000</span>
+              <span className="font-mono tabular-nums text-[#86E8B7]">$5,500 used</span>
             </div>
             <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-[#4D1212]/40" aria-hidden="true">
               <div className="bg-[#86E8B7]" style={{ width: "30%" }} />
@@ -177,15 +168,15 @@ export default function HomePage() {
             </div>
             <ul className="mt-5 space-y-2.5 text-sm">
               <li className="flex justify-between gap-4">
-                <span className="text-[#b5b08f]">Lender A, 3,000</span>
+                <span className="text-[#b5b08f]">tUSDC loan, $3,000</span>
                 <span className="font-mono text-xs uppercase tracking-wide text-[#86E8B7]">Approved</span>
               </li>
               <li className="flex justify-between gap-4">
-                <span className="text-[#b5b08f]">Lender B, 2,500</span>
+                <span className="text-[#b5b08f]">tEURC loan, $2,500</span>
                 <span className="font-mono text-xs uppercase tracking-wide text-[#DCD8B1]">Approved</span>
               </li>
               <li className="flex justify-between items-center gap-4 pt-2 border-t border-[#321a1c]">
-                <span className="text-[#DCD8B1]">Lender B, 5,000 more with a valid proof</span>
+                <span className="text-[#DCD8B1]">tETH loan, $5,000 more with a valid proof</span>
                 <span className="rounded bg-[#4D1212] border border-[#922c2c]/60 px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-[#f2c6c2]">Refused</span>
               </li>
             </ul>
@@ -206,11 +197,11 @@ export default function HomePage() {
           note={
             isProd
               ? "Zero-knowledge credit proofs run strictly inside your browser Web Worker. Income, monthly obligations, and net liquid assets never touch the Stellar ledger."
-              : "Testnet demo with synthetic borrowers, not audited, no full anonymity. The ZUSD pools lend the same test token they hold as collateral; the XLM pools lend tUSDC against test XLM."
+              : "Testnet demo with synthetic borrowers, not audited, no full anonymity. Loans are paid in project-issued test tokens priced through real Reflector feeds, against test XLM."
           }
         />
 
-        <SolvencyCheck />
+        <SolvencyCheckV3 />
 
         <Roadmap />
 
@@ -229,8 +220,8 @@ export default function HomePage() {
                 live: refusedCount !== null ? `${refusedCount} attacks refused on-chain` : unavailable,
               },
               {
-                href: "/proof",
-                title: "Proof Workbench",
+                href: "/profile#proof",
+                title: "Proof studio",
                 text: "Make a proof in your browser and read its public signals.",
                 live: vkInfo ? `${vkInfo.nPublic} public signals, key ${shortenHash(vkInfo.vkHash, 6, 6)}` : unavailable,
               },
@@ -243,12 +234,10 @@ export default function HomePage() {
                   : unavailable,
               },
               {
-                href: "/markets",
-                title: "Lend",
-                text: isProd
-                  ? "Supply stablecoin liquidity to overcollateralized institutional credit pools and earn fixed borrower yield."
-                  : "Put test ZUSD into a pool and earn the interest borrowers pay.",
-                live: markets.length > 0 ? markets.map((m) => `Lender ${m.key} ${formatZusd(m.availableLiquidity, { maxFractionDigits: 0 })} free`).join(", ") : unavailable,
+                href: "/vaults",
+                title: "Fund a vault",
+                text: "Lend (senior) for the interest borrowers pay, or cover (junior) for the premium and the first loss. Returns are variable.",
+                live: vaultUsd !== null ? `${formatUsd(vaultUsd, 0)} across 4 vaults` : unavailable,
               },
             ].map((r) => (
               <li key={r.href}>

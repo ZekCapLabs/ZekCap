@@ -1,0 +1,98 @@
+{
+  "measuredAt": "2026-12-03T14:36:22.809Z",
+  "environment": {
+    "os": "win32 x64",
+    "cpuModel": "AMD Ryzen 5 7500F 6-Core Processor             ",
+    "cpuCores": 12,
+    "ramGb": 16,
+    "nodeVersion": "v22.13.1"
+  },
+  "circuit": {
+    "name": "CreditAuthorizationV3",
+    "constraints": 12058,
+    "publicSignals": 18,
+    "artifactsBytes": {
+      "wasm": 3060796,
+      "zkey": 11361184,
+      "verificationKey": 6491
+    }
+  },
+  "provingSingleThreadNodeMs": {
+    "warmupMs": 2582,
+    "runsMs": [
+      2067,
+      2100,
+      2098,
+      2181,
+      2091
+    ],
+    "p50Ms": 2098,
+    "p95Ms": 2181
+  },
+  "wasmSizesBytes": {
+    "asset_registry": 7720,
+    "oracle_router": 8448,
+    "tier_policy_registry": 42749,
+    "zk_verifier_v3": 6669,
+    "credit_controller_v3": 58240,
+    "lending_vault": 23684,
+    "lending_market_v3": 36161
+  },
+  "testnetTransactions": {
+    "verifierAccepts": {
+      "txHash": "a91f919e2fd0a86b5d3ad9d18a09efad9d4cc172d65b53a49981af7e1efd4c21",
+      "ledger": 6055737,
+      "declaredInstructions": 33922406,
+      "diskReadBytes": 0,
+      "writeBytes": 0,
+      "resourceFeeStroops": "18660",
+      "feeChargedStroops": "13953"
+    },
+    "verifierRejects": {
+      "txHash": "f909846ad9599d0d9e9c40023b046c931feeca705bda280c652ea9abd0a4ef5f",
+      "ledger": 6055738,
+      "declaredInstructions": 33922406,
+      "diskReadBytes": 0,
+      "writeBytes": 0,
+      "resourceFeeStroops": "18660",
+      "feeChargedStroops": "13953"
+    },
+    "borrowUsdc": {
+      "txHash": "38aab8e5a37dc73912219d8f8eea25582c2af143a0cd15a0fb1d897728a0d379",
+      "ledger": 6055739,
+      "declaredInstructions": 47040170,
+      "diskReadBytes": 268,
+      "writeBytes": 6212,
+      "resourceFeeStroops": "14661237",
+      "feeChargedStroops": "12751142"
+    },
+    "borrowEurc": {
+      "txHash": "a28a421f763297b1164ff6757c2f65b335ed9b4c2e962608fa40d1a46558e939",
+      "ledger": 6055741,
+      "declaredInstructions": 49204550,
+      "diskReadBytes": 268,
+      "writeBytes": 6296,
+      "resourceFeeStroops": "15747922",
+      "feeChargedStroops": "13696229"
+    },
+    "repayUsdc": {
+      "txHash": "8cc9ecef00bfa827c1fe38a9eed6158a78b79ae94a75eb5896aef260f1a22db4",
+      "ledger": 6055744,
+      "declaredInstructions": 4276728,
+      "diskReadBytes": 268,
+      "writeBytes": 5464,
+      "resourceFeeStroops": "37574",
+      "feeChargedStroops": "32114"
+    },
+    "repayEurc": {
+      "txHash": "8742072295ed9f3c58517488bce7df86d951920813a0a3fcffd3a1f5268033c6",
+      "ledger": 6055745,
+      "declaredInstructions": 4251110,
+      "diskReadBytes": 268,
+      "writeBytes": 5368,
+      "resourceFeeStroops": "37525",
+      "feeChargedStroops": "32065"
+    }
+  },
+  "note": "declaredInstructions are the limits set from simulation for each submitted transaction, not the metered amount."
+}
