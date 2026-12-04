@@ -1,6 +1,6 @@
 # ZekCap Demo and Video Script (V3, 3:00 or less)
 
-One recording covers Track A (multi-contract, Caatinga) and Track B (zero knowledge). Everything shown runs on Stellar Testnet. Live site: https://zekcap.79-137-204-191.nip.io (or `npm --prefix apps/web run start`, port 3000).
+One recording covers Track A (multi-contract, Caatinga) and Track B (zero knowledge). Everything shown runs on Stellar Testnet. Live site: https://zekcap.tech (or `npm --prefix apps/web run start`, port 3000).
 
 ## Reference state
 
@@ -36,6 +36,29 @@ One recording covers Track A (multi-contract, Caatinga) and Track B (zero knowle
 | 1:55-2:20 | `/vaults/tusdc` | Senior (Lend) and junior (Cover) tranches, free cash, reserve, preview of shares, the first-loss acknowledgment. "Lenders choose their risk; returns are variable, not promised." |
 | 2:20-2:45 | `/security-lab` | V3 panel: on-chain `true` and `false` from the verifier; run the four live probes (valid, principal + 1, nullifier + r, 17 signals). Simulated refusals labelled as simulation: understated risk #69, replay #50, Sapphire #64, healthy liquidation #72. V1 panel: FAILED on-chain transactions, including the shared limit #11 and the stolen passport #23. |
 | 2:45-3:00 | `/` track and FAQ | What runs today and the limits: test tokens, single-party trusted setup, not audited, liquidation needs a buyer. |
+
+## Screenshots
+
+Captured on 2026-12-02 from the V1 interface (ZUSD markets, 12-signal proof). The V3 dashboard, vaults and tier screens replace these pages in the current app; the video recording will show them.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="./screenshots/01-hero.png" alt="Overview" /><br /><sub>Overview: entry page and live pool liquidity</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/02-passport.png" alt="Passport" /><br /><sub>Passport held in browser memory and the shared credit gauge</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="./screenshots/03-borrow-varial.png" alt="Borrow with Varial" /><br /><sub>Borrow: local proof and Varial signature</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/04-borrow-tx-stellar-expert.png" alt="Borrow on Stellar Expert" /><br /><sub>Confirmed <code>borrow()</code> on Stellar Expert (ledger 6044050)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="./screenshots/05-portfolio-repay.png" alt="Portfolio and repay" /><br /><sub>Portfolio: shared exposure across markets and repay</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/06-proof-workbench.png" alt="Proof workbench" /><br /><sub>Proof workbench: 9,387 constraints, 12 public signals, artifact hashes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="./screenshots/07-security-lab.png" alt="Security Lab" /><br /><sub>Security Lab: 7 FAILED attack transactions and live probes</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/08-caatinga-protocol.png" alt="Caatinga protocol page" /><br /><sub>Protocol page: Caatinga-wired contracts read from the manifest</sub></td>
+  </tr>
+</table>
 
 ## Commands
 

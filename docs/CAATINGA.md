@@ -30,7 +30,7 @@ Instead of copying contract addresses manually between deploy commands:
   - `creditController.register_market` (`marketA`, `marketB`)
   - `policyRegistry.register_market_owner` (`marketA`, `marketB`)
 - Link read-back (`postDeployRead`, part of `ctg wire`) checks `is_issuer`, `is_market_enabled` and `get_market_owner` on-chain and fails the wire if one is wrong. Transcript: [evidence/caatinga-status.md](./evidence/caatinga-status.md).
-- Read-only smoke assertions (`smoke.reads`, executed via `ctg smoke`) assert `is_issuer == true`, `is_market_enabled(marketA) == true`, `is_market_enabled(marketB) == true`, plus `zkVerifier.vk_metadata()` and `marketA/B.get_pool()`.
+- Read-only smoke assertions (`smoke.reads`, executed via `ctg smoke`) assert `is_issuer == true`, `is_market_enabled(marketA) == true`, `is_market_enabled(marketB) == true`, plus `zkVerifier.vk_metadata()` and `get_pool()` on `marketA`, `marketB`, `xlmMarketQ` and `xlmMarketO` (8 reads).
 
 ---
 
@@ -44,6 +44,6 @@ Instead of copying contract addresses manually between deploy commands:
 | `ctg generate --network testnet` | Generates typed Soroban contract clients per instance | `./sdk/bindings/<contractName>` |
 | `ctg status --network testnet --strict` | Validates deployed contract hashes vs local WASM & binding freshness (`status === "fresh"`) | Clean table / JSON status |
 | `ctg smoke --network testnet --source zekcap-deployer` | Executes declarative read-only RPC assertions | Verified wiring smoke pass |
-| `ctg upgrade <contract> --if-changed --no-build` | Safely upgrades an individual contract in place when WASM changes | Updated artifact hash |
+| `ctg upgrade <contract> --if-changed --no-build` | Not used: no ZekCap contract has an upgrade entry point, so a changed contract is deployed again | n/a |
 
 For genuine Caatinga friction encountered during Windows + Testnet Protocol 30 integration (including BN254 `curve` restrictions in `@caatinga/zk` and `C...` StrKey alias resolution in `postDeploy`/`smoke.reads`), see [docs/CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md).

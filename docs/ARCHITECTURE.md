@@ -66,7 +66,7 @@ flowchart TD
 2. **Market Deployment & Policy Snapshot (`PolicyRegistry`):**
    - `Caatinga` deploys base registries/verifier first (`credentialRegistry`, `policyRegistry`, `zkVerifier`), then `creditController`, then `marketA` and `marketB`.
    - `ctg wire` sets authorized issuers (`set_issuer`), registers markets (`register_market`), and registers market owners (`register_market_owner`).
-   - Market owners publish and activate immutable `(market, version)` policies in `PolicyRegistry`. On-chain `compute_policy_hash` binds 7 policy fields (`market_binding`, `version`, `min_income`, `max_dti_bps`, `min_assets`, `collateral_bps`, `apr_bps`, `duration_seconds`, `max_principal`) using the identical 2-layer Poseidon cascade computed by `CreditAuthorizationV1`.
+   - Market owners publish and activate immutable `(market, version)` policies in `PolicyRegistry`. On-chain `compute_policy_hash` binds 9 policy fields (`market_binding`, `version`, `min_income`, `max_dti_bps`, `min_assets`, `collateral_bps`, `apr_bps`, `duration_seconds`, `max_principal`) using the identical 2-layer Poseidon cascade computed by `CreditAuthorizationV1`.
 3. **Atomic Borrow Execution (`LendingMarket.borrow`):**
    - Borrower signs the root `SorobanAuthorizationEntry` authorizing `LendingMarket.borrow` with nested sub-invocations (`CreditController.authorize_and_reserve` and `SAC.transfer`).
    - `LendingMarket` verifies pool liquidity, pause state, active policy solvency (`collateral >= principal + interest`), slippage bounds (`max_collateral`, `max_interest`), calls `CreditController.authorize_and_reserve`, pulls ZUSD collateral, transfers ZUSD principal to the borrower, and snapshots immutable loan terms in `Persistent` storage.
@@ -121,7 +121,7 @@ flowchart TD
     C --> T
     C --> A
     C --> O
-    C -- "exposure, credit domain, wallet links" --> L
+    C -- "exposure, credit domain" --> L
     C -- "verify" --> Z
     O --> R
     O --> A

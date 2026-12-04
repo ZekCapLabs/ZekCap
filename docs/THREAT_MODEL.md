@@ -11,7 +11,7 @@
 3. **Nullifier Uniqueness & Replay Protection:** Valid proofs cannot be replayed on the same market, across markets, or via alternative BN254 modulus `n + r` representations.
 4. **Issuer Merkle Root Authority:** Only authorized issuers (`is_issuer == true`) can publish monotonically versioned roots; prior roots cannot be silently reactivated after retirement or revocation.
 5. **Policy Immutability & Custody:** Historical policy versions are immutable; active loans snapshot policy terms (`interest`, `collateral`, `due_at`) at origination; market SAC custody satisfies `sac_balance >= available_liquidity + locked_collateral_total`.
-6. **Proving Key & Verifier Correspondence:** Browser proving artifacts (`.wasm`, `.zkey`, `verification_key.json`) match on-chain `zk-verifier.vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC = 11`).
+6. **Proving Key & Verifier Correspondence:** Browser proving artifacts (`.wasm`, `.zkey`, `verification_key.json`) match on-chain `zk-verifier.vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC = 12`; `N_PUBLIC = 18` for `zk-verifier-v3`).
 
 ---
 

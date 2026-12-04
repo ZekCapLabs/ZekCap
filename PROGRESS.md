@@ -2,7 +2,7 @@
 
 **Project:** ZekCap (ZK Credit Passport & Shared Exposure Controller on Stellar Soroban)  
 **Target:** Stellar Testnet Hackathon — Track A (*Multi-Contract & Composable DeFi*) + Track B (*Zero-Knowledge & Privacy*)  
-**Requirements:** [docs/ACCEPTANCE_CRITERIA.md](./docs/ACCEPTANCE_CRITERIA.md)
+**Requirements:** [docs/SUBMISSION.md](./docs/SUBMISSION.md)
 
 ---
 
@@ -94,7 +94,7 @@
 - Hardened private credential storage (`apps/web/lib/passport.ts`, `WalletContext.tsx`, `apps/web/app/passport/page.tsx`): purged legacy `localStorage`, defaulting `subjectSecretHex` strictly to React Context RAM with explicit volatile `sessionStorage` tab opt-in, plus added permissionless `Settle Default` + due countdown UI on `/portfolio`.
 - Replaced `mock_all_auths` after setup in `tests/protocol-suite/tests/integration.rs` with explicit nested `MockAuth` invocations and zero-auth permissionless `settle_default`.
 - Deployed and proved a 3rd independent `lending-market` instance (`Market C`: `CDNJHH4STHEP5CH3LJBD2TKVWKGEYWALQZQQ7NM2U5TB6FPCF3ADTTSL`, [deployments/testnet/market-c-evidence.json](./deployments/testnet/market-c-evidence.json)) plugged into the existing `CreditController` (`CBSKSFVWD5K6ETPYIFEUEG5K6PJRAG3G65VN6IREB5JTE2LN2MVDFGQG`), completing live policy activation, Groth16 borrow, exposure tracking, repay, LP withdraw, and clean disable.
-- Added Chromium connected-wallet Varial E2E automation ([scripts/smoke-wallet-e2e.ts](./scripts/smoke-wallet-e2e.ts)) covering `/` M1 readiness, `/passport` vault security, `/proof` Web Worker, `/markets/A`, live `/borrow`, and `/portfolio` repay, and published live HTTPS at `https://zekcap.79-137-204-191.nip.io`.
+- Added Chromium connected-wallet Varial E2E automation ([scripts/smoke-wallet-e2e.ts](./scripts/smoke-wallet-e2e.ts)) covering `/` M1 readiness, `/passport` vault security, `/proof` Web Worker, `/markets/A`, live `/borrow`, and `/portfolio` repay, and published the live HTTPS app (now at `https://zekcap.tech`).
 
 ### Clean-Clone Reproducibility & Prover Fixes (2026-12-01, `DONE`)
 - `package-lock.json` was missing `buffer`, `base64-js` and `ieee754`, so `npm ci` failed on a fresh clone. Lock file resynced.
@@ -113,7 +113,7 @@
 - Vitest suite now has 41 tests (4 new in `tests/encoding/rejections.test.ts`), 3 of 3 runs green. Rust 26/26.
 
 ### Requirement Audit Against the Official Bounty Text (2026-12-01, `DONE`)
-- Rewrote [docs/ACCEPTANCE_CRITERIA.md](./docs/ACCEPTANCE_CRITERIA.md) with one row per official rule and deliverable. Open: demo video. Partial: `configure_domains` runs outside `ctg wire`.
+- Rewrote [docs/SUBMISSION.md](./docs/SUBMISSION.md) with one row per official rule and deliverable. Open: demo video. Partial: `configure_domains` runs outside `ctg wire`.
 - Added `postDeployRead` to `caatinga.config.ts`. `ctg wire` now reads five links back from Testnet. Verified both ways: exit 0 on the real deployment, exit 1 (`CAATINGA_POST_DEPLOY_VERIFY_FAILED`) with a wrong expected owner.
 - Added explicit proof guarantees and non-guarantees to the threat model, open risks to `COMPOSABILITY.md`, a rendered diagram to the README and [docs/evidence/caatinga-status.md](./docs/evidence/caatinga-status.md).
 - Fixed `ARCHITECTURE.md`: `settle_default` moves `min(collateral, debt)` and returns the surplus, it does not claim the whole collateral.
@@ -140,7 +140,7 @@
 - `ctg wire` ran four times on the new deployment: exit 0 three times, exit 1 once with a deliberately wrong expected controller for Market A (`CAATINGA_POST_DEPLOY_VERIFY_FAILED`).
 - The two stuck 3,000 ZUSD loans (#18, #19) stay on the retired Market A and no longer appear on the site. The new markets end the demo runs with zero outstanding principal and zero locked collateral.
 - Results: Rust 28/28 (2 new: `init_domains_binds_the_network_and_its_own_address`, `rewiring_does_not_enable_a_disabled_market`; the second fails against the old `register_market`), vitest 50/50, web typecheck, lint, build, smoke-web 13 routes, newcomer E2E on desktop and at 375 px.
-- `ACCEPTANCE_CRITERIA.md`: the wiring rule is now Met. Friction log FL-010 and FL-011.
+- `ACCEPTANCE_CRITERIA.md` (now `docs/SUBMISSION.md`): the wiring rule is now Met. Friction log FL-010 and FL-011.
 
 ### V3 Slice: Borrow tUSDC Against XLM (2026-12-03, `DONE` on Testnet, site not deployed)
 - Partner's V3 spec received. Scope for this deadline in [ADR 0004](./docs/adr/0004-xlm-collateral-tusdc-markets.md): native XLM collateral, synthetic tUSDC debt, Reflector oracle, Quartz and Onyx tiers, liquidation. Reputation tiers, junior tranche and other assets are deferred.

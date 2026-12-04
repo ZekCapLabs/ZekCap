@@ -94,7 +94,7 @@ LendingMarketV3.borrow
   ├── TierPolicyRegistry.get_active
   ├── CreditControllerV3.authorize_and_reserve
   │     ├── CredentialRegistry, TierPolicyRegistry, AssetRegistry, OracleRouter (reprice open loans)
-  │     ├── CreditController (V1): exposure, credit domain, wallet links
+  │     ├── CreditController (V1): exposure, credit domain
   │     └── ZkVerifierV3.verify
   ├── SAC(XLM).transfer borrower -> market
   └── LendingVault.fund_loan -> SAC(debt).transfer vault -> borrower

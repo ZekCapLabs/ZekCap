@@ -18,6 +18,13 @@
    - `zekcap-lp-junior`: junior (Cover) tranche deposits
    - `zekcap-buyer`: buys liquidated collateral (`scripts/keeper-v3.ts`)
 
+   No script creates the last two identities. Create and fund them once before `setup-v3-roles.ts`:
+
+   ```powershell
+   stellar keys generate zekcap-lp-junior --network testnet --fund
+   stellar keys generate zekcap-buyer --network testnet --fund
+   ```
+
    Secrets stay in the Stellar CLI key store; nothing is written to the repository.
 
 ---

@@ -1,6 +1,13 @@
-# Requirements and Evidence
+# Caatinga Bounty Submission
 
-Each row quotes one rule or deliverable of the bounty and points to the evidence. Status is "Met", "Partial" or "Open". Checked against the deployment of 2026-12-04 (`ctg status --strict`: 21 instances, all `fresh`).
+ZekCap is submitted to two Stellar Caatinga bounty tracks: Multi-Contract & Composable DeFi, and Zero-Knowledge & Privacy. Each row below quotes one rule or deliverable and points to the evidence. Status is "Met", "Partial" or "Open". Checked against the deployment of 2026-12-04 (`ctg status --strict`: 21 instances, all `fresh`).
+
+## Summary
+
+| Track | Core evidence |
+|---|---|
+| Multi-Contract & Composable DeFi | 13 codebases, 21 instances wired by [caatinga.config.ts](../caatinga.config.ts) and `ctg wire`; current [ctg status and ctg smoke](./evidence/caatinga-status.md); auth tree tests; [COMPOSABILITY.md](./COMPOSABILITY.md) |
+| Zero-Knowledge & Privacy | Original [CreditAuthorizationV3](../circuits/credit_authorization_v3.circom) circuit (12,058 constraints, 18 signals); `zkVerifierV3` deployed by Caatinga; on-chain [`true`](https://stellar.expert/explorer/testnet/tx/a91f919e2fd0a86b5d3ad9d18a09efad9d4cc172d65b53a49981af7e1efd4c21) and [`false`](https://stellar.expert/explorer/testnet/tx/f909846ad9599d0d9e9c40023b046c931feeca705bda280c652ea9abd0a4ef5f); [THREAT_MODEL.md](./THREAT_MODEL.md) |
 
 ## Multi-Contract & Composable DeFi
 
@@ -39,5 +46,5 @@ Each row quotes one rule or deliverable of the bounty and points to the evidence
 | Link | Value |
 |---|---|
 | Repository | https://github.com/integral-830/ZekCap |
-| Live app (Testnet) | https://zekcap.79-137-204-191.nip.io |
+| Live app (Testnet) | https://zekcap.tech |
 | Video demo | V1: https://github.com/integral-830/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4 (V3 recording pending) |
