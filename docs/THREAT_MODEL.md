@@ -11,7 +11,7 @@
 3. **Nullifier Uniqueness & Replay Protection:** Valid proofs cannot be replayed on the same market, across markets, or via alternative BN254 modulus `n + r` representations.
 4. **Issuer Merkle Root Authority:** Only authorized issuers (`is_issuer == true`) can publish monotonically versioned roots; prior roots cannot be silently reactivated after retirement or revocation.
 5. **Policy Immutability & Custody:** Historical policy versions are immutable; active loans snapshot policy terms (`interest`, `collateral`, `due_at`) at origination; market SAC custody satisfies `sac_balance >= available_liquidity + locked_collateral_total`.
-6. **Proving Key & Verifier Correspondence:** Browser proving artifacts (`.wasm`, `.zkey`, `verification_key.json`) match on-chain `zk-verifier.vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC = 11`).
+6. **Proving Key & Verifier Correspondence:** Browser proving artifacts (`.wasm`, `.zkey`, `verification_key.json`) match on-chain `zk-verifier.vk_metadata()` (`CIRCUIT_HASH`, `VK_HASH`, `N_PUBLIC = 12`; `N_PUBLIC = 18` for `zk-verifier-v3`).
 
 ---
 
@@ -39,7 +39,7 @@ A valid `CreditAuthorizationV1` proof accepted by `CreditController` means that 
 - Unlinkability. `credit_id`, `allowance`, `amount` and the wallet address are public, and loans of one credential are linkable across markets.
 - Soundness against whoever ran the trusted setup. Phase 2 was a single-party demo ceremony.
 
-Every rejection path is covered by automated tests and by [six transactions rejected on Testnet](../deployments/testnet/rejection-evidence.json).
+Every rejection path is covered by automated tests and by [seven transactions rejected on Testnet](../deployments/testnet/rejection-evidence.json).
 
 ---
 
@@ -50,7 +50,7 @@ Every rejection path is covered by automated tests and by [six transactions reje
 | **Synthetic Local Issuer (`apps/issuer`)** | Accuracy of synthetic attributes (`income`, `debt`, `assets`, `allowance`), synthetic `subjectRef` Sybil screening, custody of local `roster.local.json`. | **Does NOT learn borrower `subject_secret`.** Cannot forge proofs spending borrower funds or create valid proofs without knowing `subject_secret`. |
 | **Borrower Client (`sdk/prover`, Web Worker)** | Safekeeping local `subject_secret` and local credential JSON; verifying SHA-256 artifact manifests before proving. | Zero trust on-chain: all financial constraints, domain separators, policy hashes, Merkle proofs, nullifiers, and allowances are cryptographically checked by `zk-verifier` and `credit-controller`. |
 | **Approved Lending Markets (`Market A`, `Market B`)** | Honest custody of pooled funds and honest invocation of `credit-controller.release(...)` upon loan repayment or default settlement. | Registered strictly by protocol `admin`; unregistered or forged market addresses fail `market.require_auth()` and `MarketEnabled` checks. |
-| **Protocol `admin`** | Key management for registering markets, pausing contracts in emergencies, rotating issuers, configuring initial domains (one-shot), and upgrading `zk-verifier`. | Cannot silently alter active loan terms, cannot reactivate retired/revoked Merkle roots, cannot overwrite historical policy versions, and cannot reconfigure controller domains once set. |
+| **Protocol `admin`** | Key management for registering markets, pausing contracts in emergencies, rotating issuers, and configuring initial domains (one-shot). It cannot swap the verifier: verifier addresses are fixed at deployment and no contract has an upgrade entry point. | Cannot silently alter active loan terms, cannot reactivate retired/revoked Merkle roots, cannot overwrite historical policy versions, and cannot reconfigure controller domains once set. |
 | **Groth16 BN254 Phase 2 Setup** | Demo ceremony contributed ephemeral randomness (`snarkjs zkey contribute`) and discarded toxic waste without persistence. | Single-party demo setup; **not** a production multi-party ceremony. |
 
 ---
@@ -121,3 +121,13 @@ Every rejection path is covered by automated tests and by [six transactions reje
 4. **Junior tranche is first loss.** Cover depositors can lose their reserve in a sale below principal; the UI asks for an explicit acknowledgment.
 5. **Public tier.** The tier ID and history version are public signals, so a loan reveals which tier the borrower qualified for.
 6. **Registered markets are trusted code.** The controller trusts the four admin-registered `lending-market-v3` instances to report repayments and sales honestly, as in V1.
+
+### Economic limits of the passport
+
+These are properties of the design, not bugs, and they bound what the passport can promise a lender.
+
+1. **Attributes are a snapshot, not a lock.** Income, assets and liabilities are checked when the issuer signs the credential. Nothing on-chain freezes them: a borrower can move or spend the assets the day after borrowing. What protects the lender is the XLM collateral, liquidation and, for the reduced-collateral tiers, the junior Cover tranche. A shorter credential expiry narrows the window but does not close it.
+2. **Allowance is not re-checked during a loan.** If the borrower's real finances get worse, the credential stays valid until it expires or the issuer revokes the root. Revocation blocks new loans; open loans keep their terms.
+3. **Sybil resistance comes from the issuer.** The controller links everything under one `credit_id`, but one person holding credentials from several distinct subjects gets several allowances. On-chain, nothing can tell two people from one person with two credentials. The issuer's one-commitment-per-subject rule is the only defense, which is why issuer trust is the first residual risk above.
+4. **History tiers raise the cost of Sybil abuse.** Sapphire (100%), Emerald (90%) and Diamond (70%) need 10 to 100 on-time loans of at least $100 held for at least 7 days, one counted loan per asset at a time. A fresh credential can only use Quartz (150%) or Onyx (130%), where the collateral alone covers the loan at origination. Diamond needs at least about 25 weeks of history per credential.
+5. **Collateral discounts move risk to Cover depositors.** Below 100% collateral the gap is backed by the junior tranche reserve (`fund_loan` refuses a loan when free junior cash is below the reserve). A default on a Diamond loan is a loss for Cover depositors, not for Lend depositors, until the junior reserve runs out.

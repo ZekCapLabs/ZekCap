@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Context document:** the partner's V3 migration spec (`docs/specs/V3-MIGRATION.md`)
+- **Context document:** the partner's V3 migration spec (internal)
 
 ## Context
 

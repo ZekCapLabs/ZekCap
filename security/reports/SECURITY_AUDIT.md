@@ -1,6 +1,10 @@
-# ZekCap Security Audit & Verification Report
+# ZekCap Internal Security Assessment and Adversarial Testing
 
-**Audit Date:** 2026-12-01  
+> This is an internal assessment by the ZekCap team: tool results, a Soroban and ZK checklist and adversarial tests. It is not a third-party audit, and ZekCap has not been audited. The file keeps its original name so existing links work.
+>
+> **Scope:** the V1 contracts and `CreditAuthorizationV1` as of 2026-12-01. V3 controls (ADR 0005) are covered by [THREAT_MODEL.md section 5](../../docs/THREAT_MODEL.md#5-v3-additions-adr-0005), the V3 contract tests and the live run in [v3-evidence.json](../../deployments/testnet/v3-evidence.json). On-chain FAILED attack transactions: [rejection-evidence.json](../../deployments/testnet/rejection-evidence.json).
+
+**Assessment Date:** 2026-12-01  
 **Target Workspace:** repository root (`crates/*`, `contracts/*`, `circuits/*`, `sdk/*`, `tests/protocol-suite/*`)  
 **Soroban SDK / Target:** `soroban-sdk 28.0.0`, `wasm32v1-none`, Protocol 30 Testnet  
 

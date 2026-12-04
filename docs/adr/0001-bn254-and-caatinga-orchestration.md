@@ -1,4 +1,4 @@
-# ADR 0001 — BN254 Groth16 + Poseidon Workflow with Caatinga Orchestration
+# ADR 0001: BN254 Groth16 + Poseidon Workflow with Caatinga Orchestration
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
@@ -32,5 +32,9 @@ Adopt **Option 2**:
 
 ## Consequences
 
-- `ctg zk` subcommands are bypassed for circuit compilation (`circuits/scripts/` handles Circom + snarkjs + SHA-256 artifact manifests reproducibly); Caatinga handles **all 6 contract deployments**, wiring, bindings, and `ctg status`.
+- `ctg zk` subcommands are bypassed for circuit compilation (`circuits/scripts/` handles Circom + snarkjs + SHA-256 artifact manifests reproducibly); Caatinga handles all contract deployments (6 at the time of this decision), wiring, bindings, and `ctg status`.
 - Recorded cleanly in `docs/CAATINGA_FRICTION_LOG.md` as justified under Track B rules (*"Use Caatinga's ZK workflow or justify an alternative"*).
+
+## Update 2026-12-04: V3
+
+The decision holds for `CreditAuthorizationV3` ([ADR 0005](./0005-v3-full-migration.md)). The V3 circuit uses the same Circom, BN254 and circomlib Poseidon stack, built by `circuits/scripts/build-circuit-v3.mjs`. `zkVerifierV3` is declared in `caatinga.config.ts` like every other contract: Caatinga builds and deploys it, passes its ID to `creditControllerV3` through `${contracts.zkVerifierV3.contractId}`, generates its bindings and checks it in `ctg status`. The deployment now has 21 instances from 13 codebases; current status output is in [caatinga-status.md](../evidence/caatinga-status.md).

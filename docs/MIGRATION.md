@@ -1,6 +1,6 @@
 # Migration from V1 to V3
 
-What changed for borrowers, lenders and operators when V3 (ADR 0005) went live on Testnet. Spec: [specs/V3-MIGRATION.md](./specs/V3-MIGRATION.md), section 13.
+What changed for borrowers, lenders and operators when V3 (ADR 0005) went live on Testnet. Design: [ADR 0005](./adr/0005-v3-full-migration.md).
 
 ## Principles
 
