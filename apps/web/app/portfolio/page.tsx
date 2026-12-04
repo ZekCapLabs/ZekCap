@@ -185,7 +185,7 @@ export default function PortfolioPage() {
   const loanTable = (
     <div className="overflow-x-auto">
       <table className="block md:table w-full text-left text-xs font-mono">
-        <thead className="hidden md:table-header-group bg-[#0b0809] text-[#8a8569] border-b border-[#321a1c]">
+        <thead className="hidden md:table-header-group bg-canvas text-muted border-b border-line">
           <tr>
             <th className="px-4 py-3">Loan</th>
             <th className="px-4 py-3">Amount</th>
@@ -196,7 +196,7 @@ export default function PortfolioPage() {
             <th className="px-4 py-3">Action</th>
           </tr>
         </thead>
-        <tbody className="block md:table-row-group divide-y divide-[#321a1c]">
+        <tbody className="block md:table-row-group divide-y divide-line">
           {loans.map((entry) => {
             const st = Number(entry.loan.status);
             const stLabel =
@@ -210,27 +210,27 @@ export default function PortfolioPage() {
             const pastDue = st === LoanStatus.Active && isLoanPastDue(entry.loan.due_at, ledgerTimestampSec);
             const dueText = formatDueCountdown(entry.loan.due_at, ledgerTimestampSec);
             return (
-              <tr key={tag} className="grid grid-cols-2 py-2 md:table-row md:py-0 hover:bg-[#4D1212]/20">
-                <td data-label="Loan" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-[#DCD8B1]">
+              <tr key={tag} className="grid grid-cols-2 py-2 md:table-row md:py-0 hover:bg-card">
+                <td data-label="Loan" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-ink">
                   Lender {entry.marketKey}, loan {entry.loan.id.toString()}
                 </td>
-                <td data-label="Amount" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-[#DCD8B1]">{formatZusd(entry.loan.principal)}</td>
-                <td data-label="Interest" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-[#b5b08f]">
+                <td data-label="Amount" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-ink">{formatZusd(entry.loan.principal)}</td>
+                <td data-label="Interest" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-ink-2">
                   {formatZusd(entry.loan.interest)}
                 </td>
-                <td data-label="Collateral" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-[#b5b08f]">
+                <td data-label="Collateral" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 tabular-nums text-ink-2">
                   {formatZusd(entry.loan.collateral)}
                 </td>
-                <td data-label="Rules" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-[#b5b08f]">v{entry.loan.policy_version}</td>
-                <td data-label="Status" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">
+                <td data-label="Rules" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3 text-ink-2">v{entry.loan.policy_version}</td>
+                <td data-label="Status" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] px-4 py-2 md:py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] ${
                         st === LoanStatus.Active
-                          ? "bg-[#4D1212] text-[#DCD8B1]"
+                          ? "bg-line-strong text-ink"
                           : st === LoanStatus.Repaid
-                          ? "bg-[#86E8B7]/15 text-[#86E8B7]"
-                          : "bg-[#4D1212]/70 text-[#f5d0cc]"
+                          ? "bg-brand/15 text-brand"
+                          : "bg-line-strong/70 text-danger"
                       }`}
                     >
                       {stLabel}
@@ -239,8 +239,8 @@ export default function PortfolioPage() {
                       <span
                         className={`px-2 py-0.5 rounded text-[11px] border ${
                           pastDue
-                            ? "bg-[#4D1212]/60 text-[#f5d0cc] border-[#a94444]/60"
-                            : "bg-[#130c0d] text-[#b5b08f] border-[#321a1c]"
+                            ? "bg-brand/15 text-danger border-danger-line"
+                            : "bg-card text-ink-2 border-line"
                         }`}
                       >
                         {dueText}
@@ -248,14 +248,14 @@ export default function PortfolioPage() {
                     )}
                   </div>
                 </td>
-                <td data-label="Action" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-[#8a8569] max-md:before:content-[attr(data-label)] max-md:col-span-2 px-4 py-2 md:py-3">
+                <td data-label="Action" className="max-md:before:block max-md:before:text-[11px] max-md:before:text-muted max-md:before:content-[attr(data-label)] max-md:col-span-2 px-4 py-2 md:py-3">
                   {st === LoanStatus.Active ? (
                     <div className="flex flex-wrap items-center gap-2">
                       {wallet && wallet.address === entry.loan.borrower && (
                         <button
                           onClick={() => handleRepay(entry)}
                           disabled={actionBusy === tag || actionBusy === settleTag}
-                          className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-50 px-3.5 py-2 text-sm font-sans font-semibold text-[#140708]"
+                          className="rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 px-3.5 py-2 text-sm font-sans font-semibold text-brand-ink"
                         >
                           {actionBusy === tag
                                   ? "Repaying..."
@@ -266,20 +266,20 @@ export default function PortfolioPage() {
                         <button
                           onClick={() => handleSettleDefault(entry)}
                           disabled={actionBusy === settleTag || actionBusy === tag}
-                          className="rounded border border-[#a94444]/60 bg-[#4D1212] hover:bg-[#641919] disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-[#DCD8B1]"
+                          className="rounded border border-danger-line bg-danger-bg hover:bg-elevated disabled:opacity-50 px-2.5 py-1 text-[11px] font-sans font-medium text-danger"
                         >
                           {actionBusy === settleTag ? "Settling..." : "Settle Default"}
                         </button>
                       )}
                       {(!wallet || (!pastDue && wallet.address !== entry.loan.borrower)) && (
-                        <span className="text-[#8a8569] inline-flex items-center gap-1">
+                        <span className="text-muted inline-flex items-center gap-1">
                           <ShieldAlert className="h-3 w-3" />{" "}
                           {pastDue ? "Anyone can settle it" : "Only the borrower can repay"}
                         </span>
                       )}
                     </div>
                   ) : (
-                    <span className="text-[#8a8569]">Closed</span>
+                    <span className="text-muted">Closed</span>
                   )}
                 </td>
               </tr>
@@ -296,13 +296,13 @@ export default function PortfolioPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#DCD8B1]">My loans</h1>
-          <p className="text-sm text-[#b5b08f] mt-1">Repay a loan to get your collateral and your credit limit back.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink">My loans</h1>
+          <p className="text-sm text-ink-2 mt-1">Repay a loan to get your collateral and your credit limit back.</p>
         </div>
         <button
           onClick={refreshPortfolio}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-[#4D1212] bg-[#130c0d] hover:border-[#86E8B7]/60 px-3 py-2 text-xs text-[#DCD8B1]"
+          className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-card hover:border-brand/60 px-3 py-2 text-xs text-ink"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>Refresh</span>
@@ -310,9 +310,9 @@ export default function PortfolioPage() {
       </div>
 
       {statusMsg && (
-        <div role="status" className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.08] p-4 sm:p-5">
-          <p className="flex items-start gap-2 text-sm text-[#DCD8B1]">
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-[#86E8B7]" />
+        <div role="status" className="rounded-xl border border-brand/35 bg-brand/10 p-4 sm:p-5">
+          <p className="flex items-start gap-2 text-sm text-ink">
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4 mt-0.5 shrink-0 text-brand" />
             <span>{statusMsg.text}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -320,72 +320,72 @@ export default function PortfolioPage() {
               href={`https://stellar.expert/explorer/testnet/tx/${statusMsg.txHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#86E8B7] underline underline-offset-4"
+              className="text-brand underline underline-offset-4"
             >
               View transaction
             </a>
-            <Link href="/borrow" className="text-[#86E8B7] underline underline-offset-4">
+            <Link href="/borrow" className="text-brand underline underline-offset-4">
               Take another loan
             </Link>
-            <Link href="/security-lab" className="text-[#86E8B7] underline underline-offset-4">
+            <Link href="/security-lab" className="text-brand underline underline-offset-4">
               See how attacks are refused
             </Link>
           </div>
         </div>
       )}
       {errMsg && (
-        <div className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-xs text-[#f5d0cc]">
+        <div className="p-3 rounded-lg border border-danger-line bg-danger-bg text-xs text-danger">
           {errMsg}
         </div>
       )}
 
       {!wallet ? (
-        <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-[#DCD8B1] mb-2">
+        <section className="rounded-xl border border-line bg-card/90 p-5 sm:p-6">
+          <h2 className="font-display text-base font-semibold text-ink mb-2">
             Connect wallet to inspect and repay loans
           </h2>
-          <p className="text-sm text-[#b5b08f]">Connect the wallet you borrowed with to see and repay your loans.</p>
+          <p className="text-sm text-ink-2">Connect the wallet you borrowed with to see and repay your loans.</p>
           <button
             onClick={connectWallet}
-            className="mt-4 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-5 py-3 text-sm font-semibold text-[#140708]"
+            className="mt-4 rounded-lg bg-brand hover:bg-brand-hover px-5 py-3 text-sm font-semibold text-brand-ink"
           >
             Show my loans
           </button>
         </section>
       ) : loans.length === 0 ? (
-        <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 sm:p-6">
-          <p className="text-sm text-[#b5b08f]">
+        <section className="rounded-xl border border-line bg-card/90 p-5 sm:p-6">
+          <p className="text-sm text-ink-2">
             {loading ? "Looking for your loans..." : "You have no loans among the latest ones."}
           </p>
           {!loading && (
             <Link
               href="/borrow"
-              className="mt-4 inline-block rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-5 py-3 text-sm font-semibold text-[#140708]"
+              className="mt-4 inline-block rounded-lg bg-brand hover:bg-brand-hover px-5 py-3 text-sm font-semibold text-brand-ink"
             >
               Take a loan
             </Link>
           )}
         </section>
       ) : (
-        <section aria-label="Your loans" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 overflow-hidden">
+        <section aria-label="Your loans" className="rounded-xl border border-line bg-card/90 overflow-hidden">
           {loanTable}
         </section>
       )}
 
       {passport && (
-        <section aria-labelledby="limit-title" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6">
+        <section aria-labelledby="limit-title" className="rounded-xl border border-line bg-card/90 p-4 sm:p-6">
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <h2 id="limit-title" className="font-display text-[#DCD8B1]">
+            <h2 id="limit-title" className="font-display text-ink">
               Credit limit of this passport
             </h2>
-            <span className="font-mono tabular-nums text-[#86E8B7]">
+            <span className="font-mono tabular-nums text-brand">
               {formatZusd(globalExp, { maxFractionDigits: 0 })} of {formatZusd(allowance, { maxFractionDigits: 0 })}
             </span>
           </div>
-          <div className="mt-2 h-2 rounded-full bg-[#4D1212]/45 overflow-hidden">
-            <div className="h-full bg-[#86E8B7] transition-all" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+          <div className="mt-2 h-2 rounded-full bg-brand/12 overflow-hidden">
+            <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
           </div>
-          <p className="mt-3 text-xs tabular-nums text-[#8a8569]">
+          <p className="mt-3 text-xs tabular-nums text-muted">
             Lender A {formatZusd(expA, { maxFractionDigits: 0 })}, lender B {formatZusd(expB, { maxFractionDigits: 0 })}. Credit ID{" "}
             <span className="font-mono">{creditIdHex ? shortenHash(creditIdHex, 8, 6) : "..."}</span>
           </p>
@@ -393,37 +393,37 @@ export default function PortfolioPage() {
       )}
 
       {wallet && (
-        <section aria-labelledby="activity-title" className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4 sm:p-6 space-y-4">
+        <section aria-labelledby="activity-title" className="rounded-xl border border-line bg-card/90 p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 id="activity-title" className="font-display text-base font-semibold text-[#DCD8B1] flex items-center gap-2">
-                <History className="h-4 w-4 text-[#86E8B7]" />
+              <h2 id="activity-title" className="font-display text-base font-semibold text-ink flex items-center gap-2">
+                <History className="h-4 w-4 text-brand" />
                 <span>On-chain wallet activity</span>
               </h2>
-              <p className="text-xs text-[#8a8569] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Loaded directly from Stellar Horizon for{" "}
-                <span className="font-mono text-[#b5b08f]">{shortenHash(wallet.address, 6, 6)}</span> — persists permanently on-chain even after clearing browser memory.
+                <span className="font-mono text-ink-2">{shortenHash(wallet.address, 6, 6)}</span> — persists permanently on-chain even after clearing browser memory.
               </p>
             </div>
-            <span className="text-[11px] font-mono text-[#8a8569]">
+            <span className="text-[11px] font-mono text-muted">
               {activityLoading ? "Syncing..." : `${activity.length} protocol tx${activity.length === 1 ? "" : "s"}`}
             </span>
           </div>
 
           {activityErr && (
-            <div className="p-2.5 rounded-lg border border-[#DCD8B1]/30 bg-[#4D1212]/30 text-xs text-[#DCD8B1]">
+            <div className="p-2.5 rounded-lg border border-line-strong bg-elevated text-xs text-ink">
               Could not sync Horizon history right now: {activityErr}
             </div>
           )}
 
           {activityLoading && activity.length === 0 ? (
-            <p className="text-xs text-[#8a8569]">Loading transactions from Horizon...</p>
+            <p className="text-xs text-muted">Loading transactions from Horizon...</p>
           ) : activity.length === 0 ? (
-            <p className="text-xs text-[#8a8569]">
+            <p className="text-xs text-muted">
               No ZekCap protocol transactions found yet for this wallet. Borrows, repayments, and LP pool transfers appear here automatically.
             </p>
           ) : (
-            <ul className="divide-y divide-[#321a1c]">
+            <ul className="divide-y divide-line">
               {activity.map((item) => {
                 const ts = new Date(item.createdAt).toLocaleString("en-GB", {
                   day: "2-digit",
@@ -439,28 +439,28 @@ export default function PortfolioPage() {
                   <li key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display font-medium text-[#DCD8B1]">{item.actionLabel}</span>
-                        <span className="px-2 py-0.5 rounded border border-[#321a1c] bg-[#0b0809] font-mono text-[11px] text-[#b5b08f]">
+                        <span className="font-display font-medium text-ink">{item.actionLabel}</span>
+                        <span className="px-2 py-0.5 rounded border border-line bg-canvas font-mono text-[11px] text-ink-2">
                           {item.targetLabel}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded font-mono text-[11px] ${
                             item.successful
-                              ? "bg-[#86E8B7]/15 text-[#86E8B7]"
-                              : "bg-[#4D1212]/70 text-[#f5d0cc]"
+                              ? "bg-brand/15 text-brand"
+                              : "bg-line-strong/70 text-danger"
                           }`}
                         >
                           {item.successful ? "Confirmed" : "Failed"}
                         </span>
                       </div>
                       {item.transfers.length > 0 && (
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-[#b5b08f]">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-ink-2">
                           {item.transfers.map((tr, idx) => (
                             <span key={idx} className="inline-flex items-center gap-1">
                               {tr.direction === "in" ? (
-                                <ArrowDownLeft className="h-3 w-3 text-[#86E8B7]" />
+                                <ArrowDownLeft className="h-3 w-3 text-brand" />
                               ) : (
-                                <ArrowUpRight className="h-3 w-3 text-[#DCD8B1]" />
+                                <ArrowUpRight className="h-3 w-3 text-ink" />
                               )}
                               <span>
                                 {tr.direction === "in" ? "+" : "-"}
@@ -471,13 +471,13 @@ export default function PortfolioPage() {
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-3 shrink-0 font-mono text-[11px] text-[#8a8569]">
+                    <div className="flex items-center gap-3 shrink-0 font-mono text-[11px] text-muted">
                       <span>{ts}</span>
                       <a
                         href={`${explorerBase}/${item.txHash}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#86E8B7] hover:underline"
+                        className="inline-flex items-center gap-1 text-brand hover:underline"
                       >
                         <span>{shortenHash(item.txHash, 6, 4)}</span>
                         <ExternalLink className="h-3 w-3" />

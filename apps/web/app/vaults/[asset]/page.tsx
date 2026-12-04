@@ -88,7 +88,7 @@ export default function VaultPage() {
     p.then((r) => setPreview(r.result.isOk() ? r.result.unwrap() : null)).catch(() => setPreview(null));
   }, [manifest, asset, amount, mode, tranche]);
 
-  if (!asset) return <p className="text-sm text-[#b5b08f]">Unknown vault. Try /vaults/tusdc.</p>;
+  if (!asset) return <p className="text-sm text-ink-2">Unknown vault. Try /vaults/tusdc.</p>;
 
   const held = bal?.assets[asset.key];
   const free = state ? (tranche === Tranche.Senior ? state.senior_cash : state.junior_cash - state.junior_reserved) : null;
@@ -150,16 +150,16 @@ export default function VaultPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <Link href="/vaults" className="text-sm text-[#86E8B7] underline underline-offset-4">All vaults</Link>
+      <Link href="/vaults" className="text-sm text-brand underline underline-offset-4">All vaults</Link>
       <header>
-        <h1 className="font-display text-3xl font-semibold text-[#DCD8B1]">{asset.symbol} vault</h1>
-        <p className="mt-1 text-xs text-[#8a8569]">{asset.name}: a project-issued test token on Stellar Testnet, not the real asset.</p>
+        <h1 className="font-display text-3xl font-semibold text-ink">{asset.symbol} vault</h1>
+        <p className="mt-1 text-xs text-muted">{asset.name}: a project-issued test token on Stellar Testnet, not the real asset.</p>
       </header>
-      {err && <p role="alert" className="text-sm text-rose-300">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <TxNotice msg={msg} />
 
       {state && (
-        <dl className="grid gap-3 rounded-2xl border border-[#4D1212] p-5 text-sm sm:grid-cols-2">
+        <dl className="grid gap-3 rounded-2xl border border-line-strong p-5 text-sm sm:grid-cols-2">
           <R k="Senior free / lent" v={`${formatUnits(state.senior_cash)} / ${formatUnits(state.senior_receivable)}`} />
           <R k="Senior shares" v={formatUnits(state.senior_shares)} />
           <R k="Cover cash / reserved" v={`${formatUnits(state.junior_cash)} / ${formatUnits(state.junior_reserved)}`} />
@@ -170,15 +170,15 @@ export default function VaultPage() {
       )}
 
       {state && (
-        <section className="rounded-2xl border border-[#4D1212] p-5 text-sm space-y-3">
-          <h2 className="font-display text-base font-semibold text-[#DCD8B1]">Rates</h2>
+        <section className="rounded-2xl border border-line-strong p-5 text-sm space-y-3">
+          <h2 className="font-display text-base font-semibold text-ink">Rates</h2>
           <dl className="grid gap-3 sm:grid-cols-2">
             <R k="Lend, indicative gross APR" v={yld === null ? "Loading..." : yld === "error" ? "Unavailable" : yld.openLoans === 0 ? "No open loans" : pct(yld.seniorGrossAprBps)} />
             <R k="Cover, premium run-rate" v={yld === null ? "Loading..." : yld === "error" ? "Unavailable" : yld.openLoans === 0 ? "No open loans" : pct(yld.juniorPremiumRateBps)} />
             <R k="Realized net return, either tranche" v="Not enough data" />
             <R k="Open loans counted" v={yld && yld !== "error" ? `${yld.openLoans} (last ${yld.scanned} loan IDs read)` : "?"} />
           </dl>
-          <p className="text-xs text-[#8a8569]">
+          <p className="text-xs text-muted">
             Indicative APR = fixed interest of the open loans, annualized over each loan&apos;s term, divided by senior NAV (cash plus principal lent,
             at par). The cover run-rate does the same with the premiums of open reserves over cover cash; those premiums were already paid in when
             each loan opened. Neither is a promise: rates change with every loan, and losses come off first. A realized return needs a measured
@@ -188,75 +188,75 @@ export default function VaultPage() {
       )}
 
       {wallet && (
-        <dl className="grid gap-3 rounded-2xl border border-[#4D1212] p-5 text-sm sm:grid-cols-2">
+        <dl className="grid gap-3 rounded-2xl border border-line-strong p-5 text-sm sm:grid-cols-2">
           <R k="Your senior shares" v={`${formatUnits(shares.s)} ≈ ${value.s !== null ? formatUnits(value.s) : "?"} ${asset.symbol}`} />
           <R k="Your cover shares" v={`${formatUnits(shares.j)} ≈ ${value.j !== null ? formatUnits(value.j) : "?"} ${asset.symbol}`} />
           <R k="Wallet" v={held?.trustline ? `${formatUnits(held.balance)} ${asset.symbol}` : "no trustline"} />
         </dl>
       )}
 
-      <section className="rounded-2xl border border-[#4D1212] bg-[#4D1212]/20 p-5 space-y-4">
+      <section className="rounded-2xl border border-line-strong bg-card p-5 space-y-4">
         <div className="flex flex-wrap gap-2">
           {([
             [Tranche.Senior, "Lend (senior)"],
             [Tranche.Junior, "Cover (junior, first loss)"],
           ] as const).map(([t, label]) => (
-            <button key={label} onClick={() => setTranche(t)} aria-pressed={tranche === t} className={`rounded-lg border px-3 py-1.5 text-sm ${tranche === t ? "border-[#86E8B7] text-[#86E8B7]" : "border-[#4D1212] text-[#b5b08f]"}`}>
+            <button key={label} onClick={() => setTranche(t)} aria-pressed={tranche === t} className={`rounded-lg border px-3 py-1.5 text-sm ${tranche === t ? "border-brand text-brand" : "border-line-strong text-ink-2"}`}>
               {label}
             </button>
           ))}
-          <span className="mx-2 w-px bg-[#4D1212]" />
+          <span className="mx-2 w-px bg-line-strong" />
           {(["deposit", "redeem"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`rounded-lg border px-3 py-1.5 text-sm ${mode === m ? "border-[#86E8B7] text-[#86E8B7]" : "border-[#4D1212] text-[#b5b08f]"}`}>
+            <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`rounded-lg border px-3 py-1.5 text-sm ${mode === m ? "border-brand text-brand" : "border-line-strong text-ink-2"}`}>
               {m === "deposit" ? "Deposit" : "Withdraw"}
             </button>
           ))}
         </div>
         <label className="block">
-          <span className="text-sm text-[#DCD8B1]">
+          <span className="text-sm text-ink">
             {mode === "deposit"
               ? `Amount, ${asset.symbol}`
               : `Shares to redeem (you hold ${formatUnits(myShares)}; withdrawable now ${maxNow !== null ? formatUnits(maxNow) : "?"})`}
           </span>
-          <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" className="mt-2 w-full rounded-lg border border-[#4D1212] bg-[#140708] px-4 py-3 font-mono text-lg text-[#DCD8B1] focus:border-[#86E8B7] focus:outline-none" />
+          <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" className="mt-2 w-full rounded-lg border border-line-strong bg-elevated px-4 py-3 font-mono text-lg text-ink focus:border-brand focus:outline-none" />
         </label>
         {mode === "redeem" && maxNow !== null && maxNow > 0n && (
-          <button type="button" onClick={() => setInput(formatUnits(maxNow, 7, 7).replace(/,/g, ""))} className="text-xs text-[#86E8B7] underline underline-offset-4">
+          <button type="button" onClick={() => setInput(formatUnits(maxNow, 7, 7).replace(/,/g, ""))} className="text-xs text-brand underline underline-offset-4">
             Use the maximum withdrawable now
           </button>
         )}
-        <p className="text-sm text-[#b5b08f]">
+        <p className="text-sm text-ink-2">
           {preview === null ? "Enter an amount for a preview." : mode === "deposit" ? `About ${formatUnits(preview)} shares at the current share price.` : `About ${formatUnits(preview)} ${asset.symbol}. Free cash in this tranche: ${free !== null ? formatUnits(free) : "?"}.`}
         </p>
-        {illiquid && <p className="text-sm text-amber-200">Not enough free cash right now: the rest is lent out or held as reserve. Try a smaller amount later.</p>}
+        {illiquid && <p className="text-sm text-warn">Not enough free cash right now: the rest is lent out or held as reserve. Try a smaller amount later.</p>}
         {needAck && (
-          <label className="flex gap-2 text-xs text-amber-100">
+          <label className="flex gap-2 text-xs text-warn">
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
             I understand the cover tranche pays first when a loan is sold below what it owes, and its reserved cash cannot be withdrawn while
             loans are open.
           </label>
         )}
         {!wallet ? (
-          <button onClick={connectWallet} disabled={walletBusy} className="w-full rounded-lg bg-[#86E8B7] px-5 py-3 text-sm font-semibold text-[#140708] inline-flex items-center justify-center gap-2">
+          <button onClick={connectWallet} disabled={walletBusy} className="w-full rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-brand-ink inline-flex items-center justify-center gap-2">
             <Wallet aria-hidden="true" className="h-4 w-4" /> Connect wallet
           </button>
         ) : held && !held.trustline ? (
-          <button onClick={trust} disabled={busy} className="w-full rounded-lg border border-[#86E8B7]/60 px-5 py-3 text-sm text-[#86E8B7]">
+          <button onClick={trust} disabled={busy} className="w-full rounded-lg border border-brand/60 px-5 py-3 text-sm text-brand">
             {busy ? "Waiting for signature..." : `Add the ${asset.symbol} trustline first`}
           </button>
         ) : (
           <button
             onClick={submit}
             disabled={busy || !amount || preview === null || illiquid || (needAck && !ack)}
-            className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-5 py-3 text-sm font-semibold text-[#140708]"
+            className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-5 py-3 text-sm font-semibold text-brand-ink"
           >
             {busy ? "Simulating, then waiting for signature..." : mode === "deposit" ? "Deposit" : "Withdraw"}
           </button>
         )}
-        <p className="text-xs text-[#8a8569]">The transaction refuses if the result is more than 0.5% worse than this preview. Nothing is final until it confirms.</p>
+        <p className="text-xs text-muted">The transaction refuses if the result is more than 0.5% worse than this preview. Nothing is final until it confirms.</p>
       </section>
       {manifest && (
-        <a className="text-xs text-[#86E8B7] underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerContract(manifest.contracts[asset.vault].contractId)}>
+        <a className="text-xs text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerContract(manifest.contracts[asset.vault].contractId)}>
           Vault contract on Stellar Expert
         </a>
       )}
@@ -267,8 +267,8 @@ export default function VaultPage() {
 function R({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-[#8a8569]">{k}</dt>
-      <dd className="font-mono text-right text-[#DCD8B1]">{v}</dd>
+      <dt className="text-muted">{k}</dt>
+      <dd className="font-mono text-right text-ink">{v}</dd>
     </div>
   );
 }

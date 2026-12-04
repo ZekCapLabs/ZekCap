@@ -44,20 +44,20 @@ export function Roadmap() {
 
   return (
     <section aria-labelledby="track-title">
-      <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#86E8B7]">The track</p>
-      <h2 id="track-title" className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.06]">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-brand">The track</p>
+      <h2 id="track-title" className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-ink leading-[1.06]">
         Shipped on Testnet. Next in line.
       </h2>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#b5b08f]">
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
         What runs today, and what comes next. No launch dates: a step moves up only when it works on
         the ledger.
       </p>
 
       <ol ref={ref} className="relative mt-10 space-y-8 pl-10 sm:pl-14">
-        <span aria-hidden="true" className="absolute left-[11px] sm:left-[19px] top-1 bottom-1 w-px bg-[#4D1212]" />
+        <span aria-hidden="true" className="absolute left-[11px] sm:left-[19px] top-1 bottom-1 w-px bg-line-strong" />
         <span
           aria-hidden="true"
-          className="absolute left-[11px] sm:left-[19px] top-1 w-px bg-gradient-to-b from-[#DCD8B1] to-[#86E8B7] shadow-[0_0_12px_rgba(134,232,183,0.6)]"
+          className="absolute left-[11px] sm:left-[19px] top-1 w-px bg-gradient-to-b from-ink to-brand shadow-[0_0_12px_rgba(134,232,183,0.6)]"
           style={{ height: `calc(${(p * 100).toFixed(1)}% - 0.5rem)` }}
         />
         {TRACK.map((s, i) => {
@@ -71,24 +71,24 @@ export function Roadmap() {
                 className={`absolute -left-10 sm:-left-14 top-1 grid h-6 w-6 sm:h-10 sm:w-10 place-items-center rounded-full border transition-all duration-500 ${
                   reached
                     ? live
-                      ? "border-[#86E8B7] bg-[#86E8B7]/15 shadow-[0_0_18px_rgba(134,232,183,0.45)]"
-                      : "border-[#DCD8B1]/70 bg-[#DCD8B1]/5"
-                    : "border-[#4D1212] bg-[#140708]"
+                      ? "border-brand bg-brand/15 shadow-[0_0_18px_rgba(134,232,183,0.45)]"
+                      : "border-ink/55 bg-elevated"
+                    : "border-line-strong bg-elevated"
                 }`}
               >
-                <span className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full transition-colors duration-500 ${reached ? (live ? "bg-[#86E8B7]" : "bg-[#DCD8B1]") : "bg-[#4D1212]"}`} />
+                <span className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full transition-colors duration-500 ${reached ? (live ? "bg-brand" : "bg-ink") : "bg-line-strong"}`} />
               </span>
               <div
                 className="transition-all duration-700"
                 style={{ opacity: reached ? 1 : 0.25, transform: reached ? "none" : "translateY(10px)" }}
               >
                 <span
-                  className={`font-mono text-[10px] uppercase tracking-[0.16em] ${live ? "text-[#86E8B7]" : "text-[#8a8569]"}`}
+                  className={`font-mono text-[10px] uppercase tracking-[0.16em] ${live ? "text-brand" : "text-muted"}`}
                 >
                   {String(i + 1).padStart(2, "0")} · {s.stage}
                 </span>
-                <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-semibold text-[#DCD8B1]">{s.title}</h3>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#b5b08f]">{s.text}</p>
+                <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-semibold text-ink">{s.title}</h3>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">{s.text}</p>
               </div>
             </li>
           );

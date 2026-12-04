@@ -39,11 +39,11 @@ export default function ProtocolPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#DCD8B1] flex items-center gap-2.5">
-          <Blocks className="h-6 w-6 text-[#86E8B7]" />
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink flex items-center gap-2.5">
+          <Blocks className="h-6 w-6 text-brand" />
           <span>Protocol Architecture &amp; Caatinga Registry</span>
         </h1>
-        <p className="text-sm text-[#b5b08f] mt-1">
+        <p className="text-sm text-ink-2 mt-1">
           Live Testnet contract graph resolved dynamically from `deployments/manifest.json` and
           `caatinga.artifacts.json`. Zero contract addresses are hardcoded in UI code.
         </p>
@@ -51,14 +51,14 @@ export default function ProtocolPage() {
 
       {manifest && (
         <>
-          <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-4">
-            <h2 className="font-display text-base font-semibold text-[#DCD8B1] flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-[#86E8B7]" />
+          <div data-tour="protocol-contracts" className="rounded-xl border border-line bg-card/90 p-6 space-y-4">
+            <h2 className="font-display text-base font-semibold text-ink flex items-center gap-2">
+              <GitBranch className="h-4 w-4 text-brand" />
               <span>Deployed Contracts &amp; Caatinga Dependency Graph</span>
             </h2>
-            <div className="overflow-x-auto border border-[#321a1c] rounded-lg">
+            <div className="overflow-x-auto border border-line rounded-lg">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-[#0b0809] text-[#8a8569] border-b border-[#321a1c]">
+                <thead className="bg-canvas text-muted border-b border-line">
                   <tr>
                     <th className="px-4 py-2.5">Contract Alias</th>
                     <th className="px-4 py-2.5">Testnet Contract ID</th>
@@ -66,25 +66,25 @@ export default function ProtocolPage() {
                     <th className="px-4 py-2.5">Caatinga `dependsOn`</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#321a1c]">
+                <tbody className="divide-y divide-line">
                   {Object.entries(manifest.contracts).map(([name, info]) => (
-                    <tr key={name} className="hover:bg-[#4D1212]/20 transition-colors">
-                      <td className="px-4 py-2.5 text-[#DCD8B1] font-semibold">{name}</td>
+                    <tr key={name} className="hover:bg-card transition-colors">
+                      <td className="px-4 py-2.5 text-ink font-semibold">{name}</td>
                       <td className="px-4 py-2.5">
                         <a
                           href={`${STELLAR_EXPERT_TESTNET}/contract/${info.contractId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#86E8B7] hover:text-[#a8f3cd] underline underline-offset-2"
+                          className="inline-flex items-center gap-1.5 text-brand hover:text-brand-hover underline underline-offset-2"
                         >
                           <span>{info.contractId}</span>
                           <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                       </td>
-                      <td className="px-4 py-2.5 text-[#b5b08f]">
+                      <td className="px-4 py-2.5 text-ink-2">
                         {info.wasmHash ? shortenHash(info.wasmHash, 10, 6) : "Unavailable"}
                       </td>
-                      <td className="px-4 py-2.5 text-[#DCD8B1]/80">
+                      <td className="px-4 py-2.5 text-ink/80">
                         {info.dependsOn.length > 0 ? info.dependsOn.join(", ") : "— (base layer)"}
                       </td>
                     </tr>
@@ -94,14 +94,14 @@ export default function ProtocolPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs font-mono">
-              <div className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 space-y-1">
-                <div className="text-[#8a8569]">Asset SAC &amp; Issuer</div>
+              <div className="rounded-lg border border-line bg-canvas p-3 space-y-1">
+                <div className="text-muted">Asset SAC &amp; Issuer</div>
                 <div>
                   <a
                     href={`${STELLAR_EXPERT_TESTNET}/contract/${manifest.asset.sacContractId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#DCD8B1] hover:text-[#86E8B7] underline underline-offset-2 break-all"
+                    className="inline-flex items-center gap-1.5 text-ink hover:text-brand underline underline-offset-2 break-all"
                   >
                     <span>
                       {manifest.asset.code} SAC: {manifest.asset.sacContractId}
@@ -114,20 +114,20 @@ export default function ProtocolPage() {
                     href={`${STELLAR_EXPERT_TESTNET}/account/${manifest.asset.issuer}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#b5b08f] hover:text-[#DCD8B1] underline underline-offset-2 break-all"
+                    className="inline-flex items-center gap-1.5 text-ink-2 hover:text-ink underline underline-offset-2 break-all"
                   >
                     <span>Issuer: {manifest.asset.issuer}</span>
                     <ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
                 </div>
               </div>
-              <div className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 space-y-1">
-                <div className="text-[#8a8569]">Live On-Chain Credit &amp; Proof Domains</div>
-                <div className="text-[#86E8B7] flex items-center gap-1.5">
+              <div className="rounded-lg border border-line bg-canvas p-3 space-y-1">
+                <div className="text-muted">Live On-Chain Credit &amp; Proof Domains</div>
+                <div className="text-brand flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>creditDomain: {shortenHash(liveCreditDomain || manifest.domains.creditDomainHex, 12, 8)}</span>
                 </div>
-                <div className="text-[#DCD8B1]">
+                <div className="text-ink">
                   proofDomain: {shortenHash(liveProofDomain || manifest.domains.proofDomainHex, 12, 8)}
                 </div>
                 {(() => {
@@ -142,7 +142,7 @@ export default function ProtocolPage() {
                           href={`${STELLAR_EXPERT_TESTNET}/tx/${borrowTx}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#86E8B7] hover:text-[#a8f3cd] underline"
+                          className="inline-flex items-center gap-1 text-brand hover:text-brand-hover underline"
                         >
                           <span>Demo Borrow Tx</span>
                           <ExternalLink className="h-3 w-3" />
@@ -153,7 +153,7 @@ export default function ProtocolPage() {
                           href={`${STELLAR_EXPERT_TESTNET}/tx/${invalidTx}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#f5d0cc] hover:text-[#DCD8B1] underline"
+                          className="inline-flex items-center gap-1 text-danger hover:text-ink underline"
                         >
                           <span>On-Chain Reject Tx</span>
                           <ExternalLink className="h-3 w-3" />
@@ -167,32 +167,32 @@ export default function ProtocolPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-3">
-              <div className="flex items-center gap-2 font-display text-sm font-semibold text-[#DCD8B1]">
-                <FileCode className="h-4 w-4 text-[#86E8B7]" />
+            <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
+              <div className="flex items-center gap-2 font-display text-sm font-semibold text-ink">
+                <FileCode className="h-4 w-4 text-brand" />
                 <span>Live `ctg status --network testnet --strict` Output</span>
               </div>
-              <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-4 text-[11px] font-mono text-[#86E8B7] overflow-x-auto leading-relaxed">
+              <pre className="rounded-lg border border-line bg-canvas p-4 text-[11px] font-mono text-brand overflow-x-auto leading-relaxed">
                 {manifest.caatingaStatusRaw}
               </pre>
             </div>
 
-            <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
+            <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
+              <h2 className="font-display text-sm font-semibold text-ink">
                 Verification &amp; Artifact Metadata
               </h2>
               {ctgArtifacts && (
-                <div className="text-xs font-mono text-[#8a8569]">
+                <div className="text-xs font-mono text-muted">
                   Loaded `caatinga.artifacts.json` schema v{String(ctgArtifacts.version ?? 2)} cleanly.
                 </div>
               )}
               {evidence && (
-                <div className="text-xs font-mono text-[#b5b08f]">
+                <div className="text-xs font-mono text-ink-2">
                   Latest Testnet Demo Execution: {String(evidence.executedAt)} (Ledger {String(evidence.latestLedger)})
                 </div>
               )}
               {!ctgArtifacts && !evidence && (
-                <div className="text-xs text-[#b5b08f]">
+                <div className="text-xs text-ink-2">
                   All contracts resolve dynamically from `deployments/manifest.json` with verified WASM SHA-256 checksums.
                 </div>
               )}
@@ -203,11 +203,11 @@ export default function ProtocolPage() {
 
       {manifest && <ProtocolV3 manifest={manifest} />}
 
-      <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-3">
-        <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
+      <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
+        <h2 className="font-display text-sm font-semibold text-ink">
           V3 call graph (acyclic: market calls vault and controller; neither calls back)
         </h2>
-        <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-4 text-[11px] font-mono text-[#DCD8B1] overflow-x-auto leading-relaxed">
+        <pre className="rounded-lg border border-line bg-canvas p-4 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
 {`Borrower signature (root auth entry)
   └── LendingMarketV3.borrow(borrower, request, proof, signals)
         ├── OracleRouter.pair(XLM, debt) -> Reflector (age and skew checks)
@@ -224,11 +224,11 @@ export default function ProtocolPage() {
         </pre>
       </div>
 
-      <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-3">
-        <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
+      <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
+        <h2 className="font-display text-sm font-semibold text-ink">
           V1 Cross-Contract Call &amp; Auth Tree (repayment only after V3)
         </h2>
-        <pre className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-4 text-[11px] font-mono text-[#DCD8B1] overflow-x-auto leading-relaxed">
+        <pre className="rounded-lg border border-line bg-canvas p-4 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
 {`Borrower Signature (root SorobanAuthEntry)
   └── LendingMarket.borrow(borrower, amount, max_col, max_int, proof, signals)
         ├── PolicyRegistry.get_active_policy(market)
@@ -252,12 +252,12 @@ function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
   };
   if (!m.circuitV3 && !m.v3Assets) return null;
   return (
-    <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-4">
-      <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">V3: assets, oracle feeds and circuit</h2>
+    <div className="rounded-xl border border-line bg-card/90 p-6 space-y-4">
+      <h2 className="font-display text-sm font-semibold text-ink">V3: assets, oracle feeds and circuit</h2>
       {m.v3Assets && (
-        <div className="overflow-x-auto border border-[#321a1c] rounded-lg">
+        <div className="overflow-x-auto border border-line rounded-lg">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#0b0809] text-[#8a8569] border-b border-[#321a1c]">
+            <thead className="bg-canvas text-muted border-b border-line">
               <tr>
                 <th className="px-4 py-2.5">Asset</th>
                 <th className="px-4 py-2.5">SAC</th>
@@ -265,18 +265,18 @@ function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
                 <th className="px-4 py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#321a1c]">
+            <tbody className="divide-y divide-line">
               <tr>
-                <td className="px-4 py-2.5 text-[#DCD8B1]">TUSDC</td>
-                <td className="px-4 py-2.5 text-[#8a8569]">see XLM slice manifest</td>
+                <td className="px-4 py-2.5 text-ink">TUSDC</td>
+                <td className="px-4 py-2.5 text-muted">see XLM slice manifest</td>
                 <td className="px-4 py-2.5">USDC</td>
                 <td className="px-4 py-2.5">synthetic test token</td>
               </tr>
               {m.v3Assets.map((a) => (
                 <tr key={a.assetCode}>
-                  <td className="px-4 py-2.5 text-[#DCD8B1]">{a.assetCode}</td>
+                  <td className="px-4 py-2.5 text-ink">{a.assetCode}</td>
                   <td className="px-4 py-2.5">
-                    <a href={`${STELLAR_EXPERT_TESTNET}/contract/${a.sacContractId}`} target="_blank" rel="noopener noreferrer" className="text-[#86E8B7] underline underline-offset-2">
+                    <a href={`${STELLAR_EXPERT_TESTNET}/contract/${a.sacContractId}`} target="_blank" rel="noopener noreferrer" className="text-brand underline underline-offset-2">
                       {a.sacContractId.slice(0, 8)}...{a.sacContractId.slice(-6)}
                     </a>
                   </td>
@@ -292,13 +292,13 @@ function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
         {m.circuitV3 &&
           Object.entries(m.circuitV3).map(([k, v]) => (
             <div key={k} className="min-w-0">
-              <dt className="text-[#8a8569]">circuitV3.{k}</dt>
-              <dd className="break-all text-[#DCD8B1]">{String(v)}</dd>
+              <dt className="text-muted">circuitV3.{k}</dt>
+              <dd className="break-all text-ink">{String(v)}</dd>
             </div>
           ))}
         <div className="min-w-0">
-          <dt className="text-[#8a8569]">proofDomainV3</dt>
-          <dd className="break-all text-[#DCD8B1]">{m.domains.proofDomainV3Hex ?? "Unavailable"}</dd>
+          <dt className="text-muted">proofDomainV3</dt>
+          <dd className="break-all text-ink">{m.domains.proofDomainV3Hex ?? "Unavailable"}</dd>
         </div>
       </dl>
     </div>

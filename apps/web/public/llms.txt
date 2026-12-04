@@ -1,21 +1,22 @@
 # ZekCap
 
-> ZekCap is a global, non-custodial zero-knowledge credit protocol on Stellar Soroban (Protocol 30) that verifies borrower solvency privately in the browser while enforcing unified cross-market exposure caps across independent liquidity pools.
+> ZekCap is a non-custodial zero-knowledge credit protocol on Stellar Soroban (Protocol 30) that verifies borrower solvency privately in the browser while enforcing unified cross-market credit limits across liquidity pools.
 
-ZekCap operates globally in English across permissionless Stellar wallets without geographical restrictions or on-chain disclosure of borrower income, debt, or liquid assets. Borrowers generate BN254 Groth16 proofs inside a single-thread Web Worker (`CreditAuthorizationV1`, 9,387 R1CS constraints, Merkle depth 16) in ~1.9 seconds without sending raw credentials to any server.
+ZekCap works with permissionless Stellar wallets without revealing borrower income, debt, or liquid assets on-chain. Borrowers generate BN254 Groth16 proofs (18 public signals in V3) locally inside a browser Web Worker without sending raw credentials to any server.
 
-## Core Pages
-- [Home & FAQ](https://zekcap.79-137-204-191.nip.io/): Overview of ZekCap private credit, comparison with naive DeFi/ZK lending, and FAQ.
-- [Credit Passport & Onboarding](https://zekcap.79-137-204-191.nip.io/passport): Import an issuer-signed ZK passport or complete 3-step blind issuance and browser envelope recombination in RAM.
-- [Lending Pools Overview](https://zekcap.79-137-204-191.nip.io/markets): Inspect live pool liquidity, APR, collateral ratio, DTI rules, and deposit/withdraw ZUSD.
-- [Borrow with Zero-Knowledge Proof](https://zekcap.79-137-204-191.nip.io/borrow): Generate a client-side Groth16 solvency proof and open an overcollateralized fixed-term loan.
-- [My Loans & Repay](https://zekcap.79-137-204-191.nip.io/portfolio): View active loans, live Horizon on-chain wallet transaction history, accrued interest, and unified credit limit usage across pools.
-- [ZK Proof Workbench](https://zekcap.79-137-204-191.nip.io/proof): Inspect the 12 canonical BN254 Fr public signals and verify Web Worker parity against on-chain `vk_metadata()`.
-- [Security Lab](https://zekcap.79-137-204-191.nip.io/security-lab): Interactive probes for corrupted proofs, BN254 malleability (`n + r`), nullifier replay, and shared allowance enforcement.
-- [Protocol Topology & Contracts](https://zekcap.79-137-204-191.nip.io/protocol): Live deployment manifest, Caatinga contract graph, and verification evidence.
+## V3 Pages
+- [Home & FAQ](https://zekcap.tech/): Overview of ZekCap private credit on Stellar, mode comparison, and FAQ.
+- [Onboarding](https://zekcap.tech/onboarding): Connect a wallet and import a schema 3 ZK passport before borrowing.
+- [Dashboard](https://zekcap.tech/dashboard): Track unlocked credit tier, shared USD limit usage, locked XLM, and active loans.
+- [Borrow](https://zekcap.tech/dashboard/borrow): Select a debt asset and tier, generate a client-side Groth16 proof, and open a loan.
+- [Vaults](https://zekcap.tech/vaults): Inspect and fund Senior Lend and Junior Cover pools across supported assets.
+- [Profile](https://zekcap.tech/profile): Manage browser ZK passport credentials and issuer status.
+- [ZK Proof Workbench](https://zekcap.tech/proof): Inspect the 18 canonical BN254 Fr public signals and verify Web Worker parity against on-chain verifier metadata.
+- [Security Lab](https://zekcap.tech/security-lab): Interactive probes for invalid proofs, replay protection, and shared credit limit enforcement.
+- [Protocol & Contracts](https://zekcap.tech/protocol): Live Stellar Testnet deployment manifest, contract addresses, and domain hashes.
 
 ## Machine-Readable Endpoints
-- [Extended Protocol Specification](/llms-full.txt): Complete cryptographic parameters, Soroban host budgets, smart contract architecture, and audit metrics.
-- [Live Deployment Manifest](/deployments/manifest.json): Canonical Stellar Testnet contract IDs, WASM SHA-256 checksums, and Poseidon domain hashes.
-- [ZK Circuit Manifest](/artifacts/manifest.json): SHA-256 digests for `credit_authorization.wasm`, `credit_authorization_final.zkey`, and `verification_key.json`.
-- [AI Crawler Policy](/ai.txt): Discovery directives for search-tier and research AI user agents.
+- [Live Deployment Manifest](https://zekcap.tech/deployments/manifest.json): Canonical Stellar Testnet contract IDs, WASM digests, and domain hashes.
+- [V3 Circuit Manifest](https://zekcap.tech/artifacts/v3/manifest.json): SHA-256 digests for the V3 Groth16 circuit artifacts.
+- [Sitemap](https://zekcap.tech/sitemap.xml): Search crawler route index.
+- [AI Crawler Policy](https://zekcap.tech/ai.txt): Discovery directives for search and research agents.

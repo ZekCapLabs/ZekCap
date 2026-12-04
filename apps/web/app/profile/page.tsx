@@ -84,18 +84,18 @@ export default function ProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-[#86E8B7]">Profile</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-[#DCD8B1]">Passport and credit history</h1>
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Profile</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Passport and credit history</h1>
       </header>
 
-      <section className="rounded-2xl border border-[#4D1212] p-5 space-y-2">
-        <h2 className="text-sm font-medium text-[#DCD8B1]">Wallet</h2>
-        <p className="font-mono text-xs text-[#b5b08f] break-all">{wallet ? wallet.address : "Not connected"}</p>
-        <p className="text-xs text-[#8a8569]">Network: {manifest?.networkPassphrase ?? "unknown"}. A connected wallet is not a verification.</p>
+      <section className="rounded-2xl border border-line-strong p-5 space-y-2">
+        <h2 className="text-sm font-medium text-ink">Wallet</h2>
+        <p className="font-mono text-xs text-ink-2 break-all">{wallet ? wallet.address : "Not connected"}</p>
+        <p className="text-xs text-muted">Network: {manifest?.networkPassphrase ?? "unknown"}. A connected wallet is not a verification.</p>
       </section>
 
-      <section className="rounded-2xl border border-[#4D1212] p-5 space-y-4">
-        <h2 className="text-sm font-medium text-[#DCD8B1]">Passport</h2>
+      <section data-tour="passport-import" className="rounded-2xl border border-line-strong p-5 space-y-4">
+        <h2 className="text-sm font-medium text-ink">Passport</h2>
         <PassportImport />
         {passport && attrs && (
           <div className="space-y-3">
@@ -107,12 +107,12 @@ export default function ProfilePage() {
               <R k="Credit limit (public in every proof)" v={formatUsd(attrs.allowance, 0)} />
               <R k="Owner" v={bound ? owner!.address ?? "bound" : "unbound demo passport"} />
             </dl>
-            <button onClick={() => setReveal((r) => !r)} className="inline-flex items-center gap-1.5 text-xs text-[#86E8B7]">
+            <button onClick={() => setReveal((r) => !r)} className="inline-flex items-center gap-1.5 text-xs text-brand">
               {reveal ? <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> : <Eye aria-hidden="true" className="h-3.5 w-3.5" />}
               {reveal ? "Hide private values" : "Show private values (this screen only)"}
             </button>
             {reveal && (
-              <dl className="grid gap-2 rounded-lg border border-[#4D1212] p-3 text-xs sm:grid-cols-2">
+              <dl className="grid gap-2 rounded-lg border border-line-strong p-3 text-xs sm:grid-cols-2">
                 <R k="Monthly income" v={formatUsd(attrs.income, 0)} />
                 <R k="Monthly debt" v={formatUsd(attrs.monthlyDebt, 0)} />
                 <R k="Liquid assets" v={formatUsd(attrs.liquidAssets, 0)} />
@@ -122,18 +122,18 @@ export default function ProfilePage() {
                 <R k="Flags" v={FLAG_NAMES.filter((_, i) => (attrs.riskFlags >> BigInt(i)) & 1n).join(", ") || "none"} />
               </dl>
             )}
-            <p className="text-xs text-[#8a8569]">
+            <p className="text-xs text-muted">
               The issuer knows these values: it attested them. The chain never sees them. Your loans are linkable to each
               other through the public credit ID, and the credit limit and loan sizes are public.
             </p>
             {otherOwner && (
-              <div className="rounded-lg border border-[#4D1212] p-3 text-xs text-[#b5b08f] space-y-2">
+              <div className="rounded-lg border border-line-strong p-3 text-xs text-ink-2 space-y-2">
                 <p>
                   This passport belongs to {otherOwner}. Linking another wallet needs signatures from both wallets in one
                   transaction (<code>link_wallet</code>), which a single browser wallet cannot give. Use the Stellar CLI with
                   both keys, or borrow from the owner wallet. Either wallet can remove a link alone.
                 </p>
-                <button onClick={unlink} className="rounded border border-[#4D1212] px-3 py-1.5 text-[#DCD8B1]">Unlink this wallet</button>
+                <button onClick={unlink} className="rounded border border-line-strong px-3 py-1.5 text-ink">Unlink this wallet</button>
                 {linkMsg && <p>{linkMsg}</p>}
               </div>
             )}
@@ -142,14 +142,14 @@ export default function ProfilePage() {
       </section>
 
       {passport && (
-        <section className="rounded-2xl border border-[#4D1212] p-5 space-y-3">
-          <h2 className="text-sm font-medium text-[#DCD8B1]">Eligibility, checked locally</h2>
-          <p className="text-xs text-[#8a8569]">For a $100 loan over 30 days with your current booked credit. Computed in this browser; nothing is sent.</p>
+        <section className="rounded-2xl border border-line-strong p-5 space-y-3">
+          <h2 className="text-sm font-medium text-ink">Eligibility, checked locally</h2>
+          <p className="text-xs text-muted">For a $100 loan over 30 days with your current booked credit. Computed in this browser; nothing is sent.</p>
           <ul className="space-y-1.5 text-sm">
             {eligibility.map(({ tier, fails }) => (
               <li key={tier.id} className="flex flex-wrap gap-2">
-                <span className="w-24 text-[#DCD8B1]">{tier.name}</span>
-                <span className={fails.length ? "text-amber-200" : "text-[#86E8B7]"}>
+                <span className="w-24 text-ink">{tier.name}</span>
+                <span className={fails.length ? "text-warn" : "text-brand"}>
                   {fails.length ? fails.map((f) => SCREEN_LABELS[f] ?? f).join("; ") : "Passport passes"}
                 </span>
               </li>
@@ -158,9 +158,9 @@ export default function ProfilePage() {
         </section>
       )}
 
-      <section className="rounded-2xl border border-[#4D1212] p-5 space-y-4">
-        <h2 className="text-sm font-medium text-[#DCD8B1]">Tier progress (on-chain history)</h2>
-        {!passport && <p className="text-xs text-[#8a8569]">Load a passport to read its history.</p>}
+      <section data-tour="passport-import" className="rounded-2xl border border-line-strong p-5 space-y-4">
+        <h2 className="text-sm font-medium text-ink">Tier progress (on-chain history)</h2>
+        {!passport && <p className="text-xs text-muted">Load a passport to read its history.</p>}
         {gates.map((g) => {
           const t = g.tier.terms;
           const h = account.history;
@@ -171,38 +171,38 @@ export default function ProfilePage() {
           return (
             <div key={g.tier.id} className="space-y-1">
               <div className="flex justify-between text-sm">
-                <span className="text-[#DCD8B1]">{g.tier.name} · {Number(t.collateralBps) / 100}% collateral</span>
-                <span className={g.unlocked ? "text-[#86E8B7]" : "text-[#8a8569]"}>{g.unlocked ? "Unlocked" : "Locked"}</span>
+                <span className="text-ink">{g.tier.name} · {Number(t.collateralBps) / 100}% collateral</span>
+                <span className={g.unlocked ? "text-brand" : "text-muted"}>{g.unlocked ? "Unlocked" : "Locked"}</span>
               </div>
               {t.minCount > 0n ? (
                 <>
                   <Bar label={`More than ${formatUsd(t.minVolumeUsd, 0)} repaid on time: ${formatUsd(vol, 0)}`} pct={vPct} />
                   <Bar label={`${t.minCount} qualifying loans: ${cnt}`} pct={cPct} />
-                  {g.reason && !g.unlocked && <p className="text-xs text-amber-200/90">{g.reason}</p>}
+                  {g.reason && !g.unlocked && <p className="text-xs text-warn">{g.reason}</p>}
                 </>
               ) : (
-                <p className="text-xs text-[#8a8569]">Open to every passport that passes the screen.</p>
+                <p className="text-xs text-muted">Open to every passport that passes the screen.</p>
               )}
             </div>
           );
         })}
         {account.history && (
-          <p className="text-xs text-[#8a8569]">
+          <p className="text-xs text-muted">
             Lifetime repaid {formatUsd(account.history.lifetime_repaid_usd, 0)} over {account.history.total_closed} closed loans; qualifying{" "}
             {formatUsd(account.history.qualified_principal_usd, 0)} over {account.history.qualifying_count}. Late {account.history.late_count}, defaults{" "}
             {account.history.default_count}, liquidations {account.history.liquidation_count}. Emerald and Diamond stay closed after any late
-            payment, default or liquidation under the current policy. <Link className="text-[#86E8B7] underline" href="/dashboard/history">Loan list</Link>
+            payment, default or liquidation under the current policy. <Link className="text-brand underline" href="/dashboard/history">Loan list</Link>
           </p>
         )}
       </section>
 
-      <section id="proof" className="rounded-2xl border border-[#4D1212] p-5 scroll-mt-24">
-        <button onClick={() => setStudio((s) => !s)} className="flex w-full items-center justify-between text-sm font-medium text-[#DCD8B1]">
+      <section id="proof" className="rounded-2xl border border-line-strong p-5 scroll-mt-24">
+        <button onClick={() => setStudio((s) => !s)} className="flex w-full items-center justify-between text-sm font-medium text-ink">
           Proof studio (advanced)
           <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${studio ? "rotate-180" : ""}`} />
         </button>
         {studio && (
-          <div className="mt-4 space-y-3 text-xs text-[#b5b08f]">
+          <div className="mt-4 space-y-3 text-xs text-ink-2">
             {artifacts ? (
               <>
                 <p>
@@ -239,8 +239,8 @@ export default function ProfilePage() {
 function R({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-[#8a8569]">{k}</dt>
-      <dd className="font-mono text-right text-[#DCD8B1] break-all">{v}</dd>
+      <dt className="text-muted">{k}</dt>
+      <dd className="font-mono text-right text-ink break-all">{v}</dd>
     </div>
   );
 }
@@ -248,9 +248,9 @@ function R({ k, v }: { k: string; v: string }) {
 function Bar({ label, pct }: { label: string; pct: number }) {
   return (
     <div>
-      <div className="text-xs text-[#8a8569]">{label}</div>
-      <div className="mt-1 h-1.5 rounded bg-[#4D1212]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-        <div className="h-1.5 rounded bg-[#86E8B7]" style={{ width: `${pct}%` }} />
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 h-1.5 rounded bg-line-strong" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+        <div className="h-1.5 rounded bg-brand" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

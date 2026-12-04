@@ -109,26 +109,26 @@ export default function MarketsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#DCD8B1]">Lend</h1>
-        <p className="text-sm text-[#b5b08f] mt-1">
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink">Lend</h1>
+        <p className="text-sm text-ink-2 mt-1">
           {isProd
             ? "Supply ZUSD liquidity to overcollateralized institutional pools and earn fixed borrower yield."
             : "Put test ZUSD into a pool and earn the interest borrowers pay. Every loan is backed by more collateral than it is worth."}{" "}
           Looking for a loan instead?{" "}
-          <Link href="/passport" className="text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]">
+          <Link href="/passport" className="text-brand underline underline-offset-4 hover:text-brand-hover">
             {isProd ? "Open passport onboarding" : "Start here"}
           </Link>
         </p>
       </div>
 
       {error && (
-        <div className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-xs text-[#f5d0cc]">
+        <div className="p-3 rounded-lg border border-danger-line bg-danger-bg text-xs text-danger">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-8 text-sm text-[#8a8569] font-mono">
+        <div className="rounded-xl border border-line bg-card/90 p-8 text-sm text-muted font-mono">
           {isProd ? "Querying Soroban lending pools..." : "Querying Testnet Soroban pools..."}
         </div>
       ) : (
@@ -140,13 +140,13 @@ export default function MarketsPage() {
             return (
               <div
                 key={m.slug}
-                className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 sm:p-6 space-y-5"
+                className="rounded-xl border border-line bg-card/90 p-5 sm:p-6 space-y-5"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-2.5">
-                    <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">{m.name}</h2>
+                    <h2 className="font-display text-lg font-semibold text-ink">{m.name}</h2>
                     {!(m.enabled && !m.paused) && (
-                      <span className="px-2 py-0.5 rounded bg-[#4D1212]/60 border border-[#a94444]/50 text-[11px] font-mono text-[#DCD8B1]">
+                      <span className="px-2 py-0.5 rounded bg-brand/15 border border-brand/35 text-[11px] font-mono text-ink">
                         {m.paused ? "Paused" : "Controller Disabled"}
                       </span>
                     )}
@@ -154,13 +154,13 @@ export default function MarketsPage() {
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/markets/${m.slug}`}
-                      className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] px-4 py-2.5 text-sm font-semibold text-[#140708] transition-colors"
+                      className="rounded-lg bg-brand hover:bg-brand-hover px-4 py-2.5 text-sm font-semibold text-brand-ink transition-colors"
                     >
                       Lend to this pool
                     </Link>
                     <Link
                       href={`/borrow?market=${m.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#4D1212] bg-[#4D1212]/30 hover:border-[#DCD8B1]/50 px-4 py-2.5 text-sm text-[#DCD8B1] transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-line-strong/30 hover:border-ink/40 px-4 py-2.5 text-sm text-ink transition-colors"
                     >
                       <span>Borrow</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -170,68 +170,68 @@ export default function MarketsPage() {
 
                 <dl className="grid grid-cols-3 gap-4 text-xs">
                   <div>
-                    <dt className="text-[#8a8569]">Free to borrow</dt>
-                    <dd className="font-mono tabular-nums text-sm text-[#86E8B7] mt-0.5">
+                    <dt className="text-muted">Free to borrow</dt>
+                    <dd className="font-mono tabular-nums text-sm text-brand mt-0.5">
                       {formatZusd(m.availableLiquidity, { maxFractionDigits: 0 })}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#8a8569]">Interest, term</dt>
-                    <dd className="font-mono tabular-nums text-sm text-[#DCD8B1] mt-0.5">
+                    <dt className="text-muted">Interest, term</dt>
+                    <dd className="font-mono tabular-nums text-sm text-ink mt-0.5">
                       {formatBps(m.aprBps)} / {formatDurationDays(m.durationSec)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#8a8569]">Collateral</dt>
-                    <dd className="font-mono tabular-nums text-sm text-[#DCD8B1] mt-0.5">
+                    <dt className="text-muted">Collateral</dt>
+                    <dd className="font-mono tabular-nums text-sm text-ink mt-0.5">
                       {formatBps(m.collateralBps)}
                     </dd>
                   </div>
                 </dl>
 
                 {wallet && (
-                  <div className="text-xs text-[#86E8B7] font-mono">
+                  <div className="text-xs text-brand font-mono">
                     Your pool shares: {formatZusd(m.userShares, { withUnit: false })}
                   </div>
                 )}
 
-                <details data-section={`pool-${m.slug}`} className="text-xs border-t border-[#321a1c] pt-3">
-                  <summary className="cursor-pointer select-none text-[#b5b08f] hover:text-[#DCD8B1]">
+                <details data-section={`pool-${m.slug}`} className="text-xs border-t border-line pt-3">
+                  <summary className="cursor-pointer select-none text-ink-2 hover:text-ink">
                     Details
                   </summary>
                   <dl className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-4">
                     <div>
-                      <dt className="text-[#8a8569]">Lent out</dt>
-                      <dd className="font-mono tabular-nums text-[#DCD8B1] mt-0.5">{formatZusd(m.outstandingPrincipal)}</dd>
+                      <dt className="text-muted">Lent out</dt>
+                      <dd className="font-mono tabular-nums text-ink mt-0.5">{formatZusd(m.outstandingPrincipal)}</dd>
                     </div>
                     <div>
-                      <dt className="text-[#8a8569]">Utilization</dt>
-                      <dd className="font-mono tabular-nums text-[#DCD8B1] mt-0.5">{formatBps(utilPct)}</dd>
+                      <dt className="text-muted">Utilization</dt>
+                      <dd className="font-mono tabular-nums text-ink mt-0.5">{formatBps(utilPct)}</dd>
                     </div>
                     <div>
-                      <dt className="text-[#8a8569]">Borrower needs</dt>
-                      <dd className="font-mono tabular-nums text-[#DCD8B1] mt-0.5">
+                      <dt className="text-muted">Borrower needs</dt>
+                      <dd className="font-mono tabular-nums text-ink mt-0.5">
                         Income {formatZusd(m.minIncome, { maxFractionDigits: 0 })}, debt to income up to{" "}
                         {formatBps(m.maxDtiBps)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[#8a8569]">Rules</dt>
-                      <dd className="font-mono text-[#DCD8B1] mt-0.5">
+                      <dt className="text-muted">Rules</dt>
+                      <dd className="font-mono text-ink mt-0.5">
                         v{m.policyVersion}, {shortenHash(m.policyHashHex, 6, 4)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[#8a8569]">Contract</dt>
-                      <dd className="font-mono text-[#DCD8B1] mt-0.5">{shortenHash(m.contractId, 8, 6)}</dd>
+                      <dt className="text-muted">Contract</dt>
+                      <dd className="font-mono text-ink mt-0.5">{shortenHash(m.contractId, 8, 6)}</dd>
                     </div>
                     <div>
-                      <dt className="text-[#8a8569]">Custody check</dt>
-                      <dd className="font-mono text-[#DCD8B1] mt-0.5 flex items-center gap-1.5">
+                      <dt className="text-muted">Custody check</dt>
+                      <dd className="font-mono text-ink mt-0.5 flex items-center gap-1.5">
                         {custodyOk ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#86E8B7]" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-brand" />
                         ) : (
-                          <ShieldCheck className="h-3.5 w-3.5 text-[#f5d0cc]" />
+                          <ShieldCheck className="h-3.5 w-3.5 text-danger" />
                         )}
                         <span>
                           holds {formatZusd(m.sacBalance)}, owes {formatZusd(m.availableLiquidity + m.lockedCollateral)}
@@ -246,11 +246,11 @@ export default function MarketsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/50 p-5 space-y-2">
-        <h2 className="font-display text-base font-semibold text-[#DCD8B1]">
+      <section className="rounded-xl border border-line bg-card/50 p-5 space-y-2">
+        <h2 className="font-display text-base font-semibold text-ink">
           How overcollateralized ZUSD liquidity pools protect lenders
         </h2>
-        <p className="text-xs text-[#b5b08f] leading-relaxed">
+        <p className="text-xs text-ink-2 leading-relaxed">
           Each LendingMarket contract isolates LP reserves and Stellar Asset Contract (SAC) collateral custody while sharing a unified global credit_id exposure limit via CreditController. Interest and collateral round up in favor of pool solvency, and default liquidation preserves LP capital recovery through ClaimableSurplus pull settlement.
         </p>
       </section>

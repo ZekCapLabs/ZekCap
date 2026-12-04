@@ -105,38 +105,38 @@ export function SecurityLabV3() {
     : [];
 
   return (
-    <section className="space-y-4 rounded-xl border border-[#86E8B7]/30 bg-[#86E8B7]/[0.03] p-5">
+    <section className="space-y-4 rounded-xl border border-brand/30 bg-brand/[0.03] p-5">
       <div>
-        <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">V3: multi-asset loans and tiers</h2>
-        <p className="mt-0.5 text-xs text-[#8a8569]">
+        <h2 className="font-display text-lg font-semibold text-ink">V3: multi-asset loans and tiers</h2>
+        <p className="mt-0.5 text-xs text-muted">
           From <span className="font-mono">scripts/demo-v3.ts</span>, run {ev ? new Date(ev.executedAt).toUTCString() : "?"}. On-chain rows are
           submitted transactions; simulation rows are refusals the RPC returned before signing and are labelled as such.
         </p>
       </div>
-      {!ev && <p className="text-xs font-mono text-[#8a8569]">Evidence unavailable</p>}
+      {!ev && <p className="text-xs font-mono text-muted">Evidence unavailable</p>}
       {ev && (
         <>
-          <h3 className="text-sm font-medium text-[#DCD8B1]">On-chain execution</h3>
-          <ul className="divide-y divide-[#321a1c] rounded-lg border border-[#4D1212]">
+          <h3 className="text-sm font-medium text-ink">On-chain execution</h3>
+          <ul className="divide-y divide-line rounded-lg border border-line-strong">
             {onChain.map((r) => (
               <li key={r.title} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-sm text-[#DCD8B1]">{r.title}</span>
+                <span className="text-sm text-ink">{r.title}</span>
                 {r.ref ? (
-                  <a href={explorerTx(r.ref.txHash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#86E8B7]">
+                  <a href={explorerTx(r.ref.txHash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-brand">
                     {r.note}, ledger {r.ref.ledger ?? "?"} <ExternalLink className="h-3 w-3" />
                   </a>
                 ) : (
-                  <span className="text-xs text-[#8a8569]">Unavailable</span>
+                  <span className="text-xs text-muted">Unavailable</span>
                 )}
               </li>
             ))}
           </ul>
-          <h3 className="text-sm font-medium text-[#DCD8B1]">Simulation (not submitted)</h3>
-          <ul className="divide-y divide-[#321a1c] rounded-lg border border-[#4D1212]">
+          <h3 className="text-sm font-medium text-ink">Simulation (not submitted)</h3>
+          <ul className="divide-y divide-line rounded-lg border border-line-strong">
             {simulated.map((r) => (
               <li key={r.title} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-sm text-[#DCD8B1]">{r.title}</span>
-                <span className="rounded bg-[#4D1212] px-2 py-0.5 font-mono text-[11px] text-[#f5d0cc]">
+                <span className="text-sm text-ink">{r.title}</span>
+                <span className="rounded bg-line-strong px-2 py-0.5 font-mono text-[11px] text-danger">
                   {r.error ? `#${code(r.error)} ${explainV3Error(r.error).split(".")[0]}` : "Unavailable"}
                 </span>
               </li>
@@ -144,20 +144,20 @@ export function SecurityLabV3() {
           </ul>
         </>
       )}
-      <h3 className="text-sm font-medium text-[#DCD8B1]">Run against the live V3 verifier (simulation, no signing)</h3>
-      <ul className="divide-y divide-[#321a1c] rounded-lg border border-[#4D1212]">
+      <h3 className="text-sm font-medium text-ink">Run against the live V3 verifier (simulation, no signing)</h3>
+      <ul className="divide-y divide-line rounded-lg border border-line-strong">
         {PROBES.map((p) => (
           <li key={p.key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-sm text-[#DCD8B1]">{p.title}</div>
-              <div className="text-xs text-[#8a8569]">Expected: {p.expect}</div>
+              <div className="text-sm text-ink">{p.title}</div>
+              <div className="text-xs text-muted">Expected: {p.expect}</div>
             </div>
             <div className="flex items-center gap-3">
-              {results[p.key] && <span className="font-mono text-xs text-[#DCD8B1]">Observed: {results[p.key]}</span>}
+              {results[p.key] && <span className="font-mono text-xs text-ink">Observed: {results[p.key]}</span>}
               <button
                 onClick={() => run(p.key)}
                 disabled={busy !== null || !vec}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#86E8B7]/50 px-3 py-1.5 text-xs text-[#86E8B7] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-brand/50 px-3 py-1.5 text-xs text-brand disabled:opacity-40"
               >
                 <Play aria-hidden="true" className="h-3 w-3" /> {busy === p.key ? "Simulating..." : "Run"}
               </button>

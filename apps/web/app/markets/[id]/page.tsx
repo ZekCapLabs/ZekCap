@@ -156,7 +156,7 @@ export default function MarketDetailPage() {
     <div className="space-y-6">
       <Link
         href="/markets"
-        className="inline-flex items-center gap-1.5 text-xs text-[#b5b08f] hover:text-[#86E8B7]"
+        className="inline-flex items-center gap-1.5 text-xs text-ink-2 hover:text-brand"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>All pools</span>
@@ -164,27 +164,27 @@ export default function MarketDetailPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#DCD8B1]">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
             {resolvedMarket?.title ?? "Loading Market..."}
           </h1>
-          <p className="text-xs font-mono text-[#8a8569] mt-1">{resolvedMarket?.id}</p>
+          <p className="text-xs font-mono text-muted mt-1">{resolvedMarket?.id}</p>
         </div>
         <Link
           href={`/borrow?market=${resolvedMarket?.key ?? "A"}`}
-          className="rounded-lg border border-[#4D1212] bg-[#4D1212]/35 hover:border-[#DCD8B1]/50 px-4 py-2 text-sm text-[#DCD8B1] text-center"
+          className="rounded-lg border border-line-strong bg-elevated hover:border-ink/40 px-4 py-2 text-sm text-ink text-center"
         >
           Borrow from this lender
         </Link>
       </div>
 
       {txResult && (
-        <div className="p-3 rounded-lg border border-[#86E8B7]/35 bg-[#86E8B7]/10 text-xs font-mono text-[#86E8B7] flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-[#86E8B7] shrink-0" />
+        <div className="p-3 rounded-lg border border-brand/35 bg-brand/10 text-xs font-mono text-brand flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-brand shrink-0" />
           <span className="break-all">{txResult}</span>
         </div>
       )}
       {errMsg && (
-        <div className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-xs text-[#f5d0cc]">
+        <div className="p-3 rounded-lg border border-danger-line bg-danger-bg text-xs text-danger">
           {errMsg}
         </div>
       )}
@@ -192,31 +192,31 @@ export default function MarketDetailPage() {
       {pool && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4">
-            <div className="text-xs text-[#8a8569]">Pool value</div>
-            <div className="font-mono tabular-nums text-base text-[#DCD8B1] mt-1">{formatZusd(nav)}</div>
+          <div className="rounded-xl border border-line bg-card/90 p-4">
+            <div className="text-xs text-muted">Pool value</div>
+            <div className="font-mono tabular-nums text-base text-ink mt-1">{formatZusd(nav)}</div>
           </div>
-          <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-4">
-            <div className="text-xs text-[#8a8569]">Free to borrow</div>
-            <div className="font-mono tabular-nums text-base text-[#86E8B7] mt-1">{formatZusd(pool.available_liquidity)}</div>
+          <div className="rounded-xl border border-line bg-card/90 p-4">
+            <div className="text-xs text-muted">Free to borrow</div>
+            <div className="font-mono tabular-nums text-base text-brand mt-1">{formatZusd(pool.available_liquidity)}</div>
           </div>
           </div>
           <details data-section="pool-balances" className="text-xs">
-            <summary className="cursor-pointer select-none text-[#b5b08f] hover:text-[#DCD8B1]">
+            <summary className="cursor-pointer select-none text-ink-2 hover:text-ink">
               Lent out, locked collateral and token balance
             </summary>
             <dl className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <dt className="text-[#8a8569]">Lent out</dt>
-                <dd className="font-mono tabular-nums text-[#DCD8B1] mt-0.5">{formatZusd(pool.outstanding_principal)}</dd>
+                <dt className="text-muted">Lent out</dt>
+                <dd className="font-mono tabular-nums text-ink mt-0.5">{formatZusd(pool.outstanding_principal)}</dd>
               </div>
               <div>
-                <dt className="text-[#8a8569]">Locked collateral</dt>
-                <dd className="font-mono tabular-nums text-[#DCD8B1] mt-0.5">{formatZusd(pool.locked_collateral_total)}</dd>
+                <dt className="text-muted">Locked collateral</dt>
+                <dd className="font-mono tabular-nums text-ink mt-0.5">{formatZusd(pool.locked_collateral_total)}</dd>
               </div>
               <div>
-                <dt className="text-[#8a8569]">Token balance</dt>
-                <dd className="font-mono tabular-nums text-[#DCD8B1] mt-0.5">{formatZusd(sacBalance)}</dd>
+                <dt className="text-muted">Token balance</dt>
+                <dd className="font-mono tabular-nums text-ink mt-0.5">{formatZusd(sacBalance)}</dd>
               </div>
             </dl>
           </details>
@@ -224,14 +224,14 @@ export default function MarketDetailPage() {
       )}
 
       <div className="space-y-6">
-        <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-5">
+        <div className="rounded-xl border border-line bg-card/90 p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-display text-sm font-semibold text-[#DCD8B1]">
-              <Coins className="h-4 w-4 text-[#86E8B7]" />
+            <div className="flex items-center gap-2 font-display text-sm font-semibold text-ink">
+              <Coins className="h-4 w-4 text-brand" />
               <h2>Your deposit</h2>
             </div>
             {wallet && (
-              <span className="text-xs font-mono text-[#86E8B7]">
+              <span className="text-xs font-mono text-brand">
                 Your Shares: {formatZusd(userShares, { withUnit: false })}
               </span>
             )}
@@ -240,7 +240,7 @@ export default function MarketDetailPage() {
           {!wallet ? (
             <button
               onClick={connectWallet}
-              className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] py-2.5 text-xs font-semibold text-[#140708]"
+              className="w-full rounded-lg bg-brand hover:bg-brand-hover py-2.5 text-xs font-semibold text-brand-ink"
             >
               Connect wallet to lend
             </button>
@@ -250,13 +250,13 @@ export default function MarketDetailPage() {
                 <input
                   value={depositAmt}
                   onChange={(e) => setDepositAmt(e.target.value)}
-                  className="flex-1 rounded-lg border border-[#321a1c] bg-[#0b0809] px-3 py-2 text-xs font-mono text-[#DCD8B1]"
+                  className="flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-mono text-ink"
                   placeholder="Amount ZUSD"
                 />
                 <button
                   onClick={handleDeposit}
                   disabled={busy}
-                  className="rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-50 px-4 py-2 text-xs font-semibold text-[#140708]"
+                  className="rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 px-4 py-2 text-xs font-semibold text-brand-ink"
                 >
                   Deposit ZUSD
                 </button>
@@ -265,13 +265,13 @@ export default function MarketDetailPage() {
                 <input
                   value={withdrawShares}
                   onChange={(e) => setWithdrawShares(e.target.value)}
-                  className="flex-1 rounded-lg border border-[#321a1c] bg-[#0b0809] px-3 py-2 text-xs font-mono text-[#DCD8B1]"
+                  className="flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-mono text-ink"
                   placeholder="Share units (7 decimals)"
                 />
                 <button
                   onClick={handleWithdraw}
                   disabled={busy || userShares <= 0n}
-                  className="rounded-lg border border-[#4D1212] bg-[#4D1212]/35 hover:border-[#DCD8B1]/50 disabled:opacity-40 px-4 py-2 text-xs font-medium text-[#DCD8B1]"
+                  className="rounded-lg border border-line-strong bg-elevated hover:border-ink/40 disabled:opacity-40 px-4 py-2 text-xs font-medium text-ink"
                 >
                   Withdraw Shares
                 </button>
@@ -285,11 +285,11 @@ export default function MarketDetailPage() {
       <Disclosure title="Rules of this lender, all versions" testId="policies">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-[#DCD8B1]">
+            <h2 className="font-display text-sm font-semibold text-ink">
               Immutable Policy Version History (`PolicyRegistry`)
             </h2>
             {activePolicy && (
-              <span className="text-xs font-mono text-[#86E8B7]">
+              <span className="text-xs font-mono text-brand">
                 Active: v{activePolicy.version}
               </span>
             )}
@@ -300,12 +300,12 @@ export default function MarketDetailPage() {
                 key={p.version}
                 className={`rounded-lg border p-3 text-xs font-mono space-y-1 ${
                   p.active
-                    ? "border-[#86E8B7]/40 bg-[#4D1212]/35 text-[#DCD8B1]"
-                    : "border-[#321a1c] bg-[#0b0809] text-[#b5b08f]"
+                    ? "border-brand/40 bg-elevated text-ink"
+                    : "border-line bg-canvas text-ink-2"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#DCD8B1]">
+                  <span className="font-semibold text-ink">
                     v{p.version} {p.active ? "(ACTIVE)" : "(HISTORICAL IMMUTABLE)"}
                   </span>
                   <span>Hash: {shortenHash(Buffer.from(p.hash).toString("hex"), 8, 6)}</span>

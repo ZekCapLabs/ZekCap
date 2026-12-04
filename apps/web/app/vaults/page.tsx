@@ -51,28 +51,28 @@ export default function VaultsPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-[#86E8B7]">Vaults</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-[#DCD8B1]">Fund a vault</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#b5b08f]">
-          Each asset has its own vault with two tranches. <strong className="text-[#DCD8B1]">Lend (senior)</strong> funds loans and earns their fixed
-          interest ({Math.min(...aprs)}% to {Math.max(...aprs)}% APR by tier) after losses. <strong className="text-[#DCD8B1]">Cover (junior)</strong> holds
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Vaults</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Fund a vault</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-2">
+          Each asset has its own vault with two tranches. <strong className="text-ink">Lend (senior)</strong> funds loans and earns their fixed
+          interest ({Math.min(...aprs)}% to {Math.max(...aprs)}% APR by tier) after losses. <strong className="text-ink">Cover (junior)</strong> holds
           the reserve for the lower-collateral tiers, earns their cover premium ({prem.join("% or ")}% APR) and takes the first loss.
           Returns are variable and not guaranteed. Pools are separate; a deposit never moves to another asset. The indicative rates below come from
           the loans open right now (their fixed interest or premium, annualized, over the tranche NAV); a realized return needs a measured history.
         </p>
-        <p className="mt-2 text-xs text-[#8a8569]">Funding needs a wallet only, no passport. Stellar Testnet, test tokens.</p>
+        <p className="mt-2 text-xs text-muted">Funding needs a wallet only, no passport. Stellar Testnet, test tokens.</p>
       </header>
 
-      {!hasV3(manifest) && <p className="text-sm text-[#b5b08f]">V3 vaults are not in this deployment.</p>}
+      {!hasV3(manifest) && <p className="text-sm text-ink-2">V3 vaults are not in this deployment.</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div data-tour="vaults-grid" className="grid gap-4 sm:grid-cols-2">
         {(rows.length ? rows : V3_ASSETS.map((asset) => ({ asset, state: null, mine: null }) as Row)).map((r) => (
-          <Link key={r.asset.key} href={`/vaults/${r.asset.slug}`} className="rounded-2xl border border-[#4D1212] p-5 hover:border-[#6e2121] space-y-3 block">
+          <Link key={r.asset.key} href={`/vaults/${r.asset.slug}`} className="rounded-2xl border border-line-strong p-5 hover:border-brand/50 space-y-3 block">
             <div className="flex items-baseline justify-between">
-              <span className="font-mono text-xl text-[#DCD8B1]">{r.asset.symbol}</span>
-              <span className="rounded border border-[#4D1212] px-1.5 py-0.5 text-[10px] uppercase text-[#8a8569]">test token · testnet</span>
+              <span className="font-mono text-xl text-ink">{r.asset.symbol}</span>
+              <span className="rounded border border-line-strong px-1.5 py-0.5 text-[10px] uppercase text-muted">test token · testnet</span>
             </div>
-            {r.error && <p className="text-xs text-rose-300">Unavailable: {r.error}</p>}
+            {r.error && <p className="text-xs text-danger">Unavailable: {r.error}</p>}
             {r.state ? (
               <dl className="grid grid-cols-2 gap-2 text-xs">
                 <D k="Senior NAV" v={formatUnits(seniorNav(r.state))} />
@@ -88,9 +88,9 @@ export default function VaultsPage() {
                 {r.mine && <D k="Your shares (S / J)" v={`${formatUnits(r.mine.senior)} / ${formatUnits(r.mine.junior)}`} />}
               </dl>
             ) : (
-              !r.error && <p className="text-xs text-[#8a8569]">Reading the vault...</p>
+              !r.error && <p className="text-xs text-muted">Reading the vault...</p>
             )}
-            <span className="text-sm text-[#86E8B7]">Lend or cover {r.asset.symbol} →</span>
+            <span className="text-sm text-brand">Lend or cover {r.asset.symbol} →</span>
           </Link>
         ))}
       </div>
@@ -101,8 +101,8 @@ export default function VaultsPage() {
 function D({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-[#8a8569]">{k}</dt>
-      <dd className="font-mono text-[#DCD8B1]">{v}</dd>
+      <dt className="text-muted">{k}</dt>
+      <dd className="font-mono text-ink">{v}</dd>
     </div>
   );
 }

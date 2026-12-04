@@ -137,45 +137,45 @@ export default function ProofWorkbenchPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#DCD8B1]">ZK Proof Workbench</h1>
-        <p className="text-sm text-[#b5b08f] mt-1">
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">ZK Proof Workbench</h1>
+        <p className="text-sm text-ink-2 mt-1">
           Inspect WASM/ZKEY SHA-256 verification against on-chain `zk-verifier.vk_metadata()` and
           examine the 12 canonical BN254 `Fr` public signals generated inside the browser Web Worker.
         </p>
       </div>
 
       {circuitMan && (
-        <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 space-y-3 text-xs font-mono">
+        <div className="rounded-xl border border-line bg-card/90 p-5 space-y-3 text-xs font-mono">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-[#DCD8B1] flex items-center gap-2">
-              <FileCheck2 className="h-4 w-4 text-[#86E8B7]" />
+            <h2 className="font-display text-sm font-semibold text-ink flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-brand" />
               Circuit `{circuitMan.circuitName}` ({circuitMan.nonLinearConstraints.toLocaleString("en-US")} R1CS constraints, {circuitMan.nPublic} signals)
             </h2>
             {vkMatchesOnChain && (
-              <span className="px-2 py-0.5 rounded bg-[#86E8B7]/15 border border-[#86E8B7]/35 text-[#86E8B7]">
+              <span className="px-2 py-0.5 rounded bg-brand/15 border border-brand/35 text-brand">
                 On-Chain `vk_metadata()` SHA-256 Exact Match
               </span>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[#b5b08f]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-ink-2">
             <div>
-              <span className="text-[#8a8569]">WASM SHA-256 ({(circuitMan.artifacts.wasm.bytes / 1e6).toFixed(2)} MB):</span>
-              <div className="text-[#DCD8B1]">{shortenHash(circuitMan.artifacts.wasm.sha256, 12, 8)}</div>
+              <span className="text-muted">WASM SHA-256 ({(circuitMan.artifacts.wasm.bytes / 1e6).toFixed(2)} MB):</span>
+              <div className="text-ink">{shortenHash(circuitMan.artifacts.wasm.sha256, 12, 8)}</div>
             </div>
             <div>
-              <span className="text-[#8a8569]">ZKEY SHA-256 ({(circuitMan.artifacts.zkey.bytes / 1e6).toFixed(2)} MB):</span>
-              <div className="text-[#DCD8B1]">{shortenHash(circuitMan.artifacts.zkey.sha256, 12, 8)}</div>
+              <span className="text-muted">ZKEY SHA-256 ({(circuitMan.artifacts.zkey.bytes / 1e6).toFixed(2)} MB):</span>
+              <div className="text-ink">{shortenHash(circuitMan.artifacts.zkey.sha256, 12, 8)}</div>
             </div>
             <div>
-              <span className="text-[#8a8569]">Verification Key SHA-256:</span>
-              <div className="text-[#DCD8B1]">{shortenHash(circuitMan.artifacts.verificationKey.sha256, 12, 8)}</div>
+              <span className="text-muted">Verification Key SHA-256:</span>
+              <div className="text-ink">{shortenHash(circuitMan.artifacts.verificationKey.sha256, 12, 8)}</div>
             </div>
           </div>
         </div>
       )}
 
-      <div className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-6 space-y-4">
-        <h2 className="font-display text-base font-semibold text-[#DCD8B1]">
+      <div className="rounded-xl border border-line bg-card/90 p-6 space-y-4">
+        <h2 className="font-display text-base font-semibold text-ink">
           Browser Web Worker Proving &amp; Signal Verification
         </h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -183,7 +183,7 @@ export default function ProofWorkbenchPage() {
             <select
               value={marketKey}
               onChange={(e) => setMarketKey(e.target.value as "A" | "B")}
-              className="rounded-lg border border-[#321a1c] bg-[#0b0809] px-3 py-2 text-xs font-mono text-[#DCD8B1]"
+              className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-mono text-ink"
             >
               <option value="A">Market A Active Policy</option>
               <option value="B">Market B Active Policy</option>
@@ -191,29 +191,29 @@ export default function ProofWorkbenchPage() {
             <button
               onClick={handleRunProof}
               disabled={proving || !passport}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-4 py-2 text-xs font-semibold text-[#140708]"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-4 py-2 text-xs font-semibold text-brand-ink"
             >
               <Cpu className="h-3.5 w-3.5" />
               <span>{proving ? "Generating..." : "Run Sample 3,000 ZUSD Proof in Worker"}</span>
             </button>
           </div>
           {!passport && (
-            <Link href="/passport" className="text-xs text-[#86E8B7] hover:underline">
+            <Link href="/passport" className="text-xs text-brand hover:underline">
               Create or import a passport on /passport first
             </Link>
           )}
         </div>
 
-        {stage && <div className="text-xs font-mono text-[#86E8B7]">{stage}</div>}
+        {stage && <div className="text-xs font-mono text-brand">{stage}</div>}
         {error && (
-          <div className="p-3 rounded-lg border border-[#a94444]/60 bg-[#4D1212]/50 text-xs text-[#f5d0cc]">
+          <div className="p-3 rounded-lg border border-danger-line bg-danger-bg text-xs text-danger">
             {error}
           </div>
         )}
 
         {output && (
           <div className="space-y-4 pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#86E8B7]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-brand">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4" />
                 Verified locally via snarkjs • {output.provingTimeMs} ms ({output.sorobanSignalsHex.length} signals)
@@ -228,25 +228,25 @@ export default function ProofWorkbenchPage() {
                     )
                   )
                 }
-                className="inline-flex items-center gap-1 text-[#DCD8B1] hover:text-[#86E8B7] border border-[#4D1212] rounded px-2 py-1"
+                className="inline-flex items-center gap-1 text-ink hover:text-brand border border-line-strong rounded px-2 py-1"
               >
                 <Copy className="h-3 w-3" /> Copy Soroban Payload
               </button>
             </div>
 
-            <div className="overflow-x-auto border border-[#321a1c] rounded-lg">
+            <div className="overflow-x-auto border border-line rounded-lg">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-[#0b0809] text-[#8a8569] border-b border-[#321a1c]">
+                <thead className="bg-canvas text-muted border-b border-line">
                   <tr>
                     <th className="px-3 py-2">Signal</th>
                     <th className="px-3 py-2">32-Byte Big-Endian BN254 Fr</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#321a1c]">
+                <tbody className="divide-y divide-line">
                   {output.sorobanSignalsHex.map((hex, i) => (
                     <tr key={i}>
-                      <td className="px-3 py-2 text-[#DCD8B1]">{PUBLIC_SIGNAL_LABELS[i]}</td>
-                      <td className="px-3 py-2 text-[#86E8B7]">0x{hex}</td>
+                      <td className="px-3 py-2 text-ink">{PUBLIC_SIGNAL_LABELS[i]}</td>
+                      <td className="px-3 py-2 text-brand">0x{hex}</td>
                     </tr>
                   ))}
                 </tbody>

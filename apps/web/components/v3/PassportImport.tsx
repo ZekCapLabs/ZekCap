@@ -107,45 +107,45 @@ export function PassportImport({ onLoaded }: { onLoaded?: (p: PassportV3) => voi
   return (
     <div className="space-y-4">
       {passport ? (
-        <div className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.06] p-4 text-sm">
-          <div className="flex items-center gap-2 text-[#DCD8B1]">
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[#86E8B7]" />
+        <div className="rounded-xl border border-brand/35 bg-brand/10 p-4 text-sm">
+          <div className="flex items-center gap-2 text-ink">
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-brand" />
             Passport {passport.envelope.subjectRef} loaded. Leaf and Merkle path checked in this browser.
           </div>
           {status && (
-            <ul className="mt-2 space-y-1 text-xs text-[#b5b08f]">
+            <ul className="mt-2 space-y-1 text-xs text-ink-2">
               <li>Issuer root on-chain: {status.rootActive === null ? "checking..." : status.rootActive ? "active" : "not active, ask the issuer for a refreshed path"}</li>
               <li>Expiry: day {passport.envelope.attributes.expiryEpoch} ({fmtDate(Number(passport.envelope.attributes.expiryEpoch) * 86400)}){status.expired ? ", expired" : ""}</li>
-              <li className={status.ownerOk ? "" : "text-amber-200"}>{status.ownerNote}</li>
+              <li className={status.ownerOk ? "" : "text-warn"}>{status.ownerNote}</li>
             </ul>
           )}
-          <button onClick={() => setPassportV3(null)} className="mt-3 text-xs text-[#8a8569] underline underline-offset-4">
+          <button onClick={() => setPassportV3(null)} className="mt-3 text-xs text-muted underline underline-offset-4">
             Remove from this browser
           </button>
         </div>
       ) : (
         <>
           <div className="flex flex-wrap gap-3">
-            <label className="cursor-pointer rounded-lg bg-[#86E8B7] px-4 py-2.5 text-sm font-semibold text-[#140708] inline-flex items-center gap-2">
+            <label className="cursor-pointer rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink inline-flex items-center gap-2">
               <FileUp aria-hidden="true" className="h-4 w-4" /> {busy ? "Checking..." : "Import passport file"}
               <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => fromFile(e.target.files?.[0])} />
             </label>
-            <button onClick={demo} disabled={busy} className="rounded-lg border border-[#86E8B7]/60 px-4 py-2.5 text-sm text-[#86E8B7]">
+            <button onClick={demo} disabled={busy} className="rounded-lg border border-brand/60 px-4 py-2.5 text-sm text-brand">
               Use a public demo passport
             </button>
           </div>
-          <label className="flex items-center gap-2 text-xs text-[#8a8569]">
+          <label className="flex items-center gap-2 text-xs text-muted">
             <input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} />
             Keep it for this browser tab session (sessionStorage). Off: memory only, gone on reload.
           </label>
-          <p className="flex gap-2 text-xs text-[#8a8569]">
+          <p className="flex gap-2 text-xs text-muted">
             <ShieldAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
             The file holds your secret. It stays in this browser; nothing is uploaded. Demo passports are public synthetic
             data that belong to nobody.
           </p>
         </>
       )}
-      {err && <p role="alert" className="text-sm text-rose-300">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
     </div>
   );
 }

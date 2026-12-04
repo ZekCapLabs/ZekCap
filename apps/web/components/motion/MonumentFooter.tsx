@@ -59,11 +59,11 @@ export function MonumentFooter({ status }: { status: React.ReactNode }) {
   });
 
   return (
-    <footer ref={ref} className="relative overflow-hidden border-t border-[#321a1c] bg-[#0b0809] text-[#8a8569]">
+    <footer ref={ref} className="relative overflow-hidden border-t border-line bg-canvas text-muted">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 sm:pt-20">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4" style={rise(0)}>
-            <p className="font-display text-xl font-semibold text-[#DCD8B1]">Private credit on Stellar.</p>
+            <p className="font-display text-xl font-semibold text-ink">Private credit on Stellar.</p>
             <p className="mt-3 max-w-sm text-sm leading-relaxed">
               Prove you qualify without showing what you earn. One credit limit across every pool,
               checked on-chain.
@@ -72,18 +72,18 @@ export function MonumentFooter({ status }: { status: React.ReactNode }) {
           <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
             {COLUMNS.map((col, ci) => (
               <div key={col.title}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#86E8B7]" style={rise(120 + ci * 90)}>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-brand" style={rise(120 + ci * 90)}>
                   {col.title}
                 </p>
                 <ul className="mt-4 space-y-2.5 text-sm">
                   {col.links.map((l, li) => (
                     <li key={l.label} style={rise(180 + ci * 90 + li * 60)}>
                       {l.external ? (
-                        <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-[#DCD8B1] transition-colors">
+                        <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-ink transition-colors">
                           {l.label}
                         </a>
                       ) : (
-                        <Link href={l.href} className="hover:text-[#DCD8B1] transition-colors">
+                        <Link href={l.href} className="hover:text-ink transition-colors">
                           {l.label}
                         </Link>
                       )}
@@ -97,7 +97,7 @@ export function MonumentFooter({ status }: { status: React.ReactNode }) {
 
         <div
           aria-hidden="true"
-          className="mt-14 h-px bg-gradient-to-r from-transparent via-[#4D1212] to-transparent"
+          className="mt-14 h-px bg-gradient-to-r from-transparent via-line-strong to-transparent"
           style={{ transform: seen ? "scaleX(1)" : "scaleX(0)", transition: `transform 1200ms ${ease} 400ms` }}
         />
 
@@ -106,11 +106,11 @@ export function MonumentFooter({ status }: { status: React.ReactNode }) {
             className="select-none text-center font-display font-bold leading-[0.82] tracking-[-0.06em] text-transparent"
             style={{
               fontSize: "clamp(5rem, 24vw, 22rem)",
-              backgroundImage: `${GRAIN}, linear-gradient(180deg, #f5f1d6 0%, #cfc9a3 45%, #6b5a45 80%, #2a1214 100%)`,
+              backgroundImage: `${GRAIN}, var(--monument-gradient)`,
               backgroundSize: "240px 240px, 100% 100%",
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
-              filter: "drop-shadow(0 18px 40px rgba(134,232,183,0.08))",
+              filter: "drop-shadow(0 18px 40px color-mix(in srgb, var(--accent) 12%, transparent))",
               transform: seen ? "translateY(0)" : "translateY(105%)",
               transition: `transform 1400ms ${ease} 700ms`,
             }}
@@ -119,10 +119,10 @@ export function MonumentFooter({ status }: { status: React.ReactNode }) {
           </div>
         </div>
       </div>
-      <div className="border-t border-[#321a1c]">
+      <div className="border-t border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-3 text-xs sm:flex-row sm:items-center sm:justify-between">
           <div>{status}</div>
-          <a href="#" className="hover:text-[#DCD8B1] transition-colors" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <a href="#" className="hover:text-ink transition-colors" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
             Back to top ↑
           </a>
         </div>

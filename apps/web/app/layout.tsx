@@ -115,13 +115,17 @@ const GLOBAL_GRAPH_JSON_LD = {
   ],
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var k=localStorage.getItem("zekcap_theme_v1");var sys=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";var t=(k==="light"||k==="dark")?k:sys;var r=document.documentElement;r.classList.remove("light","dark");r.classList.add(t);r.setAttribute("data-theme",t);}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`dark ${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable}`}
     >
       <body className="antialiased">
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(GLOBAL_GRAPH_JSON_LD) }}
