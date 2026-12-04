@@ -748,11 +748,11 @@ export default function SecurityLabPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#DCD8B1] flex items-center gap-2.5">
-          <ShieldAlert className="h-6 w-6 text-[#86E8B7]" />
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink flex items-center gap-2.5">
+          <ShieldAlert className="h-6 w-6 text-brand" />
           <span>Security Lab</span>
         </h1>
-        <p className="text-sm text-[#b5b08f] mt-1 max-w-2xl">
+        <p className="text-sm text-ink-2 mt-1 max-w-2xl">
           Attacks sent to the live contracts on Stellar Testnet. Each one was refused. Open the
           transaction to check it, or run the checks yourself below.
         </p>
@@ -762,24 +762,24 @@ export default function SecurityLabPage() {
 
       <section className="space-y-3">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">V1: refused on the ledger</h2>
-          <p className="text-xs text-[#8a8569] mt-0.5">
+          <h2 className="font-display text-lg font-semibold text-ink">V1: refused on the ledger</h2>
+          <p className="text-xs text-muted mt-0.5">
             Real transactions with status FAILED, executed by validators. Not simulations.
           </p>
         </div>
         {rejections ? (
-          <ul className="rounded-xl border border-[#4D1212] bg-[#130c0d]/90 divide-y divide-[#321a1c]">
+          <ul className="rounded-xl border border-line-strong bg-card/90 divide-y divide-line">
             {Object.entries(rejections).map(([name, c]) => (
               <li
                 key={name}
                 className="p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6"
               >
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-[#DCD8B1]">{ATTACK_TITLES[name] ?? name}</div>
-                  <div className="text-xs text-[#b5b08f] mt-0.5">{c.description}</div>
+                  <div className="text-sm font-medium text-ink">{ATTACK_TITLES[name] ?? name}</div>
+                  <div className="text-xs text-ink-2 mt-0.5">{c.description}</div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="rounded bg-[#4D1212] border border-[#a94444]/60 px-2 py-0.5 text-[11px] font-mono text-[#f5d0cc]">
+                  <span className="rounded bg-line-strong border border-danger-line px-2 py-0.5 text-[11px] font-mono text-danger">
                     #{c.onChain.error.code} {c.onChain.error.name}
                   </span>
                   <a
@@ -787,7 +787,7 @@ export default function SecurityLabPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`${c.onChain.txHash}, ledger ${c.onChain.ledger}`}
-                    className="inline-flex items-center gap-1 text-xs text-[#86E8B7] hover:text-[#a8f3cd]"
+                    className="inline-flex items-center gap-1 text-xs text-brand hover:text-brand-hover"
                   >
                     <span>{c.onChain.status} tx</span>
                     <ExternalLink className="h-3 w-3" />
@@ -797,14 +797,14 @@ export default function SecurityLabPage() {
             ))}
           </ul>
         ) : (
-          <div className="text-xs font-mono text-[#8a8569]">Unavailable</div>
+          <div className="text-xs font-mono text-muted">Unavailable</div>
         )}
       </section>
 
       <section className="space-y-3">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">Run the checks yourself</h2>
-          <p className="text-xs text-[#8a8569] mt-0.5">
+          <h2 className="font-display text-lg font-semibold text-ink">Run the checks yourself</h2>
+          <p className="text-xs text-muted mt-0.5">
             Runs as a free simulation against the live contracts. No wallet needed. To send a
             proof check as a real transaction, open the group.
           </p>
@@ -813,16 +813,16 @@ export default function SecurityLabPage() {
           {checkGroups.map((g) => (
             <div
               key={g.id}
-              className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 flex flex-col gap-4"
+              className="rounded-xl border border-line bg-card/90 p-5 flex flex-col gap-4"
             >
               <div className="flex-1 space-y-1.5">
-                <h3 className="font-display text-sm font-semibold text-[#DCD8B1]">{g.title}</h3>
-                <p className="text-xs text-[#b5b08f]">{g.hint}</p>
+                <h3 className="font-display text-sm font-semibold text-ink">{g.title}</h3>
+                <p className="text-xs text-ink-2">{g.hint}</p>
               </div>
               <button
                 onClick={() => runGroup(g)}
                 disabled={locked}
-                className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-50 py-2 px-3 text-xs font-semibold text-[#140708] flex items-center justify-center gap-1.5"
+                className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 py-2 px-3 text-xs font-semibold text-brand-ink flex items-center justify-center gap-1.5"
               >
                 <FlaskConical className="h-3.5 w-3.5" />
                 <span>
@@ -830,19 +830,19 @@ export default function SecurityLabPage() {
                 </span>
               </button>
               <details data-section={`lab-${g.id}`} className="group text-xs">
-                <summary className="cursor-pointer select-none text-[#b5b08f] hover:text-[#DCD8B1]">
+                <summary className="cursor-pointer select-none text-ink-2 hover:text-ink">
                   Each check, one by one
                 </summary>
                 <ul className="mt-3 space-y-3">
                   {g.checks.map((c) => (
-                    <li key={c.id} className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 space-y-2">
-                      <div className="text-[#DCD8B1] font-medium">{c.label}</div>
-                      <p className="text-[#b5b08f]">{c.what}</p>
+                    <li key={c.id} className="rounded-lg border border-line bg-canvas p-3 space-y-2">
+                      <div className="text-ink font-medium">{c.label}</div>
+                      <p className="text-ink-2">{c.what}</p>
                       <div className="flex flex-wrap gap-2">
                         <button
                           onClick={() => c.run()}
                           disabled={locked}
-                          className="rounded-md border border-[#321a1c] hover:border-[#DCD8B1]/50 disabled:opacity-50 py-1 px-2.5 text-[#DCD8B1]"
+                          className="rounded-md border border-line hover:border-ink/40 disabled:opacity-50 py-1 px-2.5 text-ink"
                         >
                           {busy !== null && c.busyKeys.includes(busy) ? "Running..." : "Simulate"}
                         </button>
@@ -850,7 +850,7 @@ export default function SecurityLabPage() {
                           <button
                             onClick={() => (wallet ? c.send?.() : connectWallet())}
                             disabled={locked}
-                            className="rounded-md border border-[#4D1212] bg-[#4D1212]/40 hover:border-[#86E8B7]/60 disabled:opacity-50 py-1 px-2.5 text-[#86E8B7] inline-flex items-center gap-1"
+                            className="rounded-md border border-line-strong bg-line-strong/40 hover:border-brand/60 disabled:opacity-50 py-1 px-2.5 text-brand inline-flex items-center gap-1"
                           >
                             <Radio className="h-3 w-3" />
                             <span>{wallet ? "Send to Testnet" : "Connect wallet to send"}</span>
@@ -867,29 +867,29 @@ export default function SecurityLabPage() {
       </section>
 
       {logs.length > 0 && (
-        <section className="rounded-xl border border-[#321a1c] bg-[#130c0d]/85 p-5 space-y-3">
-          <h2 className="font-display text-base font-semibold text-[#DCD8B1]">Results</h2>
+        <section className="rounded-xl border border-line bg-card/90 p-5 space-y-3">
+          <h2 className="font-display text-base font-semibold text-ink">Results</h2>
           <div className="space-y-2">
             {logs.map((l) => (
               <div
                 key={l.id}
-                className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 text-xs space-y-1"
+                className="rounded-lg border border-line bg-canvas p-3 text-xs space-y-1"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#DCD8B1]">{l.title}</span>
+                  <span className="font-semibold text-ink">{l.title}</span>
                   <div className="flex items-center gap-2">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] ${
                         l.mode === "ON_CHAIN"
-                          ? "bg-[#86E8B7]/15 text-[#86E8B7] border border-[#86E8B7]/35"
-                          : "bg-[#4D1212]/50 text-[#DCD8B1] border border-[#4D1212]"
+                          ? "bg-brand/15 text-brand border border-brand/35"
+                          : "bg-danger-bg text-ink border border-line-strong"
                       }`}
                     >
                       {l.mode === "ON_CHAIN" ? "Signed Testnet transaction" : "Simulation only"}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 ${
-                        l.outcome === "ERROR" ? "text-[#f5d0cc]" : "text-[#86E8B7]"
+                        l.outcome === "ERROR" ? "text-danger" : "text-brand"
                       }`}
                     >
                       {l.outcome === "ERROR" ? (
@@ -901,12 +901,12 @@ export default function SecurityLabPage() {
                     </span>
                   </div>
                 </div>
-                <div className="text-[#8a8569]">Expected: {l.expected}</div>
-                <div className="text-[#DCD8B1]">Observed: {l.observed}</div>
-                {l.typedError && <div className="text-[#f5d0cc]">Error: {l.typedError}</div>}
-                {l.stateNote && <div className="text-[#b5b08f]">State: {l.stateNote}</div>}
+                <div className="text-muted">Expected: {l.expected}</div>
+                <div className="text-ink">Observed: {l.observed}</div>
+                {l.typedError && <div className="text-danger">Error: {l.typedError}</div>}
+                {l.stateNote && <div className="text-ink-2">State: {l.stateNote}</div>}
                 {(l.cpuInsns != null || l.minResourceFee != null) && (
-                  <div className="text-[#8a8569] font-mono">
+                  <div className="text-muted font-mono">
                     Resources: {l.cpuInsns != null ? `${l.cpuInsns.toLocaleString()} CPU insns` : "sim rejected"}
                     {l.minResourceFee != null ? `, min resource fee ${l.minResourceFee.toLocaleString()} stroops` : ""}
                   </div>
@@ -916,7 +916,7 @@ export default function SecurityLabPage() {
                     href={`${STELLAR_EXPERT_TESTNET}/tx/${l.txHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#86E8B7] hover:text-[#a8f3cd] underline font-mono"
+                    className="inline-flex items-center gap-1 text-brand hover:text-brand-hover underline font-mono"
                   >
                     <span>Testnet tx {shortenHash(l.txHash, 12, 8)}</span>
                     <ExternalLink className="h-3 w-3" />
@@ -976,7 +976,7 @@ export default function SecurityLabPage() {
             )}
           </div>
         ) : (
-          <div className="text-xs font-mono text-[#8a8569]">No demo evidence loaded yet.</div>
+          <div className="text-xs font-mono text-muted">No demo evidence loaded yet.</div>
         )}
       </Disclosure>
     </div>
@@ -994,12 +994,12 @@ function EvidenceItem({
   tx: string;
   lines: string[];
 }) {
-  const color = tone === "ok" ? "text-[#86E8B7]" : tone === "bad" ? "text-[#f5d0cc]" : "text-[#DCD8B1]";
+  const color = tone === "ok" ? "text-brand" : tone === "bad" ? "text-danger" : "text-ink";
   return (
-    <div className="rounded-lg border border-[#321a1c] bg-[#0b0809] p-3 space-y-1">
+    <div className="rounded-lg border border-line bg-canvas p-3 space-y-1">
       <div className={`${color} font-medium`}>{title}</div>
       {lines.map((line) => (
-        <div key={line} className="text-[#b5b08f]">
+        <div key={line} className="text-ink-2">
           {line}
         </div>
       ))}
@@ -1008,7 +1008,7 @@ function EvidenceItem({
           href={`${STELLAR_EXPERT_TESTNET}/tx/${tx}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-mono text-[#86E8B7] hover:text-[#a8f3cd]"
+          className="inline-flex items-center gap-1 font-mono text-brand hover:text-brand-hover"
         >
           <span>{shortenHash(tx, 12, 8)}</span>
           <ExternalLink className="h-3 w-3" />

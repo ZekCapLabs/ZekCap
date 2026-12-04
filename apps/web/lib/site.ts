@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const DEFAULT_PROD_URL = "https://zekcap.79-137-204-191.nip.io";
+const DEFAULT_PROD_URL = "https://zekcap.tech";
 
 export function getSiteUrl(): string {
   const configured =

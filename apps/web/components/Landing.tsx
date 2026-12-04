@@ -21,8 +21,8 @@ import {
   type XlmQuote,
 } from "../lib/xlm";
 
-const H2 = "font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.06]";
-const KICKER = "font-mono text-xs uppercase tracking-[0.14em] text-[#86E8B7]";
+const H2 = "font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-ink leading-[1.06]";
+const KICKER = "font-mono text-xs uppercase tracking-[0.14em] text-brand";
 const AMOUNTS = [100n, 500n, 1000n];
 
 /** Live quote read from the market contract, which reads the Reflector oracle. */
@@ -72,40 +72,40 @@ export function LiveQuote() {
         <h2 id="quote-title" className={`mt-3 ${H2}`}>
           Know exactly what you lock.
         </h2>
-        <p className="mt-4 text-[15px] leading-relaxed text-[#b5b08f]">
+        <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
           Pick an amount and a tier. The market contract prices your XLM with the Reflector oracle and
           quotes the exact collateral, interest and liquidation price before you sign anything.
         </p>
-        <p className="mt-4 text-xs text-[#8a8569]">
+        <p className="mt-4 text-xs text-muted">
           Live quote from Stellar Testnet. tUSDC is a test token priced through the USDC feed.
         </p>
       </div>
-      <div className="lg:col-span-7 rounded-2xl border border-[#4D1212] bg-[#4D1212]/20 p-5 sm:p-7">
+      <div className="lg:col-span-7 rounded-2xl border border-line-strong bg-card p-5 sm:p-7">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Tier">
           {LIVE_TIERS.map((x) => (
             <button
               key={x.key}
               onClick={() => setTier(x.key)}
               aria-pressed={tier === x.key}
-              className={`rounded-lg px-3.5 py-2 text-sm ${tier === x.key ? "bg-[#86E8B7] text-[#140708] font-semibold" : "border border-[#4D1212] text-[#DCD8B1]"}`}
+              className={`rounded-lg px-3.5 py-2 text-sm ${tier === x.key ? "bg-brand text-brand-ink font-semibold" : "border border-line-strong text-ink"}`}
             >
               {x.name} · {x.collateralPct}%
             </button>
           ))}
-          <span className="mx-1 self-center text-[#4D1212]" aria-hidden="true">|</span>
+          <span className="mx-1 self-center text-line-strong" aria-hidden="true">|</span>
           {AMOUNTS.map((a) => (
             <button
               key={a.toString()}
               onClick={() => setAmount(a)}
               aria-pressed={amount === a}
-              className={`rounded-lg px-3.5 py-2 font-mono text-sm ${amount === a ? "bg-[#DCD8B1] text-[#140708]" : "border border-[#4D1212] text-[#DCD8B1]"}`}
+              className={`rounded-lg px-3.5 py-2 font-mono text-sm ${amount === a ? "bg-ink text-brand-ink" : "border border-line-strong text-ink"}`}
             >
               {a.toLocaleString("en-US")}
             </button>
           ))}
         </div>
         <div className="mt-6">
-          <div className="text-center text-xs uppercase tracking-[0.12em] text-[#8a8569]">You lock</div>
+          <div className="text-center text-xs uppercase tracking-[0.12em] text-muted">You lock</div>
           <QuoteRing
             value={quote && state === "ok" ? Number(quote.collateral_xlm / UNIT) : null}
             hint={(Number(amount) * t.collateralPct) / 100 / (quote ? Number(quote.xlm_price) / Number(quote.debt_price) : 0.12)}
@@ -113,17 +113,17 @@ export function LiveQuote() {
             lockedLabel={quote ? `Reflector ${new Date(Number(quote.price_timestamp) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
             failed={state === "unavailable"}
           />
-          <div className="mt-1 text-center text-sm text-[#b5b08f]">
-            to receive <span className="font-mono text-[#86E8B7]">{amount.toLocaleString("en-US")} tUSDC</span> on the {t.name} tier
+          <div className="mt-1 text-center text-sm text-ink-2">
+            to receive <span className="font-mono text-brand">{amount.toLocaleString("en-US")} tUSDC</span> on the {t.name} tier
           </div>
         </div>
-        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-[#4D1212] pt-5 text-sm sm:grid-cols-4">
-          <div><dt className="text-[#8a8569]">Interest</dt><dd className="font-mono text-[#DCD8B1]">{quote ? fmt7(quote.interest) : "-"}</dd></div>
-          <div><dt className="text-[#8a8569]">Repay by</dt><dd className="font-mono text-[#DCD8B1]">{due ? due.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "-"}</dd></div>
-          <div><dt className="text-[#8a8569]">XLM now</dt><dd className="font-mono text-[#DCD8B1]">{quote ? `$${fmtUsdPrice(quote.xlm_price)}` : "-"}</dd></div>
-          <div><dt className="text-[#8a8569]">Liquidation below</dt><dd className="font-mono text-amber-200">{liq ? `$${liq.toFixed(4)}` : "-"}</dd></div>
+        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line-strong pt-5 text-sm sm:grid-cols-4">
+          <div><dt className="text-muted">Interest</dt><dd className="font-mono text-ink">{quote ? fmt7(quote.interest) : "-"}</dd></div>
+          <div><dt className="text-muted">Repay by</dt><dd className="font-mono text-ink">{due ? due.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "-"}</dd></div>
+          <div><dt className="text-muted">XLM now</dt><dd className="font-mono text-ink">{quote ? `$${fmtUsdPrice(quote.xlm_price)}` : "-"}</dd></div>
+          <div><dt className="text-muted">Liquidation below</dt><dd className="font-mono text-warn">{liq ? `$${liq.toFixed(4)}` : "-"}</dd></div>
         </dl>
-        <Link href="/borrow/xlm" className="mt-6 inline-block rounded-xl bg-[#86E8B7] hover:bg-[#a2f2ca] px-5 py-3 text-sm font-semibold text-[#140708]">
+        <Link href="/borrow/xlm" className="mt-6 inline-block rounded-xl bg-brand hover:bg-brand-hover px-5 py-3 text-sm font-semibold text-brand-ink">
           Lock XLM and borrow
         </Link>
       </div>
@@ -139,27 +139,27 @@ export function TierLadder() {
       <h2 id="tiers-title" className={`mt-3 ${H2}`}>
         Repay on time, lock less XLM.
       </h2>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#b5b08f]">
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
         Every loan needs a valid passport. New borrowers start at 150% or 130% collateral. A record of
         on-time repayments unlocks lower collateral, with a first-loss reserve covering the gap.
       </p>
       <ol className="mt-8 grid gap-3 sm:grid-cols-5">
         {LIVE_TIERS.map((t) => (
-          <li key={t.key} className="rounded-xl border border-[#86E8B7]/40 bg-[#86E8B7]/[0.05] p-4">
-            <div className="text-sm font-semibold text-[#DCD8B1]">{t.name}</div>
-            <div className="mt-2 font-display text-3xl font-bold text-[#86E8B7] tabular-nums">{t.collateralPct}%</div>
-            <p className="mt-2 text-xs text-[#b5b08f]">Open to new borrowers. Liquidation below {t.maintenancePct}%.</p>
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#86E8B7]">Live on Testnet</p>
+          <li key={t.key} className="rounded-xl border border-brand/40 bg-brand/10 p-4">
+            <div className="text-sm font-semibold text-ink">{t.name}</div>
+            <div className="mt-2 font-display text-3xl font-bold text-brand tabular-nums">{t.collateralPct}%</div>
+            <p className="mt-2 text-xs text-ink-2">Open to new borrowers. Liquidation below {t.maintenancePct}%.</p>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-brand">Live on Testnet</p>
           </li>
         ))}
         {LOCKED_TIERS.map((t) => (
-          <li key={t.name} className="rounded-xl border border-dashed border-[#4D1212] p-4">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-[#b5b08f]">
+          <li key={t.name} className="rounded-xl border border-dashed border-line-strong p-4">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-ink-2">
               <Lock aria-hidden="true" className="h-3.5 w-3.5" /> {t.name}
             </div>
-            <div className="mt-2 font-display text-3xl font-bold text-[#8a8569] tabular-nums">{t.collateralPct}%</div>
-            <p className="mt-2 text-xs text-[#8a8569]">{t.rule}.</p>
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#8a8569]">Next release</p>
+            <div className="mt-2 font-display text-3xl font-bold text-muted tabular-nums">{t.collateralPct}%</div>
+            <p className="mt-2 text-xs text-muted">{t.rule}.</p>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Next release</p>
           </li>
         ))}
       </ol>
@@ -218,35 +218,35 @@ export function SolvencyCheck() {
   }, [manifest]);
 
   return (
-    <section aria-labelledby="check-title" className="rounded-2xl border border-[#4D1212] p-6 sm:p-10">
+    <section aria-labelledby="check-title" className="rounded-2xl border border-line-strong p-6 sm:p-10">
       <p className={KICKER}>Verifiable by design</p>
       <h2 id="check-title" className={`mt-3 ${H2}`}>
         Don&apos;t trust it. Check it.
       </h2>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#b5b08f]">
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
         Read from Stellar Testnet when this page opened. Every token a pool reports must be in its
         account, and the proof checks hold against real attacks.
       </p>
-      <ul className="mt-8 divide-y divide-[#4D1212] border-y border-[#4D1212]">
-        {checks.length === 0 && <li className="py-4 text-sm text-[#8a8569]">Reading the chain...</li>}
+      <ul className="mt-8 divide-y divide-line-strong border-y border-line-strong">
+        {checks.length === 0 && <li className="py-4 text-sm text-muted">Reading the chain...</li>}
         {checks.map((c) => (
           <li key={c.label} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <span className="flex items-center gap-2 text-[#DCD8B1]">
+            <span className="flex items-center gap-2 text-ink">
               {c.ok === false ? (
-                <XCircle aria-hidden="true" className="h-4 w-4 text-rose-400" />
+                <XCircle aria-hidden="true" className="h-4 w-4 text-danger" />
               ) : (
-                <CheckCircle2 aria-hidden="true" className={`h-4 w-4 ${c.ok ? "text-[#86E8B7]" : "text-[#8a8569]"}`} />
+                <CheckCircle2 aria-hidden="true" className={`h-4 w-4 ${c.ok ? "text-brand" : "text-muted"}`} />
               )}
               {c.label}
             </span>
-            <span className="font-mono text-xs text-[#8a8569]">{c.detail}</span>
+            <span className="font-mono text-xs text-muted">{c.detail}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-xs text-[#8a8569]">
+      <p className="mt-5 text-xs text-muted">
         Not audited · Stellar Testnet · Non-custodial ·{" "}
-        <Link href="/protocol" className="text-[#86E8B7] underline underline-offset-4">See the contracts</Link> ·{" "}
-        <Link href="/security-lab" className="text-[#86E8B7] underline underline-offset-4">See the attacks</Link>
+        <Link href="/protocol" className="text-brand underline underline-offset-4">See the contracts</Link> ·{" "}
+        <Link href="/security-lab" className="text-brand underline underline-offset-4">See the attacks</Link>
       </p>
     </section>
   );
@@ -298,17 +298,17 @@ export function Faq() {
       <h2 id="faq-title" className={`mt-3 ${H2}`}>
         Everything you&apos;d ask before borrowing.
       </h2>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#b5b08f]">
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
         Including the ones with uncomfortable answers.
       </p>
-      <div className="mt-8 divide-y divide-[#4D1212] border-y border-[#4D1212]">
+      <div className="mt-8 divide-y divide-line-strong border-y border-line-strong">
         {FAQ.map((f, i) => (
           <details key={f.q} className="group py-4">
-            <summary className="flex cursor-pointer select-none items-baseline gap-4 text-[#DCD8B1] hover:text-[#86E8B7]">
-              <span className="font-mono text-xs text-[#8a8569]">Q.{String(i + 1).padStart(2, "0")}</span>
+            <summary className="flex cursor-pointer select-none items-baseline gap-4 text-ink hover:text-brand">
+              <span className="font-mono text-xs text-muted">Q.{String(i + 1).padStart(2, "0")}</span>
               <span className="text-base sm:text-lg">{f.q}</span>
             </summary>
-            <p className="mt-3 pl-10 text-sm leading-relaxed text-[#b5b08f]">{f.a}</p>
+            <p className="mt-3 pl-10 text-sm leading-relaxed text-ink-2">{f.a}</p>
           </details>
         ))}
       </div>

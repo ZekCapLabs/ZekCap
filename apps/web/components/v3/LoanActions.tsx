@@ -98,31 +98,31 @@ export function LoanActions({
     <div className="space-y-3">
       {!compact && (
         <dl className="grid gap-2 text-xs sm:grid-cols-4">
-          <div><dt className="text-[#8a8569]">Locked</dt><dd className="font-mono text-[#DCD8B1]">{formatUnits(loan.locked_xlm)} XLM</dd></div>
-          <div><dt className="text-[#8a8569]">To repay</dt><dd className="font-mono text-[#DCD8B1]">{formatUnits(due)} {asset.symbol}</dd></div>
-          <div><dt className="text-[#8a8569]">Due</dt><dd className="font-mono text-[#DCD8B1]">{fmtDate(loan.due_at)}</dd></div>
-          <div><dt className="text-[#8a8569]">Liquidation if XLM below</dt><dd className="font-mono text-amber-200">{liq ? `$${liq.toFixed(4)}` : "-"}</dd></div>
+          <div><dt className="text-muted">Locked</dt><dd className="font-mono text-ink">{formatUnits(loan.locked_xlm)} XLM</dd></div>
+          <div><dt className="text-muted">To repay</dt><dd className="font-mono text-ink">{formatUnits(due)} {asset.symbol}</dd></div>
+          <div><dt className="text-muted">Due</dt><dd className="font-mono text-ink">{fmtDate(loan.due_at)}</dd></div>
+          <div><dt className="text-muted">Liquidation if XLM below</dt><dd className="font-mono text-warn">{liq ? `$${liq.toFixed(4)}` : "-"}</dd></div>
         </dl>
       )}
       {health && (health.liquidatable || health.overdue) && (
-        <p className="text-xs text-amber-200">
+        <p className="text-xs text-warn">
           {health.overdue ? "This loan is past due. Repay now; until then no new loan can open." : "Collateral is below the maintenance level. Add XLM or repay before someone starts a liquidation."}
         </p>
       )}
       {loan.state === LoanState.Liquidating && (
-        <p className="text-xs text-amber-200">A liquidation was started. You can still repay or add collateral during the cure window.</p>
+        <p className="text-xs text-warn">A liquidation was started. You can still repay or add collateral during the cure window.</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
         {held && !held.trustline ? (
-          <button onClick={buy} disabled={busy !== null} className="rounded-lg border border-[#86E8B7]/60 px-4 py-2 text-sm text-[#86E8B7]">
+          <button onClick={buy} disabled={busy !== null} className="rounded-lg border border-brand/60 px-4 py-2 text-sm text-brand">
             {busy === "buy" ? "Waiting..." : `Add ${asset.symbol} trustline and buy ${formatUnits(due)}`}
           </button>
         ) : short > 0n ? (
-          <button onClick={buy} disabled={busy !== null} className="rounded-lg border border-[#86E8B7]/60 px-4 py-2 text-sm text-[#86E8B7]">
+          <button onClick={buy} disabled={busy !== null} className="rounded-lg border border-brand/60 px-4 py-2 text-sm text-brand">
             {busy === "buy" ? "Waiting..." : `Buy ${formatUnits(short)} ${asset.symbol} with test XLM`}
           </button>
         ) : (
-          <button onClick={repay} disabled={busy !== null} className="rounded-lg bg-[#86E8B7] px-4 py-2 text-sm font-semibold text-[#140708]">
+          <button onClick={repay} disabled={busy !== null} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink">
             {busy === "repay" ? "Simulating, then waiting for signature..." : `Repay ${formatUnits(due)} ${asset.symbol}`}
           </button>
         )}
@@ -132,19 +132,19 @@ export function LoanActions({
           inputMode="decimal"
           value={topUp}
           onChange={(e) => setTopUp(e.target.value)}
-          className="w-32 rounded-lg border border-[#4D1212] bg-[#140708] px-3 py-2 font-mono text-sm text-[#DCD8B1]"
+          className="w-32 rounded-lg border border-line-strong bg-elevated px-3 py-2 font-mono text-sm text-ink"
         />
-        <button onClick={add} disabled={busy !== null || !topUp} className="rounded-lg border border-[#4D1212] px-4 py-2 text-sm text-[#DCD8B1] disabled:opacity-40">
+        <button onClick={add} disabled={busy !== null || !topUp} className="rounded-lg border border-line-strong px-4 py-2 text-sm text-ink disabled:opacity-40">
           {busy === "add" ? "Waiting..." : "Add collateral"}
         </button>
         {compact && (
-          <Link href={`/dashboard/loans/${asset.slug}-${loan.id}`} className="text-sm text-[#86E8B7] underline underline-offset-4">
+          <Link href={`/dashboard/loans/${asset.slug}-${loan.id}`} className="text-sm text-brand underline underline-offset-4">
             Details
           </Link>
         )}
       </div>
-      {health && <p className="text-xs text-[#8a8569]">Collateral worth {formatUsd(health.collateral_usd)} against {formatUsd(health.total_due_usd)} owed.</p>}
-      {err && <p role="alert" className="text-xs text-rose-300">{err}</p>}
+      {health && <p className="text-xs text-muted">Collateral worth {formatUsd(health.collateral_usd)} against {formatUsd(health.total_due_usd)} owed.</p>}
+      {err && <p role="alert" className="text-xs text-danger">{err}</p>}
     </div>
   );
 }
@@ -152,10 +152,10 @@ export function LoanActions({
 export function TxNotice({ msg }: { msg: { text: string; txHash: string } | null }) {
   if (!msg) return null;
   return (
-    <div className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.08] p-4 text-sm text-[#DCD8B1]">
+    <div className="rounded-xl border border-brand/35 bg-brand/10 p-4 text-sm text-ink">
       {msg.text}.{" "}
       {msg.txHash && (
-        <a className="text-[#86E8B7] underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerTx(msg.txHash)}>
+        <a className="text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerTx(msg.txHash)}>
           View transaction
         </a>
       )}

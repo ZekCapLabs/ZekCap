@@ -84,14 +84,14 @@ export function QuoteRing({ value, hint, unit, lockedLabel, failed }: Props) {
             strokeLinecap="round"
             className="transition-[stroke,opacity] duration-300"
             style={{
-              stroke: locked ? "#86E8B7" : "#DCD8B1",
+              stroke: locked ? "var(--accent)" : "var(--text-primary)",
               opacity: locked ? (t.front ? 0.85 : 0.4) : t.front ? 0.22 : 0.1,
               transitionDelay: locked ? `${t.i * 6}ms` : "0ms",
             }}
           />
         ))}
         {!locked && !failed && (
-          <circle cx={CX + RX * Math.cos(seekAngle)} cy={CY + RY * Math.sin(seekAngle)} r={4} fill="#86E8B7">
+          <circle cx={CX + RX * Math.cos(seekAngle)} cy={CY + RY * Math.sin(seekAngle)} r={4} fill="var(--accent)">
             <animate attributeName="opacity" values="1;0.4;1" dur="1.2s" repeatCount="indefinite" />
           </circle>
         )}
@@ -99,18 +99,18 @@ export function QuoteRing({ value, hint, unit, lockedLabel, failed }: Props) {
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className="flex items-baseline gap-2">
           {locked ? (
-            <Lock aria-hidden="true" className="h-5 w-5 text-[#86E8B7] self-center" />
+            <Lock aria-hidden="true" className="h-5 w-5 text-brand self-center" />
           ) : (
-            <LockOpen aria-hidden="true" className="h-5 w-5 text-[#8a8569] self-center" />
+            <LockOpen aria-hidden="true" className="h-5 w-5 text-muted self-center" />
           )}
           <span
-            className={`font-display text-4xl sm:text-6xl font-bold tabular-nums transition-colors duration-500 ${locked ? "text-[#DCD8B1] [text-shadow:0_0_24px_rgba(134,232,183,0.35)]" : "text-[#DCD8B1]/55"}`}
+            className={`font-display text-4xl sm:text-6xl font-bold tabular-nums transition-colors duration-500 ${locked ? "text-ink" : "text-ink/55"}`}
           >
             {failed ? "Unavailable" : Math.round(shown ?? hint).toLocaleString("en-US")}
           </span>
-          {!failed && <span className="font-mono text-sm text-[#b5b08f]">{unit}</span>}
+          {!failed && <span className="font-mono text-sm text-ink-2">{unit}</span>}
         </div>
-        <span className={`mt-1 font-mono text-[10px] uppercase tracking-[0.18em] ${locked ? "text-[#86E8B7]" : "text-[#8a8569]"}`}>
+        <span className={`mt-1 font-mono text-[10px] uppercase tracking-[0.18em] ${locked ? "text-brand" : "text-muted"}`}>
           {failed ? "price feed stale" : locked ? `quoted · ${lockedLabel}` : "moving · asking the oracle"}
         </span>
       </div>

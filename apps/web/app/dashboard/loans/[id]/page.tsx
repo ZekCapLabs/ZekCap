@@ -81,7 +81,7 @@ export default function LoanPage() {
   };
 
   if (!asset || loanId === null) {
-    return <p className="text-sm text-[#b5b08f]">Unknown loan. Links look like /dashboard/loans/tusdc-1.</p>;
+    return <p className="text-sm text-ink-2">Unknown loan. Links look like /dashboard/loans/tusdc-1.</p>;
   }
   const loan = row?.loan;
   const mine = loan && wallet && loan.borrower === wallet.address;
@@ -89,19 +89,19 @@ export default function LoanPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <Link href="/dashboard" className="text-sm text-[#86E8B7] underline underline-offset-4">Back to dashboard</Link>
+      <Link href="/dashboard" className="text-sm text-brand underline underline-offset-4">Back to dashboard</Link>
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-[#86E8B7]">{asset.symbol} loan #{loanId.toString()}</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-[#DCD8B1]">
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">{asset.symbol} loan #{loanId.toString()}</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">
           {loan ? `${formatUnits(loan.principal)} ${asset.symbol}` : "Loading..."}
         </h1>
-        {loan && <p className="mt-1 text-sm text-[#b5b08f]">{STATE_LABEL[loan.state]} · {TIERS[loan.tier_id]?.name} tier · policy v{loan.policy_version}</p>}
+        {loan && <p className="mt-1 text-sm text-ink-2">{STATE_LABEL[loan.state]} · {TIERS[loan.tier_id]?.name} tier · policy v{loan.policy_version}</p>}
       </header>
-      {err && <p role="alert" className="text-sm text-rose-300">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <TxNotice msg={msg} />
 
       {loan && (
-        <dl className="grid gap-x-8 gap-y-3 rounded-2xl border border-[#4D1212] p-5 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-8 gap-y-3 rounded-2xl border border-line-strong p-5 text-sm sm:grid-cols-2">
           <R k="Principal" v={`${formatUnits(loan.principal)} ${asset.symbol}`} />
           <R k="Received after reserve" v={`${formatUnits(loan.net_received)} ${asset.symbol}`} />
           <R k="Interest (fixed)" v={`${formatUnits(loan.interest)} ${asset.symbol}`} />
@@ -120,7 +120,7 @@ export default function LoanPage() {
       )}
 
       {open && mine && manifest && row && (
-        <section className="rounded-2xl border border-[#4D1212] p-5">
+        <section className="rounded-2xl border border-line-strong p-5">
           <LoanActions
             manifest={manifest}
             wallet={wallet!.address}
@@ -134,9 +134,9 @@ export default function LoanPage() {
         </section>
       )}
       {recovery && recovery.owed > 0n && wallet && manifest && (
-        <section className="rounded-2xl border border-amber-400/40 p-5 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">Pay the shortfall</h2>
-          <p className="text-xs text-[#b5b08f]">
+        <section className="rounded-2xl border border-warn-line p-5 space-y-3">
+          <h2 className="font-display text-lg font-semibold text-ink">Pay the shortfall</h2>
+          <p className="text-xs text-ink-2">
             The sale of the XLM did not cover this loan. Until the shortfall is paid, the passport cannot open new loans (unresolved
             default). Anyone can pay; partial payments count.
           </p>
@@ -147,17 +147,17 @@ export default function LoanPage() {
               inputMode="decimal"
               aria-label={`Amount in ${asset.symbol}`}
               placeholder={formatUnits(recovery.owed, 7, 7).replace(/,/g, "")}
-              className="flex-1 rounded-lg border border-[#4D1212] bg-[#140708] px-3 py-2 font-mono text-[#DCD8B1]"
+              className="flex-1 rounded-lg border border-line-strong bg-elevated px-3 py-2 font-mono text-ink"
             />
-            <button onClick={payShortfall} disabled={paying} className="rounded-lg bg-[#86E8B7] px-4 py-2 text-sm font-semibold text-[#140708] disabled:opacity-40">
+            <button onClick={payShortfall} disabled={paying} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink disabled:opacity-40">
               {paying ? "Waiting for signature..." : "Pay"}
             </button>
           </div>
         </section>
       )}
-      {open && !mine && <p className="text-xs text-[#8a8569]">Only the borrower wallet can repay or add collateral from here.</p>}
+      {open && !mine && <p className="text-xs text-muted">Only the borrower wallet can repay or add collateral from here.</p>}
       {manifest && (
-        <a className="text-xs text-[#86E8B7] underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerContract(manifest.contracts[asset.market].contractId)}>
+        <a className="text-xs text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerContract(manifest.contracts[asset.market].contractId)}>
           Market contract on Stellar Expert
         </a>
       )}
@@ -168,8 +168,8 @@ export default function LoanPage() {
 function R({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-[#8a8569]">{k}</dt>
-      <dd className="font-mono text-right text-[#DCD8B1]">{v}</dd>
+      <dt className="text-muted">{k}</dt>
+      <dd className="font-mono text-right text-ink">{v}</dd>
     </div>
   );
 }

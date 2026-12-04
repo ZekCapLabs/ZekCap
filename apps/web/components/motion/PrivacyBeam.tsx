@@ -48,11 +48,11 @@ export function PrivacyBeam({ note }: { note: string }) {
 
   return (
     <section aria-labelledby="privacy-title">
-      <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#86E8B7]">What others can see</p>
-      <h2 id="privacy-title" className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.06]">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-brand">What others can see</p>
+      <h2 id="privacy-title" className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-ink leading-[1.06]">
         One passport. Two destinations.
       </h2>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#b5b08f]">
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
         Your browser turns the passport into a proof. The numbers inside it stay with you; only the
         proof&apos;s outputs reach the ledger.
       </p>
@@ -61,12 +61,12 @@ export function PrivacyBeam({ note }: { note: string }) {
         <svg viewBox="0 0 1000 400" className="w-full" aria-hidden="true">
           <defs>
             <linearGradient id="beam-left" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#DCD8B1" />
-              <stop offset="1" stopColor="#86E8B7" />
+              <stop offset="0" stopColor="var(--text-primary)" />
+              <stop offset="1" stopColor="var(--accent)" />
             </linearGradient>
             <linearGradient id="beam-right" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#DCD8B1" />
-              <stop offset="1" stopColor="#f2c36b" />
+              <stop offset="0" stopColor="var(--text-primary)" />
+              <stop offset="1" stopColor="var(--gold)" />
             </linearGradient>
             <filter id="beam-glow" x="-50%" y="-50%" width="200%" height="200%">
               <feGaussianBlur stdDeviation="4" />
@@ -75,46 +75,46 @@ export function PrivacyBeam({ note }: { note: string }) {
 
           {/* faint full paths, so the route is readable before the light arrives */}
           {[STEM, LEFT, RIGHT].map((d) => (
-            <path key={d} d={d} fill="none" stroke="#4D1212" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeDasharray="3 6" />
+            <path key={d} d={d} fill="none" stroke="var(--border-strong)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeDasharray="3 6" />
           ))}
 
-          <path ref={stemRef} d={STEM} pathLength={1} fill="none" stroke="#DCD8B1" strokeWidth={2} vectorEffect="non-scaling-stroke" style={dash(stemP)} />
+          <path ref={stemRef} d={STEM} pathLength={1} fill="none" stroke="var(--text-primary)" strokeWidth={2} vectorEffect="non-scaling-stroke" style={dash(stemP)} />
           <path ref={leftRef} d={LEFT} pathLength={1} fill="none" stroke="url(#beam-left)" strokeWidth={2} vectorEffect="non-scaling-stroke" style={dash(splitP)} />
           <path ref={rightRef} d={RIGHT} pathLength={1} fill="none" stroke="url(#beam-right)" strokeWidth={2} vectorEffect="non-scaling-stroke" style={dash(splitP)} />
-          <path d={LEFT} pathLength={1} fill="none" stroke="#86E8B7" strokeWidth={6} vectorEffect="non-scaling-stroke" opacity={0.35} filter="url(#beam-glow)" style={dash(splitP)} />
-          <path d={RIGHT} pathLength={1} fill="none" stroke="#f2c36b" strokeWidth={6} vectorEffect="non-scaling-stroke" opacity={0.3} filter="url(#beam-glow)" style={dash(splitP)} />
+          <path d={LEFT} pathLength={1} fill="none" stroke="var(--accent)" strokeWidth={6} vectorEffect="non-scaling-stroke" opacity={0.35} filter="url(#beam-glow)" style={dash(splitP)} />
+          <path d={RIGHT} pathLength={1} fill="none" stroke="var(--gold)" strokeWidth={6} vectorEffect="non-scaling-stroke" opacity={0.3} filter="url(#beam-glow)" style={dash(splitP)} />
 
           {/* nodes */}
           <g>
-            <circle cx={500} cy={30} r={10} fill="#140708" stroke="#DCD8B1" strokeWidth={1.5} />
-            <text x={522} y={35} className="hidden sm:inline fill-[#DCD8B1]" style={{ font: "500 15px var(--font-display, sans-serif)" }}>Your passport</text>
+            <circle cx={500} cy={30} r={10} fill="var(--surface)" stroke="var(--text-primary)" strokeWidth={1.5} />
+            <text x={522} y={35} className="hidden sm:inline fill-ink" style={{ font: "500 15px var(--font-display, sans-serif)" }}>Your passport</text>
           </g>
           <g style={{ opacity: 0.35 + 0.65 * stemP }}>
-            <rect x={470} y={175} width={60} height={30} rx={8} fill="#140708" stroke={stemP >= 1 ? "#86E8B7" : "#4D1212"} strokeWidth={1.5} />
-            <text x={500} y={191} textAnchor="middle" dominantBaseline="middle" className="fill-[#86E8B7] font-mono font-semibold text-[11px] max-sm:text-[24px]">ZK</text>
-            <text x={545} y={195} className="hidden sm:inline fill-[#b5b08f]" style={{ font: "13px ui-monospace, monospace" }}>proof made in your browser</text>
+            <rect x={470} y={175} width={60} height={30} rx={8} fill="var(--surface)" stroke={stemP >= 1 ? "var(--accent)" : "var(--border-strong)"} strokeWidth={1.5} />
+            <text x={500} y={191} textAnchor="middle" dominantBaseline="middle" className="fill-brand font-mono font-semibold text-[11px] max-sm:text-[24px]">ZK</text>
+            <text x={545} y={195} className="hidden sm:inline fill-ink-2" style={{ font: "13px ui-monospace, monospace" }}>proof made in your browser</text>
           </g>
-          <circle cx={210} cy={380} r={8} fill={splitP >= 1 ? "#86E8B7" : "#140708"} stroke="#86E8B7" strokeWidth={1.5} />
-          <circle cx={790} cy={380} r={8} fill={splitP >= 1 ? "#f2c36b" : "#140708"} stroke="#f2c36b" strokeWidth={1.5} />
+          <circle cx={210} cy={380} r={8} fill={splitP >= 1 ? "var(--accent)" : "var(--surface)"} stroke="var(--accent)" strokeWidth={1.5} />
+          <circle cx={790} cy={380} r={8} fill={splitP >= 1 ? "var(--gold)" : "var(--surface)"} stroke="var(--gold)" strokeWidth={1.5} />
 
           {/* the spark at the tip of the light */}
           {p > 0 && p < 1 &&
             sparks.map((s, i) => (
               <g key={i}>
-                <circle cx={s.x} cy={s.y} r={9} fill="#DCD8B1" opacity={0.25} filter="url(#beam-glow)" />
-                <circle cx={s.x} cy={s.y} r={3} fill="#ffffff" />
+                <circle cx={s.x} cy={s.y} r={9} fill="var(--text-primary)" opacity={0.25} filter="url(#beam-glow)" />
+                <circle cx={s.x} cy={s.y} r={3} fill="var(--accent)" />
               </g>
             ))}
         </svg>
 
         <div className="mt-2 grid gap-6 sm:grid-cols-2">
           {[
-            { title: "Stays in your browser", items: PRIVATE_DATA, color: "text-[#86E8B7]", border: "border-[#86E8B7]/35" },
-            { title: "Public on the ledger", items: PUBLIC_DATA, color: "text-[#f2c36b]", border: "border-[#f2c36b]/30" },
+            { title: "Stays in your browser", items: PRIVATE_DATA, color: "text-brand", border: "border-brand/35" },
+            { title: "Public on the ledger", items: PUBLIC_DATA, color: "text-gold", border: "border-gold/35" },
           ].map((col) => (
-            <div key={col.title} className={`rounded-xl border ${col.border} bg-[#140708]/60 p-5 sm:p-6`}>
+            <div key={col.title} className={`rounded-xl border ${col.border} bg-card/75 p-5 sm:p-6`}>
               <h3 className={`font-display text-lg font-medium ${col.color}`}>{col.title}</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#DCD8B1]">
+              <ul className="mt-4 space-y-2.5 text-sm text-ink">
                 {col.items.map((x, i) => {
                   const shown = splitP >= (i + 1) / (col.items.length + 1);
                   return (
@@ -132,7 +132,7 @@ export function PrivacyBeam({ note }: { note: string }) {
           ))}
         </div>
       </div>
-      <p className="mt-6 max-w-2xl text-xs leading-relaxed text-[#8a8569]">{note}</p>
+      <p className="mt-6 max-w-2xl text-xs leading-relaxed text-muted">{note}</p>
     </section>
   );
 }

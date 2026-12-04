@@ -47,15 +47,15 @@ export function SurplusClaims() {
 
   if (rows.length === 0 && !msg) return null;
   return (
-    <section className="rounded-2xl border border-[#86E8B7]/40 p-5 space-y-3">
-      <h2 className="font-display text-lg font-semibold text-[#DCD8B1]">Sale surplus to claim</h2>
-      <p className="text-xs text-[#8a8569]">A liquidation sold your XLM for more than the loan owed. The difference is yours.</p>
-      {err && <p role="alert" className="text-sm text-rose-300">{err}</p>}
+    <section className="rounded-2xl border border-brand/40 p-5 space-y-3">
+      <h2 className="font-display text-lg font-semibold text-ink">Sale surplus to claim</h2>
+      <p className="text-xs text-muted">A liquidation sold your XLM for more than the loan owed. The difference is yours.</p>
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <TxNotice msg={msg} />
       {rows.map((r) => (
         <div key={r.asset.key} className="flex items-center justify-between gap-3">
-          <span className="font-mono text-[#DCD8B1]">{formatUnits(r.amount, 7, 4)} {r.asset.symbol}</span>
-          <button onClick={() => claim(r.asset)} disabled={busy !== null} className="rounded-lg bg-[#86E8B7] px-4 py-2 text-sm font-semibold text-[#140708] disabled:opacity-40">
+          <span className="font-mono text-ink">{formatUnits(r.amount, 7, 4)} {r.asset.symbol}</span>
+          <button onClick={() => claim(r.asset)} disabled={busy !== null} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink disabled:opacity-40">
             {busy === r.asset.key ? "Waiting for signature..." : "Claim"}
           </button>
         </div>

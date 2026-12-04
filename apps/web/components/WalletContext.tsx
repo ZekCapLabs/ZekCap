@@ -20,16 +20,33 @@ import {
 } from "../lib/passport";
 
 export type AppMode = "demo" | "production";
+export type ThemeMode = "light" | "dark";
+export type ThemePref = "system" | ThemeMode;
 
-const APP_MODE_STORAGE_KEY = "zekcap_app_mode_v1";
-const ENV_DEFAULT_MODE: AppMode =
-  process.env.NEXT_PUBLIC_APP_MODE === "production" ? "production" : "demo";
-const ENV_LOCK_MODE = process.env.NEXT_PUBLIC_LOCK_APP_MODE === "true";
+const TOUR_SEEN_KEY = "zekcap_guide_seen_v1";
+const THEME_STORAGE_KEY = "zekcap_theme_v1";
+
+function resolveTheme(pref: ThemePref): ThemeMode {
+  if (pref === "light" || pref === "dark") return pref;
+  if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches) {
+    return "light";
+  }
+  return "dark";
+}
 
 interface AppContextValue {
   appMode: AppMode;
   setAppMode: (mode: AppMode) => void;
   modeLocked: boolean;
+  theme: ThemeMode;
+  themePref: ThemePref;
+  setThemePref: (pref: ThemePref) => void;
+  toggleTheme: () => void;
+  tourOpen: boolean;
+  tourStep: number;
+  startTour: (fromStep?: number) => void;
+  closeTour: (markSeen?: boolean) => void;
+  setTourStep: (step: number) => void;
   manifest: DeploymentManifest | null;
   manifestError: string | null;
   wallet: WalletConnection | null;
@@ -69,16 +86,88 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [passport, setPassportState] = useState<LocalBrowserCredential | null>(null);
   const [sessionPersistEnabled, setSessionPersistEnabledState] = useState(false);
   const [activeLoanCount, setActiveLoanCount] = useState(0);
-  const [appMode, setAppModeState] = useState<AppMode>(ENV_DEFAULT_MODE);
+  const appMode: AppMode = "demo";
+  const [themePref, setThemePrefState] = useState<ThemePref>("system");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
 
-  const setAppMode = useCallback((next: AppMode) => {
-    if (ENV_LOCK_MODE) return;
-    setAppModeState(next);
-    if (typeof window !== "undefined") {
+  const applyThemeDom = useCallback((resolved: ThemeMode) => {
+    setTheme(resolved);
+    if (typeof document !== "undefined") {
+      const root = document.documentElement;
+      root.classList.remove("light", "dark");
+      root.classList.add(resolved);
+      root.setAttribute("data-theme", resolved);
+    }
+  }, []);
+
+  const setThemePref = useCallback(
+    (pref: ThemePref) => {
+      setThemePrefState(pref);
+      if (typeof window !== "undefined") {
+        try {
+          if (pref === "system") {
+            window.localStorage.removeItem(THEME_STORAGE_KEY);
+          } else {
+            window.localStorage.setItem(THEME_STORAGE_KEY, pref);
+          }
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+      applyThemeDom(resolveTheme(pref));
+    },
+    [applyThemeDom]
+  );
+
+  const toggleTheme = useCallback(() => {
+    setThemePref(theme === "dark" ? "light" : "dark");
+  }, [theme, setThemePref]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let initialPref: ThemePref = "system";
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "light" || saved === "dark") initialPref = saved;
+    } catch {
+      // Ignore storage restrictions
+    }
+    setThemePrefState(initialPref);
+    applyThemeDom(resolveTheme(initialPref));
+
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const onSysChange = () => {
       try {
-        window.sessionStorage.setItem(APP_MODE_STORAGE_KEY, next);
+        const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved !== "light" && saved !== "dark") {
+          applyThemeDom(mq.matches ? "light" : "dark");
+        }
       } catch {
-        // Ignore restricted storage contexts
+        applyThemeDom(mq.matches ? "light" : "dark");
+      }
+    };
+    mq.addEventListener("change", onSysChange);
+    return () => mq.removeEventListener("change", onSysChange);
+  }, [applyThemeDom]);
+
+  const setAppMode = useCallback(() => {
+    // Mode switcher removed; protocol stays anchored on Stellar Testnet until mainnet release.
+  }, []);
+
+  const startTour = useCallback((fromStep = 0) => {
+    setTourStep(fromStep);
+    setTourOpen(true);
+  }, []);
+
+  const closeTour = useCallback((markSeen = true) => {
+    setTourOpen(false);
+    if (markSeen && typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(TOUR_SEEN_KEY, "1");
+      } catch {
+        // Ignore storage restrictions
       }
     }
   }, []);
@@ -126,22 +215,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (!ENV_LOCK_MODE && typeof window !== "undefined") {
-      try {
-        const param = new URLSearchParams(window.location.search).get("mode");
-        if (param === "production" || param === "demo") {
-          setAppModeState(param);
-          window.sessionStorage.setItem(APP_MODE_STORAGE_KEY, param);
-        } else {
-          const saved = window.sessionStorage.getItem(APP_MODE_STORAGE_KEY);
-          if (saved === "production" || saved === "demo") {
-            setAppModeState(saved);
-          }
-        }
-      } catch {
-        // Ignore URL/storage read errors
-      }
-    }
     purgeLegacyLocalStorageCredential();
     const restored = loadSessionCredential();
     if (restored) {
@@ -208,7 +281,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       value={{
         appMode,
         setAppMode,
-        modeLocked: ENV_LOCK_MODE,
+        modeLocked: true,
+        theme,
+        themePref,
+        setThemePref,
+        toggleTheme,
+        tourOpen,
+        tourStep,
+        startTour,
+        closeTour,
+        setTourStep,
         manifest,
         manifestError,
         wallet,

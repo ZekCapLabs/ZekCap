@@ -34,22 +34,22 @@ function Step({
     <li className="flex flex-col sm:flex-row sm:items-center gap-3 py-3">
       <div className="flex items-start gap-3 flex-1 min-w-0">
         {done ? (
-          <CheckCircle2 aria-label="Done" className="h-4 w-4 mt-0.5 shrink-0 text-[#86E8B7]" />
+          <CheckCircle2 aria-label="Done" className="h-4 w-4 mt-0.5 shrink-0 text-brand" />
         ) : (
-          <Circle aria-label="Not done" className="h-4 w-4 mt-0.5 shrink-0 text-[#8a8569]/60" />
+          <Circle aria-label="Not done" className="h-4 w-4 mt-0.5 shrink-0 text-muted/60" />
         )}
         <div className="min-w-0">
-          <div className="text-sm text-[#DCD8B1]">
-            <span className="font-mono text-xs text-[#8a8569] mr-1.5">{stepNum}.</span>
+          <div className="text-sm text-ink">
+            <span className="font-mono text-xs text-muted mr-1.5">{stepNum}.</span>
             {title}
           </div>
-          <div className="text-xs text-[#b5b08f] break-words">{detail}</div>
+          <div className="text-xs text-ink-2 break-words">{detail}</div>
         </div>
       </div>
       {children ? (
         children
       ) : !done && waitingLabel ? (
-        <span className="shrink-0 rounded-md border border-[#321a1c] bg-[#0b0809] px-2.5 py-1 text-[11px] font-mono text-[#8a8569]">
+        <span className="shrink-0 rounded-md border border-line bg-canvas px-2.5 py-1 text-[11px] font-mono text-muted">
           {waitingLabel}
         </span>
       ) : null}
@@ -58,10 +58,10 @@ function Step({
 }
 
 const BUTTON =
-  "shrink-0 rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-3.5 py-2 text-xs font-semibold text-[#140708] transition-colors";
+  "shrink-0 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-3.5 py-2 text-xs font-semibold text-brand-ink transition-colors";
 
 const BUTTON_SECONDARY =
-  "shrink-0 rounded-lg border border-[#4D1212] bg-[#130c0d] hover:border-[#86E8B7]/60 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-[#DCD8B1] transition-colors";
+  "shrink-0 rounded-lg border border-line-strong bg-card hover:border-brand/60 disabled:opacity-40 px-3.5 py-2 text-xs font-medium text-ink transition-colors";
 
 export function TestnetQuickstart() {
   const {
@@ -133,13 +133,13 @@ export function TestnetQuickstart() {
     return (
       <section
         aria-labelledby="quickstart-title"
-        className="rounded-xl border border-[#86E8B7]/30 bg-[#130c0d]/85 px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3"
+        className="rounded-xl border border-brand/30 bg-card/90 px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3"
       >
         <div className="flex items-center gap-2.5 text-xs">
-          <CheckCircle2 aria-label="Done" className="h-4 w-4 shrink-0 text-[#86E8B7]" />
-          <span id="quickstart-title" className="text-[#DCD8B1]">
+          <CheckCircle2 aria-label="Done" className="h-4 w-4 shrink-0 text-brand" />
+          <span id="quickstart-title" className="text-ink">
             Wallet <span className="font-mono">{shortenHash(wallet.address, 6, 4)}</span> funded · Balance{" "}
-            <span className="font-mono text-[#86E8B7]">
+            <span className="font-mono text-brand">
               {zusdBalance !== null ? formatZusd(zusdBalance) : "..."}
             </span>
           </span>
@@ -163,24 +163,24 @@ export function TestnetQuickstart() {
   return (
     <section
       aria-labelledby="quickstart-title"
-      className="rounded-xl border border-[#4D1212] bg-[#4D1212]/20 p-4 sm:p-6"
+      className="rounded-xl border border-line-strong bg-card p-4 sm:p-6"
     >
-      <h2 id="quickstart-title" className="font-display text-lg font-semibold text-[#DCD8B1]">
+      <h2 id="quickstart-title" className="font-display text-lg font-semibold text-ink">
         Wallet &amp; test collateral
       </h2>
-      <p className="text-xs text-[#b5b08f] mt-1">
+      <p className="text-xs text-ink-2 mt-1">
         Free test money on Stellar Testnet for signing and collateralizing your loan (requires Varial set to Testnet).
       </p>
 
-      <div className="mt-3 rounded-lg border border-[#86E8B7]/35 bg-[#0b0809] px-3 py-2 text-xs text-[#DCD8B1] flex items-center gap-2">
-        <ArrowRight className="h-3.5 w-3.5 text-[#86E8B7] shrink-0" />
+      <div className="mt-3 rounded-lg border border-brand/35 bg-canvas px-3 py-2 text-xs text-ink flex items-center gap-2">
+        <ArrowRight className="h-3.5 w-3.5 text-brand shrink-0" />
         <span>
-          <strong className="text-[#86E8B7] font-semibold">Next action: </strong>
+          <strong className="text-brand font-semibold">Next action: </strong>
           {nextActionText}
         </span>
       </div>
 
-      <ol className="mt-3 divide-y divide-[#321a1c]">
+      <ol className="mt-3 divide-y divide-line">
         <Step
           stepNum={1}
           done={Boolean(wallet)}
@@ -217,7 +217,7 @@ export function TestnetQuickstart() {
                 href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#86E8B7] underline"
+                className="text-brand underline"
               >
                 Bought in {shortenHash(txHash, 8, 6)}
               </a>
@@ -243,7 +243,7 @@ export function TestnetQuickstart() {
       </ol>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs text-[#f5d0cc] break-words">
+        <p role="alert" className="mt-2 text-xs text-danger break-words">
           {error}
         </p>
       )}

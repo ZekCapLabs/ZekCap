@@ -31,8 +31,7 @@ const STEPS = [
 
 
 export default function HomePage() {
-  const { manifest, appMode } = useAppContext();
-  const isProd = appMode === "production";
+  const { manifest } = useAppContext();
   const [activeRoot, setActiveRoot] = useState<{ version: number; rootHex: string } | null>(null);
   const [vkInfo, setVkInfo] = useState<{ nPublic: number; vkHash: string } | null>(null);
   const [capCase, setCapCase] = useState<RejectionCase | null>(null);
@@ -115,30 +114,26 @@ export default function HomePage() {
         <LiveQuoteV3 />
 
         <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24">
-          <h2 id="how-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
+          <h2 id="how-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-ink">
             How a loan works
           </h2>
           <ol className="mt-8 grid gap-6 sm:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="border-t border-[#4D1212] pt-5">
-                <div className="font-display text-3xl font-bold text-[#86E8B7] tabular-nums">
+              <li key={s.title} className="border-t border-line-strong pt-5">
+                <div className="font-display text-3xl font-bold text-brand tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </div>
-                <h3 className="mt-2 font-display text-xl font-semibold text-[#DCD8B1]">{s.title}</h3>
-                <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#b5b08f]">
-                  {i === 0 && isProd
-                    ? "Connect a Stellar wallet and import an issuer-signed ZK credit passport directly into browser RAM."
-                    : s.text}
+                <h3 className="mt-2 font-display text-xl font-semibold text-ink">{s.title}</h3>
+                <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-ink-2">
+                  {s.text}
                 </p>
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-sm text-[#8a8569]">
-            {isProd
-              ? "Runs natively on Stellar Soroban with Varial Wallet or hardware signer support. "
-              : "Runs on Stellar Testnet with free test money. You need the Varial browser extension. "}
-            <Link href="/onboarding" className="text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]">
-              Start onboarding
+          <p className="mt-8 text-sm text-muted">
+            Runs on Stellar Testnet with free test money using the Varial browser extension.{" "}
+            <Link href="/dashboard" className="text-brand underline underline-offset-4 hover:text-brand-hover">
+              Open dashboard &amp; guide
             </Link>
           </p>
         </section>
@@ -147,37 +142,37 @@ export default function HomePage() {
 
         <section aria-labelledby="limit-title" className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
-            <h2 id="limit-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.06]">
+            <h2 id="limit-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-ink leading-[1.06]">
               One credit limit across all assets
             </h2>
-            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#b5b08f]">
+            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-ink-2">
               Separate vaults do not see each other&apos;s borrowers, so a borrower could take the full limit
               from each of them. ZekCap counts every loan, in every asset, against one USD limit on-chain, at
               the higher of its booked value and the live oracle price. A valid proof is still refused when
               the limit would be exceeded.
             </p>
           </div>
-          <div className="lg:col-span-7 rounded-xl border border-[#4D1212] bg-[#130c0d] p-5 sm:p-6">
+          <div className="lg:col-span-7 rounded-xl border border-line-strong bg-card p-5 sm:p-6">
             <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium text-[#DCD8B1]">Example: limit of $10,000</span>
-              <span className="font-mono tabular-nums text-[#86E8B7]">$5,500 used</span>
+              <span className="font-medium text-ink">Example: limit of $10,000</span>
+              <span className="font-mono tabular-nums text-brand">$5,500 used</span>
             </div>
-            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-[#4D1212]/40" aria-hidden="true">
-              <div className="bg-[#86E8B7]" style={{ width: "30%" }} />
-              <div className="bg-[#DCD8B1] ml-0.5" style={{ width: "25%" }} />
+            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-line-strong/40" aria-hidden="true">
+              <div className="bg-brand" style={{ width: "30%" }} />
+              <div className="bg-ink ml-0.5" style={{ width: "25%" }} />
             </div>
             <ul className="mt-5 space-y-2.5 text-sm">
               <li className="flex justify-between gap-4">
-                <span className="text-[#b5b08f]">tUSDC loan, $3,000</span>
-                <span className="font-mono text-xs uppercase tracking-wide text-[#86E8B7]">Approved</span>
+                <span className="text-ink-2">tUSDC loan, $3,000</span>
+                <span className="font-mono text-xs uppercase tracking-wide text-brand">Approved</span>
               </li>
               <li className="flex justify-between gap-4">
-                <span className="text-[#b5b08f]">tEURC loan, $2,500</span>
-                <span className="font-mono text-xs uppercase tracking-wide text-[#DCD8B1]">Approved</span>
+                <span className="text-ink-2">tEURC loan, $2,500</span>
+                <span className="font-mono text-xs uppercase tracking-wide text-ink">Approved</span>
               </li>
-              <li className="flex justify-between items-center gap-4 pt-2 border-t border-[#321a1c]">
-                <span className="text-[#DCD8B1]">tETH loan, $5,000 more with a valid proof</span>
-                <span className="rounded bg-[#4D1212] border border-[#922c2c]/60 px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-[#f2c6c2]">Refused</span>
+              <li className="flex justify-between items-center gap-4 pt-2 border-t border-line">
+                <span className="text-ink">tETH loan, $5,000 more with a valid proof</span>
+                <span className="rounded bg-danger-bg border border-danger-line px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-danger">Refused</span>
               </li>
             </ul>
             {capCase && (
@@ -185,7 +180,7 @@ export default function HomePage() {
                 href={`https://stellar.expert/explorer/testnet/tx/${capCase.onChain.txHash}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-block text-sm text-[#86E8B7] underline underline-offset-4 hover:text-[#a8f3cd]"
+                className="mt-5 inline-block text-sm text-brand underline underline-offset-4 hover:text-brand-hover"
               >
                 See this refusal on the Stellar explorer
               </a>
@@ -194,11 +189,7 @@ export default function HomePage() {
         </section>
 
         <PrivacyBeam
-          note={
-            isProd
-              ? "Zero-knowledge credit proofs run strictly inside your browser Web Worker. Income, monthly obligations, and net liquid assets never touch the Stellar ledger."
-              : "Testnet demo with synthetic borrowers, not audited, no full anonymity. Loans are paid in project-issued test tokens priced through real Reflector feeds, against test XLM."
-          }
+          note="Testnet beta with synthetic borrowers, not audited. Loans are paid in project-issued test tokens priced through live Reflector feeds, against test XLM."
         />
 
         <SolvencyCheckV3 />
@@ -208,10 +199,10 @@ export default function HomePage() {
         <Faq />
 
         <section aria-labelledby="review-title">
-          <h2 id="review-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#DCD8B1]">
+          <h2 id="review-title" className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-ink">
             Check it yourself
           </h2>
-          <ul className="mt-6 divide-y divide-[#321a1c] border-y border-[#321a1c]">
+          <ul className="mt-6 divide-y divide-line border-y border-line">
             {[
               {
                 href: "/security-lab",
@@ -241,14 +232,14 @@ export default function HomePage() {
               },
             ].map((r) => (
               <li key={r.href}>
-                <Link href={r.href} className="py-4 px-2 -mx-2 rounded-lg group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 hover:bg-[#4D1212]/20 transition-colors">
+                <Link href={r.href} className="py-4 px-2 -mx-2 rounded-lg group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 hover:bg-card transition-colors">
                   <span>
-                    <span className="font-display text-base font-medium text-[#DCD8B1] group-hover:text-[#86E8B7] transition-colors">
+                    <span className="font-display text-base font-medium text-ink group-hover:text-brand transition-colors">
                       {r.title}
                     </span>
-                    <span className="mt-0.5 block text-sm text-[#b5b08f]">{r.text}</span>
+                    <span className="mt-0.5 block text-sm text-ink-2">{r.text}</span>
                   </span>
-                  <span className="text-xs font-mono text-[#86E8B7]/90 tabular-nums sm:text-right">{r.live}</span>
+                  <span className="text-xs font-mono text-brand/90 tabular-nums sm:text-right">{r.live}</span>
                 </Link>
               </li>
             ))}
@@ -256,46 +247,46 @@ export default function HomePage() {
         </section>
 
         <section id="comparison" aria-labelledby="compare-title" className="scroll-mt-24">
-          <h2 id="compare-title" className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#DCD8B1] leading-[1.08]">
+          <h2 id="compare-title" className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink leading-[1.08]">
             How does ZekCap compare to traditional DeFi and per-pool ZK credit?
           </h2>
-          <p className="mt-3 max-w-[65ch] text-sm sm:text-base text-[#b5b08f] leading-relaxed">
+          <p className="mt-3 max-w-[65ch] text-sm sm:text-base text-ink-2 leading-relaxed">
             ZekCap combines client-side BN254 Groth16 solvency proofs (9,351 R1CS constraints, ~1.95s Web Worker proving) with a shared Stellar Soroban credit controller so global borrowers protect private data while pools stay immune to multi-market Sybil over-borrowing.
           </p>
-          <div className="mt-6 overflow-x-auto rounded-xl border border-[#4D1212] bg-[#130c0d]">
+          <div className="mt-6 overflow-x-auto rounded-xl border border-line-strong bg-card">
             <table className="w-full min-w-[540px] text-left text-xs sm:text-sm">
-              <thead className="bg-[#4D1212]/45 text-[#DCD8B1] border-b border-[#4D1212]">
+              <thead className="bg-brand/12 text-ink border-b border-line-strong">
                 <tr>
                   <th className="py-3.5 px-4 font-display font-medium">Protocol Dimension</th>
                   <th className="py-3.5 px-4 font-display font-medium">Traditional On-Chain DeFi</th>
                   <th className="py-3.5 px-4 font-display font-medium">Naive Per-Pool ZK</th>
-                  <th className="py-3.5 px-4 font-display font-semibold text-[#86E8B7] bg-[#86E8B7]/10">ZekCap Shared ZK Credit</th>
+                  <th className="py-3.5 px-4 font-display font-semibold text-brand bg-brand/10">ZekCap Shared ZK Credit</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#321a1c] text-[#b5b08f]">
+              <tbody className="divide-y divide-line text-ink-2">
                 <tr>
-                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Income, Debt &amp; Asset Privacy</td>
+                  <td className="py-3.5 px-4 font-medium text-ink">Income, Debt &amp; Asset Privacy</td>
                   <td className="py-3.5 px-4">Public or wallet-linked</td>
                   <td className="py-3.5 px-4">Private in browser</td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">0 bytes leaked (12 Fr signals)</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-brand bg-brand/[0.04]">0 bytes leaked (12 Fr signals)</td>
                 </tr>
                 <tr>
-                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Cross-Market Sybil Protection</td>
+                  <td className="py-3.5 px-4 font-medium text-ink">Cross-Market Sybil Protection</td>
                   <td className="py-3.5 px-4">Overcollateralized only</td>
                   <td className="py-3.5 px-4">Vulnerable to N× borrowing</td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">Single global credit_id cap</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-brand bg-brand/[0.04]">Single global credit_id cap</td>
                 </tr>
                 <tr>
-                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Liquidation Resilience</td>
+                  <td className="py-3.5 px-4 font-medium text-ink">Liquidation Resilience</td>
                   <td className="py-3.5 px-4">Synchronous push or auction</td>
                   <td className="py-3.5 px-4">Pool-specific settlement</td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">ClaimableSurplus pull fallback</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-brand bg-brand/[0.04]">ClaimableSurplus pull fallback</td>
                 </tr>
                 <tr>
-                  <td className="py-3.5 px-4 font-medium text-[#DCD8B1]">Global Access &amp; Availability</td>
+                  <td className="py-3.5 px-4 font-medium text-ink">Global Access &amp; Availability</td>
                   <td className="py-3.5 px-4">Permissionless wallet</td>
                   <td className="py-3.5 px-4">Isolated deployment</td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#86E8B7] bg-[#86E8B7]/[0.04]">Worldwide on Stellar Protocol 30</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-brand bg-brand/[0.04]">Worldwide on Stellar Protocol 30</td>
                 </tr>
               </tbody>
             </table>
@@ -341,14 +332,14 @@ export default function HomePage() {
                     }),
                   }}
                 />
-                <h2 id="faq-title" className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#DCD8B1]">
+                <h2 id="faq-title" className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-ink">
                   Frequently asked questions
                 </h2>
                 <div className="mt-6 grid gap-6 sm:grid-cols-2">
                   {faqItems.map((item) => (
-                    <article key={item.q} className="border-t border-[#321a1c] pt-5">
-                      <h3 className="font-display text-base font-medium text-[#DCD8B1]">{item.q}</h3>
-                      <p className="mt-2 text-sm text-[#b5b08f] leading-relaxed">{item.a}</p>
+                    <article key={item.q} className="border-t border-line pt-5">
+                      <h3 className="font-display text-base font-medium text-ink">{item.q}</h3>
+                      <p className="mt-2 text-sm text-ink-2 leading-relaxed">{item.a}</p>
                     </article>
                   ))}
                 </div>

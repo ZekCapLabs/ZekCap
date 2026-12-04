@@ -18,15 +18,15 @@ export default function HistoryPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-[#86E8B7]">History</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-[#DCD8B1]">Closed loans and repayment record</h1>
-        <p className="mt-2 text-sm text-[#b5b08f]">
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">History</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Closed loans and repayment record</h1>
+        <p className="mt-2 text-sm text-ink-2">
           Loans are read from the four market contracts; the record below is the controller&apos;s ledger for your
           passport. Nothing here can be edited.
         </p>
       </header>
-      {!wallet && <p className="text-sm text-[#b5b08f]">Connect a wallet to see its loans.</p>}
-      {account.error && <p role="alert" className="text-sm text-rose-300">{account.error}</p>}
+      {!wallet && <p className="text-sm text-ink-2">Connect a wallet to see its loans.</p>}
+      {account.error && <p role="alert" className="text-sm text-danger">{account.error}</p>}
 
       {h ? (
         <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -38,25 +38,25 @@ export default function HistoryPage() {
         </section>
       ) : (
         wallet && (
-          <p className="text-sm text-[#8a8569]">
-            Load your passport on the <Link className="text-[#86E8B7] underline" href="/profile">profile</Link> page to see its record.
+          <p className="text-sm text-muted">
+            Load your passport on the <Link className="text-brand underline" href="/profile">profile</Link> page to see its record.
           </p>
         )
       )}
-      <p className="text-xs text-[#8a8569]">
+      <p className="text-xs text-muted">
         A loan counts toward tiers when it is at least $100, runs at least 7 days, stays open at least 7 days and is
         repaid on time. Only one counting loan per asset can be open at a time. Lifetime totals include loans that do
         not count.
       </p>
 
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold text-[#DCD8B1]">Closed loans</h2>
+        <h2 className="font-display text-xl font-semibold text-ink">Closed loans</h2>
         {closed.length === 0 ? (
-          <p className="text-sm text-[#8a8569]">{account.loading ? "Reading..." : "No closed V3 loans for this wallet."}</p>
+          <p className="text-sm text-muted">{account.loading ? "Reading..." : "No closed V3 loans for this wallet."}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-[#8a8569]">
+              <thead className="text-xs text-muted">
                 <tr>
                   <th className="py-2 pr-4 font-normal">Loan</th>
                   <th className="py-2 pr-4 font-normal">Tier</th>
@@ -67,11 +67,11 @@ export default function HistoryPage() {
                   <th className="py-2 font-normal">Outcome</th>
                 </tr>
               </thead>
-              <tbody className="font-mono text-[#DCD8B1]">
+              <tbody className="font-mono text-ink">
                 {closed.map((r) => (
-                  <tr key={`${r.asset.key}-${r.loan.id}`} className="border-t border-[#4D1212]">
+                  <tr key={`${r.asset.key}-${r.loan.id}`} className="border-t border-line-strong">
                     <td className="py-2 pr-4">
-                      <Link className="text-[#86E8B7] underline" href={`/dashboard/loans/${r.asset.slug}-${r.loan.id}`}>
+                      <Link className="text-brand underline" href={`/dashboard/loans/${r.asset.slug}-${r.loan.id}`}>
                         {r.asset.symbol} #{r.loan.id.toString()}
                       </Link>
                     </td>
@@ -97,9 +97,9 @@ export default function HistoryPage() {
 
 function S({ k, v }: { k: string; v: string }) {
   return (
-    <div className="rounded-xl border border-[#4D1212] p-4">
-      <div className="text-xs text-[#8a8569]">{k}</div>
-      <div className="mt-1 font-mono text-lg text-[#DCD8B1]">{v}</div>
+    <div className="rounded-xl border border-line-strong p-4">
+      <div className="text-xs text-muted">{k}</div>
+      <div className="mt-1 font-mono text-lg text-ink">{v}</div>
     </div>
   );
 }

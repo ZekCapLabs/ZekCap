@@ -270,37 +270,37 @@ export default function BorrowV3Page() {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-[#86E8B7]">Borrow against XLM</p>
-        <h1 className="mt-2 font-display text-3xl sm:text-4xl font-semibold text-[#DCD8B1]">Take a loan</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#b5b08f]">
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Borrow against XLM</p>
+        <h1 className="mt-2 font-display text-3xl sm:text-4xl font-semibold text-ink">Take a loan</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-2">
           Lock XLM and borrow one of four test assets. Your passport proves you pass the tier screen without
           showing your numbers. All loans of one passport share one USD credit limit across assets.
         </p>
-        <p className="mt-2 text-xs text-[#8a8569]">
+        <p className="mt-2 text-xs text-muted">
           Stellar Testnet. tUSDC, tEURC, tUSDT0 and tETH are project-issued test tokens, not the real assets.
           Prices come live from the Reflector oracle.
         </p>
       </header>
 
-      {!ready && <div className="rounded-xl border border-[#4D1212] p-5 text-sm text-[#b5b08f]">V3 markets are not in this deployment.</div>}
+      {!ready && <div className="rounded-xl border border-line-strong p-5 text-sm text-ink-2">V3 markets are not in this deployment.</div>}
       {err && (
-        <div role="alert" className="flex gap-2 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-sm text-rose-200">
+        <div role="alert" className="flex gap-2 rounded-lg border border-danger-line bg-danger-bg p-3 text-sm text-danger">
           <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{err}</span>
         </div>
       )}
       {done && (
-        <div className="rounded-xl border border-[#86E8B7]/35 bg-[#86E8B7]/[0.08] p-5">
-          <CheckCircle2 aria-hidden="true" className="h-6 w-6 text-[#86E8B7]" />
-          <p className="mt-2 text-[#DCD8B1]">{done.text}.</p>
+        <div className="rounded-xl border border-brand/35 bg-brand/10 p-5">
+          <CheckCircle2 aria-hidden="true" className="h-6 w-6 text-brand" />
+          <p className="mt-2 text-ink">{done.text}.</p>
           <div className="mt-2 flex gap-4 text-sm">
             {done.txHash && (
-              <a className="text-[#86E8B7] underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
+              <a className="text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
                 View transaction
               </a>
             )}
             {done.loanId && (
-              <Link className="text-[#86E8B7] underline underline-offset-4" href={`/dashboard/loans/${done.loanId}`}>
+              <Link className="text-brand underline underline-offset-4" href={`/dashboard/loans/${done.loanId}`}>
                 Open the loan
               </Link>
             )}
@@ -308,8 +308,8 @@ export default function BorrowV3Page() {
         </div>
       )}
 
-      <section aria-labelledby="asset-title" className="space-y-3">
-        <h2 id="asset-title" className="text-sm font-medium text-[#DCD8B1]">1. Asset</h2>
+      <section data-tour="borrow-asset" aria-labelledby="asset-title" className="space-y-3">
+        <h2 id="asset-title" className="text-sm font-medium text-ink">1. Asset</h2>
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           {V3_ASSETS.map((a) => (
             <button
@@ -319,12 +319,12 @@ export default function BorrowV3Page() {
                 setAmountInput(formatUnits(a.sample, 7, 7).replace(/,/g, ""));
               }}
               aria-pressed={asset.key === a.key}
-              className={`rounded-xl border p-4 text-left transition-colors ${asset.key === a.key ? "border-[#86E8B7] bg-[#86E8B7]/[0.07]" : "border-[#4D1212] hover:border-[#6e2121]"}`}
+              className={`rounded-xl border p-4 text-left transition-colors ${asset.key === a.key ? "border-brand bg-brand/10" : "border-line-strong hover:border-brand/50"}`}
             >
-              <div className="font-mono text-lg text-[#DCD8B1]">{a.symbol}</div>
-              <div className="text-xs text-[#8a8569]">{a.name}, test token</div>
+              <div className="font-mono text-lg text-ink">{a.symbol}</div>
+              <div className="text-xs text-muted">{a.name}, test token</div>
               {bal && (
-                <div className="mt-1 text-xs text-[#b5b08f] font-mono">
+                <div className="mt-1 text-xs text-ink-2 font-mono">
                   {bal.assets[a.key].trustline ? `${formatUnits(bal.assets[a.key].balance)} held` : "no trustline"}
                 </div>
               )}
@@ -334,7 +334,7 @@ export default function BorrowV3Page() {
       </section>
 
       <section aria-labelledby="tier-title" className="space-y-3">
-        <h2 id="tier-title" className="text-sm font-medium text-[#DCD8B1]">2. Tier</h2>
+        <h2 id="tier-title" className="text-sm font-medium text-ink">2. Tier</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {gates.map((g, i) => {
             const t = policies[i]?.terms;
@@ -347,47 +347,47 @@ export default function BorrowV3Page() {
                 onClick={() => g.unlocked && setTierId(i)}
                 aria-pressed={tierId === i}
                 aria-disabled={!g.unlocked}
-                className={`rounded-xl border p-4 text-left transition-colors ${tierId === i ? "border-[#86E8B7] bg-[#86E8B7]/[0.07]" : g.unlocked ? "border-[#4D1212] hover:border-[#6e2121]" : "border-dashed border-[#4D1212] opacity-70 cursor-not-allowed"}`}
+                className={`rounded-xl border p-4 text-left transition-colors ${tierId === i ? "border-brand bg-brand/10" : g.unlocked ? "border-line-strong hover:border-brand/50" : "border-dashed border-line-strong opacity-70 cursor-not-allowed"}`}
               >
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-[#DCD8B1]">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                   {!g.unlocked && <Lock aria-hidden="true" className="h-3.5 w-3.5" />} {g.tier.name}
                 </div>
-                <div className="mt-1 font-mono text-2xl text-[#DCD8B1]">{coll}%</div>
-                <div className="text-xs text-[#8a8569]">
+                <div className="mt-1 font-mono text-2xl text-ink">{coll}%</div>
+                <div className="text-xs text-muted">
                   collateral, {apr}% APR{prem > 0 ? ` + ${prem}% cover` : ""}
                 </div>
-                {!g.unlocked && g.reason && <div className="mt-2 text-xs text-amber-200/90">{g.reason}</div>}
+                {!g.unlocked && g.reason && <div className="mt-2 text-xs text-warn">{g.reason}</div>}
               </button>
             );
           })}
         </div>
-        <p className="text-xs text-[#8a8569]">
+        <p className="text-xs text-muted">
           Tiers unlock from on-chain repayment history of your passport. History opens a tier; the passport screen
           and the shared credit limit still apply to each loan.
         </p>
       </section>
 
-      <section className="rounded-2xl border border-[#4D1212] bg-[#4D1212]/20 p-5 sm:p-7 space-y-5">
-        <h2 className="text-sm font-medium text-[#DCD8B1]">3. Amount and term</h2>
+      <section data-tour="borrow-action" className="rounded-2xl border border-line-strong bg-card p-5 sm:p-7 space-y-5">
+        <h2 className="text-sm font-medium text-ink">3. Amount and term</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="text-sm text-[#DCD8B1]">Amount, {asset.symbol}</span>
+            <span className="text-sm text-ink">Amount, {asset.symbol}</span>
             <input
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               inputMode="decimal"
-              className="mt-2 w-full rounded-lg border border-[#4D1212] bg-[#140708] px-4 py-3 font-mono text-lg text-[#DCD8B1] focus:border-[#86E8B7] focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-line-strong bg-elevated px-4 py-3 font-mono text-lg text-ink focus:border-brand focus:outline-none"
             />
           </label>
           <label className="block">
-            <span className="text-sm text-[#DCD8B1]">Term: {days} days</span>
+            <span className="text-sm text-ink">Term: {days} days</span>
             <input
               type="range"
               min={7}
               max={180}
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="mt-5 w-full accent-[#86E8B7]"
+              className="mt-5 w-full accent-brand"
             />
           </label>
         </div>
@@ -404,7 +404,7 @@ export default function BorrowV3Page() {
           <Row k="Collateral / liquidation at" v={quote ? `${quote.collateral_bps / 100}% / ${quote.maintenance_bps / 100}%` : "-"} />
           <Row k="Liquidation if XLM falls below" v={liq ? `$${liq.toFixed(4)}` : "-"} warn />
         </dl>
-        <p className="flex items-center gap-2 text-xs text-[#8a8569]">
+        <p className="flex items-center gap-2 text-xs text-muted">
           <RefreshCw aria-hidden="true" className="h-3 w-3" />
           {quote
             ? `XLM ${formatUsd(quote.xlm_price, 4)}, ${asset.symbol} ${formatUsd(quote.debt_price, 4)}, oracle time ${new Date(Number(quote.price_timestamp) * 1000).toLocaleTimeString()}${stale ? " (stale)" : ""}. Quote refreshes every 30 s.`
@@ -412,34 +412,34 @@ export default function BorrowV3Page() {
         </p>
 
         {!wallet ? (
-          <button onClick={connectWallet} disabled={walletBusy} className="w-full rounded-lg bg-[#86E8B7] px-5 py-3 text-sm font-semibold text-[#140708] inline-flex items-center justify-center gap-2">
-            <Wallet aria-hidden="true" className="h-4 w-4" /> Connect wallet
+          <button onClick={connectWallet} disabled={walletBusy} className="w-full rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-brand-ink inline-flex items-center justify-center gap-2">
+            <Wallet aria-hidden="true" className="h-4 w-4" /> Connect Varial
           </button>
         ) : !passport ? (
-          <Link href="/onboarding?next=/dashboard/borrow" className="block w-full rounded-lg bg-[#86E8B7] px-5 py-3 text-center text-sm font-semibold text-[#140708]">
+          <Link href="/onboarding?next=/dashboard/borrow" className="block w-full rounded-lg bg-brand px-5 py-3 text-center text-sm font-semibold text-brand-ink">
             Import a schema 3 passport first
           </Link>
         ) : (
           <div className="space-y-3">
             {usdLimitLeft !== null && (
-              <p className="text-xs text-[#8a8569]">
+              <p className="text-xs text-muted">
                 Credit limit left across all assets: {formatUsd(usdLimitLeft > 0n ? usdLimitLeft : 0n)} of{" "}
                 {formatUsd(BigInt(passport.envelope.attributes.allowance))}. Open loans: {openCount} of 8.
               </p>
             )}
-            {!gate?.unlocked && <p className="text-sm text-amber-200">{gate?.reason}</p>}
+            {!gate?.unlocked && <p className="text-sm text-warn">{gate?.reason}</p>}
             {screen.length > 0 && (
-              <p className="text-sm text-amber-200">Your passport does not pass this tier: {screen.map((s) => SCREEN_LABELS[s] ?? s).join("; ")}.</p>
+              <p className="text-sm text-warn">Your passport does not pass this tier: {screen.map((s) => SCREEN_LABELS[s] ?? s).join("; ")}.</p>
             )}
             {shortXlm && quote && bal && (
-              <p className="text-sm text-amber-200">
+              <p className="text-sm text-warn">
                 You need {formatUnits(needXlm + bal.xlmReserve + FEE_BUFFER - bal.xlm)} more XLM (collateral with 3% price headroom, the account reserve and fees).
               </p>
             )}
-            {shortLiquidity && <p className="text-sm text-amber-200">The {asset.symbol} vault has {formatUnits(seniorFree ?? 0n)} free for lending.</p>}
-            {shortReserve && <p className="text-sm text-amber-200">Not enough first-loss cover in the {asset.symbol} vault for this tier right now.</p>}
+            {shortLiquidity && <p className="text-sm text-warn">The {asset.symbol} vault has {formatUnits(seniorFree ?? 0n)} free for lending.</p>}
+            {shortReserve && <p className="text-sm text-warn">Not enough first-loss cover in the {asset.symbol} vault for this tier right now.</p>}
             {noTrustline && (
-              <button onClick={trust} disabled={busy !== null} className="w-full rounded-lg border border-[#86E8B7]/60 px-5 py-3 text-sm text-[#86E8B7]">
+              <button onClick={trust} disabled={busy !== null} className="w-full rounded-lg border border-brand/60 px-5 py-3 text-sm text-brand">
                 {busy === "trust" ? "Waiting for signature..." : `Add the ${asset.symbol} trustline (one signature)`}
               </button>
             )}
@@ -447,23 +447,23 @@ export default function BorrowV3Page() {
               <button
                 onClick={prove}
                 disabled={stage !== null || busy !== null || !quote || stale || !gate?.unlocked || screen.length > 0 || shortXlm || shortLiquidity || shortReserve || noTrustline || account.riskUsd === null}
-                className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-5 py-3 text-sm font-semibold text-[#140708]"
+                className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-5 py-3 text-sm font-semibold text-brand-ink"
               >
                 {stage ?? "Prove that I qualify"}
               </button>
             ) : (
-              <button onClick={borrow} disabled={busy !== null} className="w-full rounded-lg bg-[#86E8B7] hover:bg-[#9ef0c6] disabled:opacity-40 px-5 py-3 text-sm font-semibold text-[#140708]">
+              <button onClick={borrow} disabled={busy !== null} className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-5 py-3 text-sm font-semibold text-brand-ink">
                 {busy === "borrow" ? "Simulating, then waiting for your signature..." : `Sign: lock XLM, get ${quote ? formatUnits(quote.net) : ""} ${asset.symbol}`}
               </button>
             )}
             {validProof && (
-              <p className="text-xs text-[#8a8569]">
+              <p className="text-xs text-muted">
                 Proof ready in {(validProof.provingTimeMs / 1000).toFixed(1)} s, verified locally. It is bound to this asset, amount, term,
                 tier, wallet and your current history; changing any of them needs a new proof. Valid until{" "}
                 {new Date(Number(validProof.expiry) * 1000).toLocaleTimeString()}.
               </p>
             )}
-            <p className="text-xs text-[#8a8569]">
+            <p className="text-xs text-muted">
               The proof is made in your browser. Income, debt and assets are not sent anywhere; the chain sees only the
               18 public signals. The contract refuses if XLM needed rises more than 3% above this quote.
             </p>
@@ -477,8 +477,8 @@ export default function BorrowV3Page() {
 function Row({ k, v, warn }: { k: string; v: string; warn?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-[#8a8569]">{k}</dt>
-      <dd className={`font-mono text-right ${warn ? "text-amber-200" : "text-[#DCD8B1]"}`}>{v}</dd>
+      <dt className="text-muted">{k}</dt>
+      <dd className={`font-mono text-right ${warn ? "text-warn" : "text-ink"}`}>{v}</dd>
     </div>
   );
 }
