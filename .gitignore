@@ -62,3 +62,7 @@ Thumbs.db
 !apps/web/public/artifacts/*.wasm
 !apps/web/public/artifacts/*.zkey
 circuits/build-v3/
+
+# Agent specifications (kept locally, not published)
+AGENTS.md
+docs/specs/V3-MIGRATION.md

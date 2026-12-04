@@ -5,13 +5,13 @@
 ## 1. Circuit Identity & Build Summary
 
 - **Circuit Template:** `CreditAuthorizationV1(depth)` with `depth = 16` (`65,536` leaves)
-- **Source Entry:** [circuits/credit_authorization.circom](../../circuits/credit_authorization.circom)
+- **Source Entry:** [circuits/credit_authorization.circom](../circuits/credit_authorization.circom)
 - **Modular Components:**
-  - [circuits/components/encoding.circom](../../circuits/components/encoding.circom)
-  - [circuits/components/credential.circom](../../circuits/components/credential.circom)
-  - [circuits/components/merkle.circom](../../circuits/components/merkle.circom)
-  - [circuits/components/eligibility.circom](../../circuits/components/eligibility.circom)
-  - [circuits/components/nullifier.circom](../../circuits/components/nullifier.circom)
+  - [circuits/components/encoding.circom](../circuits/components/encoding.circom)
+  - [circuits/components/credential.circom](../circuits/components/credential.circom)
+  - [circuits/components/merkle.circom](../circuits/components/merkle.circom)
+  - [circuits/components/eligibility.circom](../circuits/components/eligibility.circom)
+  - [circuits/components/nullifier.circom](../circuits/components/nullifier.circom)
 - **Compiler & Curve:** `circom 2.2.3 -p bn128 --O2`, Groth16 (`snarkjs 0.7.6`)
 - **Compiled Metrics:**
   - Non-linear R1CS constraints: `9,387`
@@ -75,3 +75,26 @@ Every component — Circom (`public [...]`), TypeScript (`sdk/credentials/codec.
 | `verification_key.json` | `5,309` bytes | `8f4dc23a95389e5d7746ab8f5d7f2fb91d7198fb68c4c05f4489769afa316d3e` |
 
 Run `npx vitest run circuits/tests/credit_authorization.test.ts` to verify all circuit soundness tests (including single-bit mutations across all `12` signals, `0x00` vs `+1` DTI boundaries, expiry boundaries, Merkle tampering, and wraparound rejection).
+
+---
+
+## 6. `CreditAuthorizationV3` (ADR 0005)
+
+Source: [circuits/credit_authorization_v3.circom](../circuits/credit_authorization_v3.circom). Same stack as V1: Circom 2.2.3, Groth16 over BN254, circomlib Poseidon with at most 5 inputs per call, Merkle depth 16. Values below come from [circuits/artifacts-v3/manifest.json](../circuits/artifacts-v3/manifest.json).
+
+- **Non-linear constraints:** `12,058`
+- **Public signals (18, in this order):** `root`, `credit_id`, `owner`, `allowance_usd`, `policy_hash`, `tier_id`, `market_binding`, `borrower_binding`, `principal`, `request_usd`, `prior_risk_usd`, `duration`, `quote_expiry`, `nonce`, `nullifier`, `epoch`, `domain`, `history_version`
+- **Private witness:** subject secret, salt, income, monthly debt, liquid and total assets, liabilities, relationship start, issuance and expiry epochs, risk flags, Merkle path, and the tier policy fields that hash to `policy_hash`
+
+The circuit checks the tier screen of the hashed policy: minimum income, debt-to-income, minimum liquid and net assets, relationship age, required risk flags, risk ratio, ability to repay for haircut tiers, duration bounds, the per-loan USD cap and `request_usd + prior_risk_usd <= allowance_usd`. The controller checks everything that depends on live state: risk at fresh oracle prices, repayment history behind `history_version`, nullifiers and the active root and policy. See [THREAT_MODEL.md section 5](./THREAT_MODEL.md#5-v3-additions-adr-0005).
+
+| Artifact | File size | SHA-256 |
+|---|---|---|
+| `credit_authorization_v3.r1cs` | `7,483,428` bytes | `9a6660964c2fcbaf8cf8bc87a91c6ec04a2808eb1d77b0b4964766f52f27c6d4` |
+| `credit_authorization_v3.wasm` | `3,060,796` bytes | `ed873f40a824571d64b615570419e3d483aa17259829787ab7d709604ddf1275` |
+| `credit_authorization_v3_final.zkey` | `11,361,184` bytes | `8aeff91f5b2fc562c6449bd3296569f36e10de8ce760416c29c2c6d8763f7680` |
+| `verification_key.json` | `6,491` bytes | `ddd006a7dbbc429f7d3925bc58731cbfcc87f7f3e54aaecf55d0aec3c8d008fb` |
+
+Phase 2 setup: single party (`zekcap-v3-demo-ceremony-2026-12-03`) on `ppot_0080_14.ptau`, `zkey verify` passed. Not a production multi-party ceremony.
+
+Tests: `npx vitest run circuits/tests/credit_authorization_v3.test.ts` (real proofs, every public signal mutated) and `cargo test -p zk-verifier-v3` (each of the 18 signals mutated, swapped proof points, corrupted bytes, `n + r`, wrong signal count).

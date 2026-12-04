@@ -2,7 +2,7 @@
 
 **Project:** ZekCap (ZK Credit Passport & Shared Exposure Controller on Stellar Soroban)  
 **Target:** Stellar Testnet Hackathon — Track A (*Multi-Contract & Composable DeFi*) + Track B (*Zero-Knowledge & Privacy*)  
-**Master Spec:** [AGENTS.md](./AGENTS.md)
+**Requirements:** [docs/ACCEPTANCE_CRITERIA.md](./docs/ACCEPTANCE_CRITERIA.md)
 
 ---
 
@@ -143,7 +143,7 @@
 - `ACCEPTANCE_CRITERIA.md`: the wiring rule is now Met. Friction log FL-010 and FL-011.
 
 ### V3 Slice: Borrow tUSDC Against XLM (2026-12-03, `DONE` on Testnet, site not deployed)
-- Partner spec saved as [docs/specs/V3-MIGRATION.md](./docs/specs/V3-MIGRATION.md). Scope for this deadline in [ADR 0004](./docs/adr/0004-xlm-collateral-tusdc-markets.md): native XLM collateral, synthetic tUSDC debt, Reflector oracle, Quartz and Onyx tiers, liquidation. Reputation tiers, junior tranche and other assets are deferred.
+- Partner's V3 spec received. Scope for this deadline in [ADR 0004](./docs/adr/0004-xlm-collateral-tusdc-markets.md): native XLM collateral, synthetic tUSDC debt, Reflector oracle, Quartz and Onyx tiers, liquidation. Reputation tiers, junior tranche and other assets are deferred.
 - New contract `xlm-market`, two instances added with `ctg deploy` (the six existing contracts were skipped, not redeployed) and wired by `ctg wire` with read-back of every link: `xlmMarketQ` `CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7`, `xlmMarketO` `CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ`.
 - Oracle: Reflector External CEX & DEX on Testnet `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`, verified on-chain (14 decimals, USD base, 300 s resolution). tUSDC SAC `CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI`, issuer without freeze or clawback flags, order-book offer at 9 XLM per tUSDC.
 - `scripts/bootstrap-tusdc.ts`, `scripts/seed-xlm.ts` (policies v1 and 50,000 tUSDC per pool), `scripts/demo-xlm.ts`.

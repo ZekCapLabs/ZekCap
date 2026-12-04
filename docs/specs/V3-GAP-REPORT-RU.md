@@ -2,7 +2,7 @@
 
 > **Обновление 2026-12-03, вечер.** Отчёт ниже описывает состояние до полной миграции. После него сделан весь V3 по ADR 0005: 7 новых кодовых баз (asset-registry, oracle-router, tier-policy-registry, zk-verifier-v3, credit-controller-v3, lending-vault, lending-market-v3), 21 инстанс в Testnet, схема паспорта 3, `CreditAuthorizationV3` (12,058 ограничений, 18 сигналов), 4 актива, 5 тиров, транши, ликвидация с окном 30 минут, keeper, новые страницы веба, Security Lab V3. Тесты: Rust 92/92, vitest 65/65, clippy чистый. PDF пересобраны по разделу 4 и лежат в `docs/grant/` (исходники HTML в `docs/grant/src/`). Сценарий нового видео: `docs/DEMO.md`. Не сделано: запись видео (нужен кошелёк Varial), пауза V1-рынков `seed-v3.ts --pause-legacy` (делается при деплое веба).
 
-Сверка спецификации напарника (`docs/specs/V3-MIGRATION.md`, оригинал `Downloads/AGENTS-Migration.md`) с кодом и живым Testnet на 2026-12-03, коммит `93a3ead`.
+Сверка спецификации напарника (внутренний документ, не в репозитории) с кодом и живым Testnet на 2026-12-03, коммит `93a3ead`.
 
 ## 1. Что из V3 уже работает (срез по ADR 0004)
 

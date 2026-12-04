@@ -1,5 +1,5 @@
 /**
- * Live Testnet run of V3 (docs/specs/V3-MIGRATION.md). The operator borrower proves its bound
+ * Live Testnet run of V3 (docs/adr/0005-v3-full-migration.md). The operator borrower proves its bound
  * schema 3 passport and:
  *   1. a valid proof is accepted and a mutated one rejected by zk-verifier-v3, both on-chain,
  *   2. borrows tUSDC on Quartz and tEURC on Onyx against XLM; both loans share one USD limit,

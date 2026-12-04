@@ -1,5 +1,5 @@
 /**
- * V3 multi-asset lending (docs/specs/V3-MIGRATION.md). Contract IDs come from the deployment
+ * V3 multi-asset lending (docs/adr/0005-v3-full-migration.md). Contract IDs come from the deployment
  * manifest; quotes, loans, history and vault state are always read from the contracts. Local math
  * here only labels the UI and mirrors the contract rules, it never decides anything.
  */

@@ -7,7 +7,7 @@
 
 A passport was protected only by `subject_secret`. The leaf did not contain any wallet, and `borrower_binding` only entered the nullifier. A stolen passport file therefore let the thief prove for his own wallet and borrow against the victim's `credit_id`. He still had to lock his own collateral, so he could not take the victim's money, but he could use up the victim's limit, get the `credit_id` frozen through a default, and read the plain income, debt and assets from the file.
 
-The specification (`AGENTS.md` section 8) fixes the leaf without an owner and lists voluntary credential sharing as a residual risk. Theft without consent is not discussed there. This ADR deviates from the normative leaf formula on purpose.
+The original protocol specification fixes the leaf without an owner and lists voluntary credential sharing as a residual risk. Theft without consent is not discussed there. This ADR deviates from that leaf formula on purpose.
 
 ## Decision
 

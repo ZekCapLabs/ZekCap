@@ -1,17 +1,22 @@
-# ZekCap — Caatinga Multi-Contract Orchestration (`ctg`)
+# ZekCap: Caatinga Multi-Contract Orchestration (`ctg`)
 
 ---
 
 ## 1. Role in Both Hackathon Tracks
 
-ZekCap uses **Caatinga (`@caatinga/cli@3.14.0`, `@caatinga/core@3.14.0`)** as the single source of truth for building, deploying, dependency-wiring, smoke-testing, status tracking, and generating TypeScript client bindings for **all 6 contract deployments across 5 Soroban crates**:
+ZekCap uses **Caatinga (`@caatinga/cli@3.14.0`, `@caatinga/core@3.14.0`)** to build, deploy, wire, smoke-test, status-check and generate TypeScript bindings for **21 contract instances from 13 Soroban codebases**, all declared in one [caatinga.config.ts](../caatinga.config.ts). ZekCap contract IDs are never copied by hand: dependents get them through `${contracts.<name>.contractId}`, token contracts are derived from asset code and issuer, and the app reads the generated manifest. The one literal address is the external Reflector oracle.
 
-1. `credentialRegistry` (`contracts/credential-registry`)
-2. `policyRegistry` (`contracts/policy-registry`)
-3. `zkVerifier` (`contracts/zk-verifier`)
-4. `creditController` (`contracts/credit-controller`) — `dependsOn: ["credentialRegistry", "policyRegistry", "zkVerifier"]`
-5. `marketA` (`contracts/lending-market`) — `dependsOn: ["creditController", "policyRegistry"]`
-6. `marketB` (`contracts/lending-market`) — `dependsOn: ["creditController", "policyRegistry"]`
+| Group | Instances (`dependsOn`) |
+|---|---|
+| V1 registries and verifier | `credentialRegistry`, `policyRegistry`, `zkVerifier` |
+| V1 controller | `creditController` (`credentialRegistry`, `policyRegistry`, `zkVerifier`) |
+| V1 markets | `marketA`, `marketB` (`lending-market`); `xlmMarketQ`, `xlmMarketO` (`xlm-market`); each depends on `creditController`, `policyRegistry` |
+| V3 registries and verifier | `assetRegistry`, `oracleRouter` (`assetRegistry`), `tierPolicyRegistry`, `zkVerifierV3` |
+| V3 controller | `creditControllerV3` (`credentialRegistry`, `tierPolicyRegistry`, `zkVerifierV3`, `oracleRouter`, `assetRegistry`, `creditController`) |
+| V3 vaults | `vaultUsdc`, `vaultEurc`, `vaultUsdt0`, `vaultEth` (`lending-vault`) |
+| V3 markets | `marketV3Usdc`, `marketV3Eurc`, `marketV3Usdt0`, `marketV3Eth` (`lending-market-v3`; each depends on `creditControllerV3`, its vault, `oracleRouter`, `tierPolicyRegistry`) |
+
+Current `ctg status --strict` and `ctg smoke` output: [evidence/caatinga-status.md](./evidence/caatinga-status.md). The section below describes the mechanism with the V1 contracts as the example; V3 uses the same pattern (`postDeploy` registers each V3 market with the controller and binds each vault to its market; `postDeployRead` checks every link).
 
 ---
 

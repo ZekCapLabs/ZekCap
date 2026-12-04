@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-03
 - **Supersedes:** the scope limits of ADR 0004 (ADR 0004 stays the record of the first slice)
-- **Spec:** `docs/specs/V3-MIGRATION.md`
+- **Spec:** the partner's V3 migration spec (internal)
 
 ## Context
 

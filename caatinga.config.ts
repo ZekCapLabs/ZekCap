@@ -156,7 +156,7 @@ export default defineConfig({
     xlmMarketQ: xlmMarket(12000),
     // Onyx tier: 130% XLM collateral, liquidation below 104%
     xlmMarketO: xlmMarket(10400),
-    // V3 (docs/specs/V3-MIGRATION.md). The V1 contracts above stay deployed for old loans.
+    // V3 (docs/adr/0005-v3-full-migration.md). The V1 contracts above stay deployed for old loans.
     assetRegistry: {
       path: "./contracts/asset-registry",
       wasm: "./target/wasm32v1-none/release/asset_registry.wasm",

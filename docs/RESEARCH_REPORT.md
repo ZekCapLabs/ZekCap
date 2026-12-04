@@ -299,9 +299,9 @@ Focus: Client-side Web Worker execution, Next.js WASM bundling traps, wallet SDK
 
 ---
 
-## Actionable Upgrades Applied to `ZekCap/AGENTS.md`
+## Actionable Upgrades Applied to the Project Specification
 
-Based on these 76 sources, the following concrete engineering mandates have been added to `AGENTS.md`:
+Based on these 76 sources, the following concrete engineering mandates have been added to the project specification:
 1. **Explicit BN254 + Caatinga Workflow ADR Rule** (resolves `ctg zk` `bls12381`-only conflict without losing `circomlib`/`rs-soroban-poseidon`/`CAP-80` interoperability).
 2. **Strict Canonical Field Bound (`< R_BE`) Everywhere** (`zk-verifier` AND `credit-controller` reject `>= r` prior to `Fr::from_bytes` or nullifier lookups).
 3. **Exact `snarkjs -> Soroban BN254` Point Byte Layout** (`G1 = X||Y`, `G2 = Xc1||Xc0||Yc1||Yc0`, `CAP-0080` `g1_msm` acceleration option).
