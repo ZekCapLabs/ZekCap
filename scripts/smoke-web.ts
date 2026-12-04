@@ -13,21 +13,32 @@ import {
   waitForHttpReady,
 } from "./lib/cdp-browser.js";
 
+// V3 pages. Texts are chosen so they render without a wallet or live RPC data.
 const ROUTES_TO_CHECK = [
-  { path: "/", mustMatch: "ZekCap" },
-  { path: "/passport", mustMatch: "Step 1 · Your ZK Passport" },
-  { path: "/markets", mustMatch: "Pool of lender A" },
-  { path: "/markets/A", mustMatch: "Pool of lender A" },
-  { path: "/markets/B", mustMatch: "Pool of lender B" },
-  { path: "/borrow", mustMatch: "Prove that I qualify" },
+  { path: "/", mustMatch: "Borrow against XLM without showing what you earn." },
+  { path: "/onboarding", mustMatch: "Set up borrowing" },
+  { path: "/dashboard", mustMatch: "to see your loans and borrow." },
+  { path: "/dashboard/borrow", mustMatch: "Take a loan" },
+  { path: "/dashboard/history", mustMatch: "Connect a wallet to see its loans." },
+  { path: "/vaults", mustMatch: "Fund a vault" },
+  { path: "/vaults/tusdc", mustMatch: "Test USD Coin" },
+  { path: "/profile", mustMatch: "Passport and credit history" },
   { path: "/borrow/xlm", mustMatch: "Keep your XLM. Borrow tUSDC." },
   { path: "/portfolio", mustMatch: "My loans" },
-  { path: "/loans", mustMatch: "Repay a loan" },
-  { path: "/proof", mustMatch: "ZK Proof Workbench" },
   { path: "/security-lab", mustMatch: "Security Lab" },
   { path: "/demo", mustMatch: "Security Lab" },
   { path: "/protocol", mustMatch: "Caatinga" },
   { path: "/explorer", mustMatch: "Caatinga" },
+];
+
+// V1 routes kept as redirects in apps/web/next.config.ts.
+const LEGACY_REDIRECTS = [
+  { path: "/passport", to: "/profile" },
+  { path: "/proof", to: "/profile#proof" },
+  { path: "/loans", to: "/dashboard" },
+  { path: "/borrow", to: "/dashboard/borrow" },
+  { path: "/markets", to: "/vaults" },
+  { path: "/markets/A", to: "/vaults" },
 ];
 
 async function main() {
@@ -58,6 +69,13 @@ async function main() {
         throw new Error(`Route ${r.path} rendered without ZekCap shell.`);
       }
     }
+    for (const r of LEGACY_REDIRECTS) {
+      const res = await fetch(`${baseUrl}${r.path}`, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+      const location = res.headers.get("location") ?? "";
+      if (res.status < 300 || res.status >= 400 || new URL(location, baseUrl).href !== `${baseUrl}${r.to}`) {
+        throw new Error(`Legacy route ${r.path} should redirect to ${r.to}, got HTTP ${res.status} -> "${location}"`);
+      }
+    }
     for (const asset of [
       "/deployments/manifest.json",
       "/deployments/demo-evidence.json",
@@ -72,7 +90,7 @@ async function main() {
       if (!res.ok) throw new Error(`Missing static asset ${asset} (HTTP ${res.status})`);
     }
     console.log(
-      `[smoke-web] Verified HTTP 200 across all ${ROUTES_TO_CHECK.length} routes and static JSON/3D artifacts.`
+      `[smoke-web] Verified HTTP 200 across all ${ROUTES_TO_CHECK.length} routes, ${LEGACY_REDIRECTS.length} legacy redirects and static JSON/3D artifacts.`
     );
 
     const browserExe = findBrowserExecutable();
