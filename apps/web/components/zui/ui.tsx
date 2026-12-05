@@ -12,7 +12,6 @@ import {
   CHEVRON_UP,
   COINS,
   ICONS,
-  LOGO_SVG,
   MARKS,
   PASSPORT_CHIP,
   PASSPORT_SEAL,
@@ -43,7 +42,7 @@ export function Icon({ name, className = "icon" }: { name: IconName; className?:
 export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link className="brand" href={href} aria-label="ZekCap home">
-      <svg viewBox="0 0 40 40" aria-hidden="true" dangerouslySetInnerHTML={html(LOGO_SVG)} />
+      <img className="brand-mark" src="/zekcap-logo.svg" alt="" width={34} height={34} aria-hidden="true" />
       <span>
         zekcap<em>.</em>
       </span>

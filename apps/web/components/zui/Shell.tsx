@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAppContext } from "../WalletContext";
@@ -10,6 +11,7 @@ import { Icon, Logo, Notice, Tag } from "./ui";
 import { MOON, SIDEBAR_TOGGLE, SUN, type IconName } from "./art";
 import { ZDialog, ZToast } from "./Dialog";
 import { useZuiMotion } from "./useZuiMotion";
+import { motionAllowed } from "./landing-motion";
 
 interface Route {
   href: string;
@@ -69,10 +71,35 @@ export function ThemeButton() {
   const { theme, toggleTheme } = useAppContext();
   const dark = theme === "dark";
   const label = `Switch to ${dark ? "light" : "dark"} theme`;
+  const onToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const apply = () => flushSync(() => toggleTheme());
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    if (!doc.startViewTransition || !motionAllowed()) {
+      const html = document.documentElement;
+      html.classList.add("theme-fade");
+      apply();
+      window.setTimeout(() => html.classList.remove("theme-fade"), 450);
+      return;
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const R = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const vt = doc.startViewTransition(apply);
+    vt.ready
+      .then(() =>
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+          { duration: 700, easing: "cubic-bezier(.2,.7,.2,1)", pseudoElement: "::view-transition-new(root)" }
+        )
+      )
+      .catch(() => {});
+  };
   return (
-    <button type="button" className="v11-theme" onClick={toggleTheme} aria-label={label} title={label} aria-pressed={dark}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dark ? SUN : MOON }} />
-      <span>{dark ? "Light" : "Dark"}</span>
+    <button type="button" className="v11-theme" onClick={onToggle} aria-label={label} title={label} aria-pressed={dark}>
+      <svg key={dark ? "sun" : "moon"} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dark ? SUN : MOON }} />
     </button>
   );
 }
@@ -333,6 +360,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <span className="key">⌘ K</span>
             </button>
             <div className="row">
+              <span className="net-pill" title="Stellar test network">
+                <i aria-hidden="true" />
+                Stellar Testnet
+              </span>
               <ThemeButton />
               <button type="button" className="small z-guide-btn" onClick={() => startTour(0)} title="Start the step-by-step guide">
                 <Icon name="spark" /> <span>Guide</span>

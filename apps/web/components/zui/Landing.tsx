@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
 import { V3_ASSETS, formatUnits } from "@/lib/v3";
 import { LANDING_HTML } from "./landing-html";
 import { installLandingMotion } from "./landing-motion";
-import { useVaultStates } from "./data";
+import { useVaultStates, utilizationPct, type VaultRow } from "./data";
 import { ThemeButton } from "./Shell";
 import { Icon, Logo } from "./ui";
 import { ICONS } from "./art";
@@ -15,6 +15,7 @@ import { scrollToY } from "../motion/SmoothScroll";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const SYMBOLS = ["tUSDC", "tEURC", "tUSDT0", "tETH"];
+const MARKET_COLORS = ["#377cc3", "#526dc8", "#23836e", "#6765a5"];
 const ROUTE: Record<string, string> = {
   borrow: "/dashboard/borrow",
   dashboard: "/dashboard",
@@ -33,14 +34,69 @@ const FAQ_GROUPS: [string, number[]][] = [
 ];
 const arrowSvg = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.arrow}</svg>`;
 
+function updateCoverageCard(card: HTMLElement) {
+  const tier = card.querySelector<HTMLElement>('[data-cov-tier][aria-pressed="true"]');
+  const postedInput = card.querySelector<HTMLInputElement>("[data-cov-posted]");
+  const moveInput = card.querySelector<HTMLInputElement>("[data-cov-move]");
+  if (!tier || !postedInput || !moveInput) return;
+  const ratio = Number(tier.dataset.ratio) || 1.3;
+  const posted = Number(postedInput.value) / 100;
+  const move = Number(moveInput.value) / 100;
+  const req = 1000 * ratio;
+  const cov = posted * (1 + move);
+  const col = req * cov;
+  const ok = cov >= 1;
+  const set = (sel: string, val: string) => {
+    const el = card.querySelector<HTMLElement>(sel);
+    if (el) el.textContent = val;
+  };
+  set("[data-cov-posted-out]", `${Math.round(posted * 100)}%`);
+  set("[data-cov-move-out]", `${move > 0 ? "+" : ""}${Math.round(move * 100)}%`);
+  set("[data-cov-col]", money.format(col));
+  set("[data-cov-req]", money.format(req));
+  set("[data-cov-ratio]", `${Math.round(cov * 100)}%`);
+  set("[data-cov-reqlabel]", `Required · ${Math.round(ratio * 100)}% of a $1,000 loan`);
+  card.dataset.state = ok ? "ok" : "low";
+  card.querySelector<HTMLElement>("[data-cov-fill]")?.style.setProperty("--w", `${Math.min(100, (cov / 1.8) * 100).toFixed(1)}%`);
+  const statusSpan = card.querySelector<HTMLElement>("[data-cov-status] span");
+  if (statusSpan) {
+    statusSpan.textContent = ok
+      ? "Covered — collateral meets the required ratio"
+      : "Below requirement — a real position would be exposed to liquidation risk";
+  }
+}
+
 /** Landing page of the final UI design. Markup comes from the design; behavior and live data are wired here. */
 export function Landing() {
   const router = useRouter();
   const { manifest } = useAppContext();
   const vaults = useVaultStates(manifest);
+  const vaultsRef = useRef<VaultRow[]>(vaults);
+  vaultsRef.current = vaults;
   const rootRef = useRef<HTMLDivElement>(null);
   const marketRef = useRef(0);
   const jumpRef = useRef<((i: number) => void) | null>(null);
+
+  const syncMkxLive = useCallback((root: HTMLElement, idx: number, rows: VaultRow[]) => {
+    const mkx = root.querySelector<HTMLElement>(".mkx");
+    if (!mkx) return;
+    const asset = V3_ASSETS[idx] ?? V3_ASSETS[0];
+    mkx.style.setProperty("--mk-c", MARKET_COLORS[idx] ?? MARKET_COLORS[0]);
+    const set = (sel: string, val: string) => {
+      const el = mkx.querySelector<HTMLElement>(sel);
+      if (el && el.textContent !== val) el.textContent = val;
+    };
+    set("[data-mk-count]", `0${idx + 1}`);
+    set("[data-mk-name]", asset.name);
+    set("[data-mk-ghost]", asset.symbol);
+    const row = rows.find((r) => r.asset.symbol === asset.symbol);
+    const liqText = row?.state ? `${formatUnits(row.state.senior_cash)} ${asset.symbol}` : row?.error ? "Unavailable" : "…";
+    const util = utilizationPct(row?.state ?? null);
+    const utilText = util !== null ? `${util.toFixed(1)}%` : row?.error ? "—" : "…";
+    set("[data-mk-liq]", liqText);
+    set("[data-mk-util]", utilText);
+    mkx.querySelector<HTMLElement>(".mkx-meter i")?.style.setProperty("--u", String(util !== null ? Math.min(1, Math.max(0, util / 100)) : 0));
+  }, []);
 
   // Static design markup, injected once.
   const html = useRef({ __html: LANDING_HTML });
@@ -69,6 +125,7 @@ export function Landing() {
         b.dataset.action = `asset:${sym}`;
         b.innerHTML = `Explore ${sym} ${arrowSvg}`;
       }
+      syncMkxLive(root, marketRef.current, vaultsRef.current);
     };
 
     const motion = installLandingMotion(root, {
@@ -161,6 +218,15 @@ export function Landing() {
         if (range) range.value = String(v);
         return;
       }
+      const covTier = t.closest<HTMLElement>("[data-cov-tier]");
+      if (covTier) {
+        const card = covTier.closest<HTMLElement>("[data-cov]");
+        if (card) {
+          card.querySelectorAll("[data-cov-tier]").forEach((b) => b.setAttribute("aria-pressed", String(b === covTier)));
+          updateCoverageCard(card);
+        }
+        return;
+      }
       // client-side navigation for same-site links of the static markup
       const a = t.closest<HTMLAnchorElement>("a[href]");
       if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !a.target) {
@@ -178,7 +244,10 @@ export function Landing() {
         const v = compare(el.value);
         const other = root.querySelector<HTMLInputElement>(el.id === "compareAmount" ? "#compareRange" : "#compareAmount");
         if (other) other.value = String(v);
+        return;
       }
+      const covCardEl = el.closest<HTMLElement>("[data-cov]");
+      if (covCardEl) updateCoverageCard(covCardEl);
     };
 
     // swipe the market deck on touch screens
@@ -216,6 +285,7 @@ export function Landing() {
     root.querySelectorAll<HTMLElement>(".fq-item").forEach((item, i) => {
       item.dataset.group = FAQ_GROUPS.find((g) => g[1].includes(i))?.[0] ?? "Basics";
     });
+    root.querySelectorAll<HTMLElement>("[data-cov]").forEach(updateCoverageCard);
 
     root.addEventListener("click", onClick);
     root.addEventListener("input", onInput);
@@ -231,7 +301,7 @@ export function Landing() {
       root.removeEventListener("pointerup", onUp);
       root.removeEventListener("pointermove", onMove);
     };
-  }, [router]);
+  }, [router, syncMkxLive]);
 
   // live free senior liquidity of each vault, in the asset's own units
   useEffect(() => {
@@ -242,7 +312,8 @@ export function Landing() {
       if (!el) return;
       el.textContent = v.state ? `${formatUnits(v.state.senior_cash)} ${v.asset.symbol}` : v.error ? "Unavailable" : "…";
     });
-  }, [vaults]);
+    syncMkxLive(root, marketRef.current, vaults);
+  }, [vaults, syncMkxLive]);
 
   return (
     <>

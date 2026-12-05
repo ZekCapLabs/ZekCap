@@ -46,14 +46,19 @@ export function extractSentTxHash(
     sendTransactionResponse?: { hash?: string };
     getTransactionResponse?: { txHash?: string; hash?: string };
   },
-  assembledTx?: { built?: { hash?: () => { toString: (enc: "hex") => string } } }
+  assembledTx?: { built?: { hash?: () => Uint8Array | { toString: (enc: "hex") => string } } }
 ): string {
   const fromSend = sent.sendTransactionResponse?.hash;
   if (fromSend) return fromSend;
   const fromGet = sent.getTransactionResponse?.txHash ?? sent.getTransactionResponse?.hash;
   if (fromGet) return fromGet;
   try {
-    return assembledTx?.built?.hash?.().toString("hex") ?? "";
+    const h = assembledTx?.built?.hash?.();
+    if (!h) return "";
+    if (h instanceof Uint8Array) {
+      return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return h.toString("hex");
   } catch {
     return "";
   }

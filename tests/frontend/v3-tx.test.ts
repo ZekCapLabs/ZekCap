@@ -48,6 +48,7 @@ describe("V3 loan transaction tracking", () => {
     expect(extractSentTxHash({ getTransactionResponse: { txHash: "bbb222" } })).toBe("bbb222");
     expect(extractSentTxHash({ getTransactionResponse: { hash: "ccc333" } })).toBe("ccc333");
     expect(extractSentTxHash({}, { built: { hash: () => ({ toString: () => "ddd444" }) } })).toBe("ddd444");
+    expect(extractSentTxHash({}, { built: { hash: () => Uint8Array.from([0xab, 0xcd, 0x01]) } })).toBe("abcd01");
     expect(extractSentTxHash({})).toBe("");
   });
 

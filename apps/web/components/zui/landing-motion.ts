@@ -137,6 +137,7 @@ export function installLandingMotion(root: HTMLElement, deckApi: MarketDeckApi):
     const list = [...mkx.querySelectorAll<HTMLElement>(".v7-market-list>div")];
     const deck = showcase.querySelector<HTMLElement>(".market-deck");
     const bar = mkx.querySelector<HTMLElement>(".mkx-progress");
+    const ghost = mkPin.querySelector<HTMLElement>(".mkx-ghost");
     const head = mkPin.querySelector("h2")?.parentElement as HTMLElement | undefined;
     const tokens = cards.map((c) => c.querySelector<SVGElement>(".native-token"));
     const n = cards.length;
@@ -205,6 +206,7 @@ export function installLandingMotion(root: HTMLElement, deckApi: MarketDeckApi):
       shapes.forEach(([el, sp]) => {
         el.style.transform = `translateY(${(0.5 - p) * sp * 260}px) rotate(${(p - 0.5) * sp * 140}deg)`;
       });
+      if (ghost) ghost.style.transform = `translate3d(${(pos / Math.max(1, n - 1) - 0.5) * -160}px,-50%,0)`;
       if (head) head.style.transform = `translateY(${(0.5 - p) * 36}px)`;
       bar?.style.setProperty("--p", String(p));
       const idx = Math.max(0, Math.min(n - 1, Math.round(pos)));
@@ -239,6 +241,7 @@ export function installLandingMotion(root: HTMLElement, deckApi: MarketDeckApi):
       list.forEach((el) => {
         el.style.opacity = el.style.transform = "";
       });
+      if (ghost) ghost.style.transform = "";
       if (head) head.style.transform = "";
     });
   }
@@ -454,7 +457,57 @@ export function installLandingMotion(root: HTMLElement, deckApi: MarketDeckApi):
     watch(".v7-link-row,.fq-item", "md");
     watch(".fin-steps li", "lg", 120);
     cleanups.push(() => io.disconnect());
+
+    const countRafs: number[] = [];
+    const countIo = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          countIo.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          const to = Number.parseFloat(el.dataset.count ?? "");
+          if (!Number.isFinite(to)) return;
+          const dec = Number(el.dataset.dec ?? 0);
+          const suf = el.dataset.suffix ?? "";
+          const t0 = performance.now();
+          const dur = 1100;
+          const step = (t: number) => {
+            const k = Math.min(1, (t - t0) / dur);
+            const ease = 1 - Math.pow(1 - k, 3);
+            el.textContent = `${(to * ease).toFixed(dec)}${suf}`;
+            if (k < 1) countRafs.push(requestAnimationFrame(step));
+          };
+          countRafs.push(requestAnimationFrame(step));
+        }),
+      { threshold: 0.5 }
+    );
+    root.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => countIo.observe(el));
+    cleanups.push(() => {
+      countIo.disconnect();
+      countRafs.forEach((id) => cancelAnimationFrame(id));
+    });
   }
+
+  // ---- pause offscreen marquees and hero chip floats --------------------------------------
+  const marqueeIo = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        (e.target as HTMLElement).style.animationPlayState = e.isIntersecting ? "" : "paused";
+      }),
+    { rootMargin: "160px" }
+  );
+  root.querySelectorAll<HTMLElement>(".marquee-track").forEach((el) => marqueeIo.observe(el));
+
+  const folioIo = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.target.classList.toggle("is-off", !e.isIntersecting)),
+    { rootMargin: "120px" }
+  );
+  root.querySelectorAll<HTMLElement>(".folio").forEach((el) => folioIo.observe(el));
+
+  cleanups.push(() => {
+    marqueeIo.disconnect();
+    folioIo.disconnect();
+  });
 
   return Object.assign(() => cleanups.forEach((f) => f()), { deckJump });
 }

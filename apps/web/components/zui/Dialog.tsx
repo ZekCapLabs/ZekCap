@@ -1,51 +1,65 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 
-/** The design's modal dialog (native <dialog>, so focus trap and Escape come from the browser). */
+/** Modal dialog without Chromium top-layer inert lockout so wallet extensions stay interactive. */
 export function ZDialog({
   open,
   title,
   onClose,
   children,
-  id = "modal",
+  id,
+  dismissible = true,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
   id?: string;
+  dismissible?: boolean;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const autoId = useId();
+  const dialogId = id ?? `modal-${autoId}`;
+
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && dismissible) {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, dismissible, onClose]);
+
+  if (!open) return null;
+
   return (
-    <dialog
-      id={id}
-      ref={ref}
-      aria-labelledby={`${id}-title`}
+    <div
+      className="z-dialog-backdrop"
       data-lenis-prevent=""
-      onClose={onClose}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (dismissible && e.target === e.currentTarget) onClose();
       }}
     >
-      {open && (
-        <>
-          <div className="dialoghead">
-            <h2 id={`${id}-title`}>{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Close dialog">
-              ×
-            </button>
-          </div>
-          {children}
-        </>
-      )}
-    </dialog>
+      <dialog
+        id={dialogId}
+        className="z-modal"
+        open
+        aria-modal="true"
+        aria-labelledby={`${dialogId}-title`}
+        data-lenis-prevent=""
+      >
+        <div className="dialoghead">
+          <h2 id={`${dialogId}-title`}>{title}</h2>
+          <button type="button" onClick={onClose} disabled={!dismissible} aria-label="Close dialog">
+            ×
+          </button>
+        </div>
+        {children}
+      </dialog>
+    </div>
   );
 }
 

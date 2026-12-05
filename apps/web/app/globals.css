@@ -266,3 +266,18 @@ html.light .zekcap-grain::after {
 .z-evidence-item{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .z-probe>small{color:var(--muted)}
 .z-topup{width:8rem}
+.printer-paper a.v13-link{color:#4e3a79}
+.thought li.completed{color:var(--text)}
+.thought li.active{color:var(--text);font-weight:550}
+.thought li.active .icon{color:var(--accent)}
+.z-dialog-backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:15px;overflow-y:auto;background:#11111b88}
+dialog.z-modal{position:relative;inset:auto;margin:auto;border-radius:24px;border:1px solid var(--line);background:var(--paper)}
+dialog.z-modal .dialoghead button{border-radius:50%;background:var(--surface);border-color:var(--line);color:var(--text)}
+dialog.z-modal .printer{border-radius:16px 16px 6px 6px}
+dialog.z-modal .thought{border-radius:16px;background:var(--surface);border-color:var(--line)}
+#loan-receipt-modal .dialoghead{margin-bottom:10px}
+#loan-receipt-modal .printer{padding:12px 16px 8px}
+#loan-receipt-modal .printer-paper{padding:14px 16px 16px;margin:-4px 8px 10px}
+#loan-receipt-modal .printer-paper .kv{padding:5px 0;min-height:30px}
+#loan-receipt-modal .thought{padding:10px 14px;margin:0 0 12px}
+#loan-receipt-modal .thought ol{margin-top:8px;gap:5px}

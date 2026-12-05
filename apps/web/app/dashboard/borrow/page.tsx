@@ -3,11 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLink, Bento, BlockArt, Card, Coin, Gem, Icon, Kv, Notice, NumberControl, PageHeader, SmallCheck, Tag } from "@/components/zui/ui";
+import { BorrowProgressDialog, LoanReceiptDialog, type LoanReceiptData } from "@/components/v3/LoanReceiptDialog";
 import { zuiToast } from "@/components/zui/Dialog";
 import { useAppContext } from "@/components/WalletContext";
 import { usePassportV3, screenTier, SCREEN_LABELS } from "@/lib/passport-v3";
 import { useV3Account } from "@/lib/v3-account";
-import { proveV3InWorker, type ProofV3 } from "@/lib/prove-v3";
+import { proveV3InWorker, type ProofV3, type ProofV3Stage } from "@/lib/prove-v3";
 import { PriceMovedError, signAndSendChecked, signedTransferAmount, waitForFreshOraclePrice } from "@/lib/send-checked";
 import { shortenHash } from "@/lib/amounts";
 import { extractSentTxHash, loanSlugKey, recordLoanTx } from "@/lib/v3-tx";
@@ -89,20 +90,12 @@ export default function BorrowV3Page() {
   const [quote, setQuote] = useState<QuoteV3 | null>(null);
   const [vault, setVault] = useState<VaultState | null>(null);
   const [stage, setStage] = useState<string | null>(null);
+  const [workerStage, setWorkerStage] = useState<ProofV3Stage | null>(null);
   const [proof, setProof] = useState<(ProofV3 & { key: string; expiry: bigint }) | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [done, setDone] = useState<{
-    text: string;
-    txHash: string;
-    loanId: string;
-    idNum: string;
-    assetSymbol: string;
-    tierName: string;
-    netReceived: string;
-    lockedXlm: string;
-    totalDue: string;
-    dueAt: string;
-  } | null>(null);
+  const [borrowDialogOpen, setBorrowDialogOpen] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [done, setDone] = useState<(LoanReceiptData & { text: string }) | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const ready = hasV3(manifest);
@@ -199,6 +192,9 @@ export default function BorrowV3Page() {
     if (!ready || !passport || !terms || !policy || !amount || !wallet || !quote || account.riskUsd === null) return;
     setErr(null);
     setDone(null);
+    setReceiptOpen(false);
+    setBorrowDialogOpen(true);
+    setWorkerStage("verifying_artifacts");
     setStage("Building the witness in your browser...");
     try {
       const expiry = BigInt(Math.floor(Date.now() / 1000)) + QUOTE_TTL;
@@ -219,18 +215,24 @@ export default function BorrowV3Page() {
         epoch: ledgerEpoch,
         historyVersion: BigInt(account.history?.version ?? 0),
       });
-      const res = await proveV3InWorker(witness as Record<string, string | string[] | number[]>, setStage);
+      const res = await proveV3InWorker(witness as Record<string, string | string[] | number[]>, (msg, st) => {
+        setStage(msg);
+        if (st) setWorkerStage(st);
+      });
       setProof({ ...res, key: proofKey, expiry });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setStage(null);
+      setWorkerStage(null);
     }
   };
 
   const borrow = async () => {
     if (!ready || !wallet || !validProof || !amount || !quote) return;
     setErr(null);
+    setReceiptOpen(false);
+    setBorrowDialogOpen(true);
     try {
       const marketId = manifest.contracts[asset.market].contractId;
       const readQuote = async () => {
@@ -268,7 +270,7 @@ export default function BorrowV3Page() {
       const txHash = extractSentTxHash(sent, tx);
       const slugId = loanSlugKey(asset.slug, loan.id);
       recordLoanTx(wallet.address, slugId, "borrow", txHash);
-      const receipt = {
+      const receipt: LoanReceiptData & { text: string } = {
         text: `You received ${formatUnits(loan.net_received)} ${asset.symbol} and locked ${formatUnits(loan.locked_xlm)} XLM`,
         txHash,
         loanId: slugId,
@@ -279,14 +281,17 @@ export default function BorrowV3Page() {
         lockedXlm: formatUnits(loan.locked_xlm),
         totalDue: formatUnits(loan.principal + loan.interest + loan.premium),
         dueAt: fmtDate(loan.due_at),
+        recordedAt: new Date().toLocaleString(),
+        provingTimeMs: validProof.provingTimeMs,
       };
       setDone(receipt);
       setProof(null);
+      setBorrowDialogOpen(false);
+      setReceiptOpen(true);
       zuiToast(`Loan #${loan.id.toString()} opened: ${receipt.netReceived} ${asset.symbol}`);
       // The onboarding guide ends with the first loan.
       if (tourOpen) closeTour(true);
       void Promise.all([loadMarket(), account.refresh()]);
-      router.push(`/dashboard/loans/${slugId}?opened=1${txHash ? `&tx=${encodeURIComponent(txHash)}` : ""}`);
     } catch (e) {
       setErr(explainV3Error(e));
     } finally {
@@ -346,9 +351,12 @@ export default function BorrowV3Page() {
               <div className="z-huge">
                 +{done.netReceived} <span>{done.assetSymbol}</span>
               </div>
-              <small>{done.text}. Opening your loan account…</small>
+              <small>{done.text}.</small>
             </div>
             <div className="row wrap">
+              <button type="button" className="z-invert" onClick={() => setReceiptOpen(true)}>
+                Show receipt popup
+              </button>
               <button
                 type="button"
                 className="primary"
@@ -640,6 +648,33 @@ export default function BorrowV3Page() {
         </aside>
         </div>
       )}
+      <BorrowProgressDialog
+        open={borrowDialogOpen}
+        onClose={() => setBorrowDialogOpen(false)}
+        assetSymbol={asset.symbol}
+        principalText={amount !== null ? formatUnits(amount) : amountInput || "0"}
+        lockedXlmText={quote ? formatUnits(quote.required_xlm) : "0"}
+        tierName={TIERS[tierId].name}
+        days={days}
+        totalDueText={quote ? formatUnits(quote.total_due) : "0"}
+        stage={stage}
+        workerStage={workerStage}
+        busy={busy}
+        hasProof={Boolean(validProof)}
+        provingTimeMs={validProof?.provingTimeMs}
+        err={err}
+        onBorrow={() => void borrow()}
+      />
+      <LoanReceiptDialog
+        open={receiptOpen}
+        receipt={done}
+        onClose={() => setReceiptOpen(false)}
+        onOpenLoan={() => {
+          if (!done) return;
+          setReceiptOpen(false);
+          router.push(`/dashboard/loans/${done.loanId}?opened=1${done.txHash ? `&tx=${encodeURIComponent(done.txHash)}` : ""}`);
+        }}
+      />
     </>
   );
 }
