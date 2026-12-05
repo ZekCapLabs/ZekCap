@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ExternalLink, Play } from "lucide-react";
+import { Card, Icon, Tag } from "../zui/ui";
 import { useAppContext } from "../WalletContext";
 import { hexToBytes } from "../../../../sdk/credentials/codec";
 import { PUBLIC_SIGNAL_NAMES_V3 } from "../../../../sdk/credentials/v3";
@@ -105,66 +105,55 @@ export function SecurityLabV3() {
     : [];
 
   return (
-    <section className="space-y-4 rounded-xl border border-brand/30 bg-brand/[0.03] p-5">
-      <div>
-        <h2 className="font-display text-lg font-semibold text-ink">V3: multi-asset loans and tiers</h2>
-        <p className="mt-0.5 text-xs text-muted">
-          From <span className="font-mono">scripts/demo-v3.ts</span>, run {ev ? new Date(ev.executedAt).toUTCString() : "?"}. On-chain rows are
-          submitted transactions; simulation rows are refusals the RPC returned before signing and are labelled as such.
-        </p>
-      </div>
-      {!ev && <p className="text-xs font-mono text-muted">Evidence unavailable</p>}
+    <Card span={12} title="V3: multi-asset loans and tiers" side={<small>scripts/demo-v3.ts</small>}>
+      <small>
+        Run {ev ? new Date(ev.executedAt).toUTCString() : "?"}. On-chain rows are submitted transactions; simulation rows are refusals the RPC
+        returned before signing and are labelled as such.
+      </small>
+      {!ev && <p className="empty">Evidence unavailable</p>}
       {ev && (
-        <>
-          <h3 className="text-sm font-medium text-ink">On-chain execution</h3>
-          <ul className="divide-y divide-line rounded-lg border border-line-strong">
+        <div className="z-split z-split-top">
+          <div>
+            <small>On-chain execution</small>
             {onChain.map((r) => (
-              <li key={r.title} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-sm text-ink">{r.title}</span>
+              <div key={r.title} className="z-ledger-row">
+                <strong>{r.title}</strong>
                 {r.ref ? (
-                  <a href={explorerTx(r.ref.txHash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-brand">
-                    {r.note}, ledger {r.ref.ledger ?? "?"} <ExternalLink className="h-3 w-3" />
+                  <a className="v13-link" href={explorerTx(r.ref.txHash)} target="_blank" rel="noopener noreferrer">
+                    {r.note}, ledger {r.ref.ledger ?? "?"} <Icon name="external" />
                   </a>
                 ) : (
-                  <span className="text-xs text-muted">Unavailable</span>
+                  <small>Unavailable</small>
                 )}
-              </li>
+              </div>
             ))}
-          </ul>
-          <h3 className="text-sm font-medium text-ink">Simulation (not submitted)</h3>
-          <ul className="divide-y divide-line rounded-lg border border-line-strong">
+          </div>
+          <div>
+            <small>Simulation (not submitted)</small>
             {simulated.map((r) => (
-              <li key={r.title} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-sm text-ink">{r.title}</span>
-                <span className="rounded bg-line-strong px-2 py-0.5 font-mono text-[11px] text-danger">
-                  {r.error ? `#${code(r.error)} ${explainV3Error(r.error).split(".")[0]}` : "Unavailable"}
+              <div key={r.title} className="z-ledger-row">
+                <strong>{r.title}</strong>
+                <span>
+                  <Tag tone="red">{r.error ? `#${code(r.error)} ${explainV3Error(r.error).split(".")[0]}` : "Unavailable"}</Tag>
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
-        </>
+          </div>
+        </div>
       )}
-      <h3 className="text-sm font-medium text-ink">Run against the live V3 verifier (simulation, no signing)</h3>
-      <ul className="divide-y divide-line rounded-lg border border-line-strong">
-        {PROBES.map((p) => (
-          <li key={p.key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="text-sm text-ink">{p.title}</div>
-              <div className="text-xs text-muted">Expected: {p.expect}</div>
-            </div>
-            <div className="flex items-center gap-3">
-              {results[p.key] && <span className="font-mono text-xs text-ink">Observed: {results[p.key]}</span>}
-              <button
-                onClick={() => run(p.key)}
-                disabled={busy !== null || !vec}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-brand/50 px-3 py-1.5 text-xs text-brand disabled:opacity-40"
-              >
-                <Play aria-hidden="true" className="h-3 w-3" /> {busy === p.key ? "Simulating..." : "Run"}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+      <small>Run against the live V3 verifier (simulation, no signing)</small>
+      {PROBES.map((p) => (
+        <div key={p.key} className="row between z-ledger-row">
+          <span className="z-grow">
+            <strong>{p.title}</strong>
+            <small>Expected: {p.expect}</small>
+          </span>
+          {results[p.key] && <span className="mono">Observed: {results[p.key]}</span>}
+          <button type="button" className="small" onClick={() => run(p.key)} disabled={busy !== null || !vec}>
+            {busy === p.key ? "Simulating…" : "Run"}
+          </button>
+        </div>
+      ))}
+    </Card>
   );
 }

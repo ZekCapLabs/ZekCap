@@ -2,11 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Lock, RefreshCw, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Card, Coin, Gem, Icon, Kv, Notice, NumberControl, PageHeader, SmallCheck, Tag } from "@/components/zui/ui";
+import { zuiToast } from "@/components/zui/Dialog";
 import { useAppContext } from "@/components/WalletContext";
 import { usePassportV3, screenTier, SCREEN_LABELS } from "@/lib/passport-v3";
 import { useV3Account } from "@/lib/v3-account";
 import { proveV3InWorker, type ProofV3 } from "@/lib/prove-v3";
+import { PriceMovedError, signAndSendChecked, signedTransferAmount, waitForFreshOraclePrice } from "@/lib/send-checked";
 import { randomNonceDecimal } from "@/lib/passport";
 import {
   DAY,
@@ -73,7 +76,8 @@ function termsFromChain(p: TierPolicy): TierTermsV3 {
 }
 
 export default function BorrowV3Page() {
-  const { manifest, wallet, walletBusy, connectWallet, ledgerEpoch, ledgerTimestampSec } = useAppContext();
+  const router = useRouter();
+  const { manifest, wallet, walletBusy, connectWallet, ledgerEpoch, ledgerTimestampSec, tourOpen, closeTour } = useAppContext();
   const passport = usePassportV3();
   const account = useV3Account(manifest, wallet?.address ?? null, passport);
   const [asset, setAsset] = useState<V3AssetInfo>(V3_ASSETS[0]);
@@ -214,9 +218,17 @@ export default function BorrowV3Page() {
 
   const borrow = async () => {
     if (!ready || !wallet || !validProof || !amount || !quote) return;
-    setBusy("borrow");
     setErr(null);
     try {
+      const marketId = manifest.contracts[asset.market].contractId;
+      const readQuote = async () => {
+        const q = (await marketClient(manifest, asset).quote({ tier_id: tierId, principal: amount, duration })).result;
+        if (!q.isOk()) throw new Error(explainV3Error(q.unwrapErr?.() ?? q));
+        return q.unwrap();
+      };
+      setBusy("borrow");
+      await waitForFreshOraclePrice(async () => (await readQuote()).price_timestamp, () => setBusy("price"));
+      setBusy("borrow");
       const m = marketClient(manifest, asset, wallet.address);
       const tx = await m.borrow({
         borrower: wallet.address,
@@ -234,7 +246,12 @@ export default function BorrowV3Page() {
         signals: toChainSignalsV3(validProof.publicSignals),
       });
       if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
-      const sent = await tx.signAndSend();
+      // The market locks the XLM it computes at execution; abort before sending if the
+      // oracle price moved since simulation and the signed amount no longer matches.
+      const sent = await signAndSendChecked(tx, async (signed) => {
+        const signedXlm = signedTransferAmount(signed, wallet.address, marketId);
+        if (signedXlm !== null && (await readQuote()).required_xlm !== signedXlm) throw new PriceMovedError();
+      });
       const loan = sent.result.unwrap();
       setDone({
         text: `You received ${formatUnits(loan.net_received)} ${asset.symbol} and locked ${formatUnits(loan.locked_xlm)} XLM`,
@@ -242,6 +259,9 @@ export default function BorrowV3Page() {
         loanId: `${asset.slug}-${loan.id}`,
       });
       setProof(null);
+      zuiToast(`Loan opened: ${formatUnits(loan.net_received)} ${asset.symbol}`);
+      // The onboarding guide ends with the first loan.
+      if (tourOpen) closeTour(true);
       await Promise.all([loadMarket(), account.refresh()]);
     } catch (e) {
       setErr(explainV3Error(e));
@@ -266,219 +286,296 @@ export default function BorrowV3Page() {
 
   const liq = quote ? liquidationXlmPrice(quote.total_due, quote.debt_price, quote.required_xlm, quote.maintenance_bps) : null;
   const stale = quote ? nowSec - quote.price_timestamp > 900n : false;
+  const ratioPct = quote ? quote.collateral_bps / 100 : Number(TIERS[tierId].terms.collateralBps) / 100;
+  const allowance = passport ? BigInt(passport.envelope.attributes.allowance) : null;
+  const creditAfter = usdLimitLeft !== null && quote ? usdLimitLeft - quote.request_usd : null;
+  const proveDisabled =
+    stage !== null ||
+    busy !== null ||
+    !quote ||
+    stale ||
+    !gate?.unlocked ||
+    screen.length > 0 ||
+    shortXlm ||
+    shortLiquidity ||
+    shortReserve ||
+    noTrustline ||
+    account.riskUsd === null;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Borrow against XLM</p>
-        <h1 className="mt-2 font-display text-3xl sm:text-4xl font-semibold text-ink">Take a loan</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-2">
-          Lock XLM and borrow one of four test assets. Your passport proves you pass the tier screen without
-          showing your numbers. All loans of one passport share one USD credit limit across assets.
-        </p>
-        <p className="mt-2 text-xs text-muted">
-          Stellar Testnet. tUSDC, tEURC, tUSDT0 and tETH are project-issued test tokens, not the real assets.
-          Prices come live from the Reflector oracle.
-        </p>
-      </header>
+    <>
+      <PageHeader
+        page="borrow"
+        kicker="Borrow & earn / New position"
+        title="Take a loan"
+        desc="Lock XLM and borrow one of four test assets. Your passport proves you pass the tier screen without showing your numbers."
+      />
+      {manifest && !ready && <Notice tone="warning">V3 markets are not in this deployment.</Notice>}
+      <div className="bento v7-borrow-z v13-borrow">
+        <div className="c7 z-stack">
+          <Card
+            span={12}
+            data-tour="borrow-asset"
+            title={
+              <>
+                <span className="z-no">01</span> Asset and amount
+              </>
+            }
+            side={<Tag>Testnet</Tag>}
+          >
+            <div className="v7-amount">
+              <div className="field">
+                <label htmlFor="amount">You want to borrow ({asset.symbol})</label>
+                <NumberControl id="amount" value={amountInput} onChange={setAmountInput} step={asset.key === "Eth" ? 0.01 : 10} label="borrowing amount" />
+              </div>
+              <div className="row">
+                <Coin symbol={asset.symbol} big />
+                <b>{asset.symbol}</b>
+              </div>
+            </div>
+            <div className="z-choice z-asset-picker" role="group" aria-label="Borrowing asset">
+              {V3_ASSETS.map((a) => (
+                <button
+                  key={a.key}
+                  type="button"
+                  className={`v7-asset z-asset-choice ${asset.key === a.key ? "selected" : ""}`}
+                  aria-pressed={asset.key === a.key}
+                  onClick={() => {
+                    setAsset(a);
+                    setAmountInput(formatUnits(a.sample, 7, 7).replace(/,/g, ""));
+                  }}
+                >
+                  <Coin symbol={a.symbol} />
+                  <span className="z-asset-copy">
+                    <strong>{a.symbol}</strong>
+                    <small>
+                      {bal ? (bal.assets[a.key].trustline ? `${formatUnits(bal.assets[a.key].balance)} held` : "No trustline yet") : a.name}
+                    </small>
+                  </span>
+                  <span className="z-asset-check" aria-hidden="true">
+                    <SmallCheck />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
 
-      {!ready && <div className="rounded-xl border border-line-strong p-5 text-sm text-ink-2">V3 markets are not in this deployment.</div>}
-      {err && (
-        <div role="alert" className="flex gap-2 rounded-lg border border-danger-line bg-danger-bg p-3 text-sm text-danger">
-          <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{err}</span>
+          <Card
+            span={12}
+            title={
+              <>
+                <span className="z-no">02</span> Term
+              </>
+            }
+          >
+            <div className="field">
+              <label htmlFor="term">
+                Loan term: <span id="termLabel">{days}</span> days, repay by {fmtDate(ledgerTimestampSec + days * 86400)}
+              </label>
+              <input id="term" type="range" min={7} max={180} value={days} onChange={(e) => setDays(Number(e.target.value))} />
+              <div className="row between muted">
+                <span>7 days</span>
+                <span>180 days</span>
+              </div>
+              <div className="v10-term-presets" aria-label="Common loan terms">
+                {[7, 30, 90, 180].map((d) => (
+                  <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>
+                    {d} days
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            span={12}
+            data-tour="borrow-tier"
+            title={
+              <>
+                <span className="z-no">03</span> Collateral tier
+              </>
+            }
+            side={<Tag>History-based</Tag>}
+          >
+            <div className="z-tier-picker" role="group" aria-label="Collateral tier">
+              {gates.map((g, i) => {
+                const t = policies[i]?.terms;
+                const coll = t ? t.collateral_bps / 100 : Number(g.tier.terms.collateralBps) / 100;
+                const apr = t ? t.apr_bps / 100 : Number(g.tier.terms.aprBps) / 100;
+                const prem = t ? t.guarantee_apr_bps / 100 : Number(g.tier.terms.guaranteeAprBps) / 100;
+                const minCount = t ? t.min_count : Number(g.tier.terms.minCount);
+                const minVol = t ? t.min_volume_usd : g.tier.terms.minVolumeUsd;
+                return (
+                  <button
+                    key={g.tier.id}
+                    type="button"
+                    className={`tier-row z-tier-choice ${tierId === i ? "selected" : ""}`}
+                    aria-pressed={tierId === i}
+                    aria-disabled={!g.unlocked}
+                    title={g.reason ?? undefined}
+                    onClick={() => g.unlocked && setTierId(i)}
+                  >
+                    <span className="z-tier-name">
+                      <span className="z-tier-gem">
+                        <Gem i={i} />
+                      </span>
+                      <span>
+                        <strong>{g.tier.name}</strong>
+                        <small className={g.unlocked ? "green" : "muted"}>
+                          {g.unlocked ? (
+                            "History met"
+                          ) : (
+                            <>
+                              <Icon name="lock" /> History required
+                            </>
+                          )}
+                        </small>
+                      </span>
+                    </span>
+                    <span className="z-tier-value">
+                      <small>Collateral</small>
+                      <strong>
+                        {coll}
+                        <span>%</span>
+                      </strong>
+                    </span>
+                    <span className="z-tier-value z-tier-apr">
+                      <small>APR{prem > 0 ? ` + ${prem}% cover` : ""}</small>
+                      <strong>{apr}%</strong>
+                    </span>
+                    <span className="z-tier-check" aria-hidden="true">
+                      <SmallCheck />
+                    </span>
+                    {minCount > 0 && (
+                      <span className="z-tier-history">
+                        {minCount} qualifying repayments · Over {formatUsd(minVol, 0)} repaid
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <small className="z-tier-note">
+              Tiers unlock from the on-chain repayment history of your passport. History opens a tier; the passport screen and the shared credit
+              limit still apply to each loan.
+            </small>
+          </Card>
         </div>
-      )}
-      {done && (
-        <div className="rounded-xl border border-brand/35 bg-brand/10 p-5">
-          <CheckCircle2 aria-hidden="true" className="h-6 w-6 text-brand" />
-          <p className="mt-2 text-ink">{done.text}.</p>
-          <div className="mt-2 flex gap-4 text-sm">
-            {done.txHash && (
-              <a className="text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
-                View transaction
-              </a>
-            )}
-            {done.loanId && (
-              <Link className="text-brand underline underline-offset-4" href={`/dashboard/loans/${done.loanId}`}>
-                Open the loan
-              </Link>
-            )}
+
+        <aside className="z-card c5 z-quote v7-quote" data-tour="borrow-action">
+          <div className="z-head">
+            <h2>Review quote</h2>
+            <Tag tone="violet">Live</Tag>
           </div>
-        </div>
-      )}
+          <div id="quote">
+            <div className="quote-amount">
+              <small>You lock</small>
+              <div className="metric">
+                {quote ? formatUnits(quote.required_xlm) : "—"} <span className="violet">XLM</span>
+              </div>
+              <small>
+                {quote
+                  ? `${formatUsd((quote.required_xlm * quote.xlm_price) / UNIT)} at XLM ${formatUsd(quote.xlm_price, 4)}${stale ? " (stale price)" : ""}`
+                  : "Waiting for a live quote…"}
+              </small>
+              <div className="v13-ratio-rail" aria-label={`${ratioPct} percent collateral`}>
+                <i style={{ width: `${Math.min(100, (ratioPct / 150) * 100)}%` }} />
+              </div>
+              <small>{ratioPct}% entry collateral ratio</small>
+            </div>
+            <Kv k="Principal" v={`${amount !== null ? formatUnits(amount) : "—"} ${asset.symbol}`} />
+            <Kv k="Loan value" v={quote ? formatUsd(quote.request_usd) : "—"} />
+            <Kv k="You receive" v={quote ? `${formatUnits(quote.net)} ${asset.symbol}` : "—"} />
+            <Kv k="Reserve held in the vault" v={quote ? `${formatUnits(quote.reserve)} ${asset.symbol}` : "—"} />
+            <Kv k="Fixed interest" v={quote ? `${formatUnits(quote.interest)} ${asset.symbol}` : "—"} />
+            <Kv k="First-loss cover premium" v={quote ? `${formatUnits(quote.premium)} ${asset.symbol}` : "—"} />
+            <Kv k="Term" v={`${days} days`} />
+            <div className="rule" />
+            <Kv k="Total to repay" v={quote ? `${formatUnits(quote.total_due)} ${asset.symbol}` : "—"} />
+            <Kv k="Liquidation if XLM falls below" v={liq ? `$${liq.toFixed(4)}` : "—"} />
+            <Kv k="Shared credit after loan" v={creditAfter !== null ? formatUsd(creditAfter > 0n ? creditAfter : 0n, 0) : allowance === null ? "Passport needed" : "—"} />
+            <Notice tone="warning">
+              Prices are live from the Reflector oracle and the quote refreshes every 30 s. The contract recomputes collateral at execution and
+              refuses if it needs more than 3% above this quote.
+            </Notice>
+          </div>
 
-      <section data-tour="borrow-asset" aria-labelledby="asset-title" className="space-y-3">
-        <h2 id="asset-title" className="text-sm font-medium text-ink">1. Asset</h2>
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-          {V3_ASSETS.map((a) => (
-            <button
-              key={a.key}
-              onClick={() => {
-                setAsset(a);
-                setAmountInput(formatUnits(a.sample, 7, 7).replace(/,/g, ""));
-              }}
-              aria-pressed={asset.key === a.key}
-              className={`rounded-xl border p-4 text-left transition-colors ${asset.key === a.key ? "border-brand bg-brand/10" : "border-line-strong hover:border-brand/50"}`}
-            >
-              <div className="font-mono text-lg text-ink">{a.symbol}</div>
-              <div className="text-xs text-muted">{a.name}, test token</div>
-              {bal && (
-                <div className="mt-1 text-xs text-ink-2 font-mono">
-                  {bal.assets[a.key].trustline ? `${formatUnits(bal.assets[a.key].balance)} held` : "no trustline"}
-                </div>
-              )}
+          {err && <Notice tone="danger">{err}</Notice>}
+          {done && (
+            <div className="z-done stack">
+              <Notice tone="success">{done.text}.</Notice>
+              <div className="row wrap">
+                {done.loanId && (
+                  <Link className="v13-link" href={`/dashboard/loans/${done.loanId}`}>
+                    Open the loan <Icon name="arrow" />
+                  </Link>
+                )}
+                {done.txHash && (
+                  <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
+                    View transaction <Icon name="external" />
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!wallet ? (
+            <button type="button" className="primary block" onClick={() => void connectWallet()} disabled={walletBusy}>
+              {walletBusy ? "Connecting…" : "Connect wallet"}
             </button>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="tier-title" className="space-y-3">
-        <h2 id="tier-title" className="text-sm font-medium text-ink">2. Tier</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {gates.map((g, i) => {
-            const t = policies[i]?.terms;
-            const coll = t ? t.collateral_bps / 100 : Number(g.tier.terms.collateralBps) / 100;
-            const apr = t ? t.apr_bps / 100 : Number(g.tier.terms.aprBps) / 100;
-            const prem = t ? t.guarantee_apr_bps / 100 : Number(g.tier.terms.guaranteeAprBps) / 100;
-            return (
-              <button
-                key={g.tier.id}
-                onClick={() => g.unlocked && setTierId(i)}
-                aria-pressed={tierId === i}
-                aria-disabled={!g.unlocked}
-                className={`rounded-xl border p-4 text-left transition-colors ${tierId === i ? "border-brand bg-brand/10" : g.unlocked ? "border-line-strong hover:border-brand/50" : "border-dashed border-line-strong opacity-70 cursor-not-allowed"}`}
-              >
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  {!g.unlocked && <Lock aria-hidden="true" className="h-3.5 w-3.5" />} {g.tier.name}
-                </div>
-                <div className="mt-1 font-mono text-2xl text-ink">{coll}%</div>
-                <div className="text-xs text-muted">
-                  collateral, {apr}% APR{prem > 0 ? ` + ${prem}% cover` : ""}
-                </div>
-                {!g.unlocked && g.reason && <div className="mt-2 text-xs text-warn">{g.reason}</div>}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-muted">
-          Tiers unlock from on-chain repayment history of your passport. History opens a tier; the passport screen
-          and the shared credit limit still apply to each loan.
-        </p>
-      </section>
-
-      <section data-tour="borrow-action" className="rounded-2xl border border-line-strong bg-card p-5 sm:p-7 space-y-5">
-        <h2 className="text-sm font-medium text-ink">3. Amount and term</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-sm text-ink">Amount, {asset.symbol}</span>
-            <input
-              value={amountInput}
-              onChange={(e) => setAmountInput(e.target.value)}
-              inputMode="decimal"
-              className="mt-2 w-full rounded-lg border border-line-strong bg-elevated px-4 py-3 font-mono text-lg text-ink focus:border-brand focus:outline-none"
-            />
-          </label>
-          <label className="block">
-            <span className="text-sm text-ink">Term: {days} days</span>
-            <input
-              type="range"
-              min={7}
-              max={180}
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="mt-5 w-full accent-brand"
-            />
-          </label>
-        </div>
-
-        <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-          <Row k="Loan value" v={quote ? formatUsd(quote.request_usd) : "-"} />
-          <Row k="You lock" v={quote ? `${formatUnits(quote.required_xlm)} XLM` : "-"} />
-          <Row k="You receive" v={quote ? `${formatUnits(quote.net)} ${asset.symbol}` : "-"} />
-          <Row k="Reserve held in the vault" v={quote ? `${formatUnits(quote.reserve)} ${asset.symbol}` : "-"} />
-          <Row k="Fixed interest" v={quote ? `${formatUnits(quote.interest)} ${asset.symbol}` : "-"} />
-          <Row k="First-loss cover premium" v={quote ? `${formatUnits(quote.premium)} ${asset.symbol}` : "-"} />
-          <Row k="Total to repay" v={quote ? `${formatUnits(quote.total_due)} ${asset.symbol}` : "-"} />
-          <Row k="Repay by" v={fmtDate(ledgerTimestampSec + days * 86400)} />
-          <Row k="Collateral / liquidation at" v={quote ? `${quote.collateral_bps / 100}% / ${quote.maintenance_bps / 100}%` : "-"} />
-          <Row k="Liquidation if XLM falls below" v={liq ? `$${liq.toFixed(4)}` : "-"} warn />
-        </dl>
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <RefreshCw aria-hidden="true" className="h-3 w-3" />
-          {quote
-            ? `XLM ${formatUsd(quote.xlm_price, 4)}, ${asset.symbol} ${formatUsd(quote.debt_price, 4)}, oracle time ${new Date(Number(quote.price_timestamp) * 1000).toLocaleTimeString()}${stale ? " (stale)" : ""}. Quote refreshes every 30 s.`
-            : "Waiting for a live quote..."}
-        </p>
-
-        {!wallet ? (
-          <button onClick={connectWallet} disabled={walletBusy} className="w-full rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-brand-ink inline-flex items-center justify-center gap-2">
-            <Wallet aria-hidden="true" className="h-4 w-4" /> Connect Varial
-          </button>
-        ) : !passport ? (
-          <Link href="/onboarding?next=/dashboard/borrow" className="block w-full rounded-lg bg-brand px-5 py-3 text-center text-sm font-semibold text-brand-ink">
-            Import a schema 3 passport first
-          </Link>
-        ) : (
-          <div className="space-y-3">
-            {usdLimitLeft !== null && (
-              <p className="text-xs text-muted">
-                Credit limit left across all assets: {formatUsd(usdLimitLeft > 0n ? usdLimitLeft : 0n)} of{" "}
-                {formatUsd(BigInt(passport.envelope.attributes.allowance))}. Open loans: {openCount} of 8.
-              </p>
-            )}
-            {!gate?.unlocked && <p className="text-sm text-warn">{gate?.reason}</p>}
-            {screen.length > 0 && (
-              <p className="text-sm text-warn">Your passport does not pass this tier: {screen.map((s) => SCREEN_LABELS[s] ?? s).join("; ")}.</p>
-            )}
-            {shortXlm && quote && bal && (
-              <p className="text-sm text-warn">
-                You need {formatUnits(needXlm + bal.xlmReserve + FEE_BUFFER - bal.xlm)} more XLM (collateral with 3% price headroom, the account reserve and fees).
-              </p>
-            )}
-            {shortLiquidity && <p className="text-sm text-warn">The {asset.symbol} vault has {formatUnits(seniorFree ?? 0n)} free for lending.</p>}
-            {shortReserve && <p className="text-sm text-warn">Not enough first-loss cover in the {asset.symbol} vault for this tier right now.</p>}
-            {noTrustline && (
-              <button onClick={trust} disabled={busy !== null} className="w-full rounded-lg border border-brand/60 px-5 py-3 text-sm text-brand">
-                {busy === "trust" ? "Waiting for signature..." : `Add the ${asset.symbol} trustline (one signature)`}
-              </button>
-            )}
-            {!validProof ? (
-              <button
-                onClick={prove}
-                disabled={stage !== null || busy !== null || !quote || stale || !gate?.unlocked || screen.length > 0 || shortXlm || shortLiquidity || shortReserve || noTrustline || account.riskUsd === null}
-                className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-5 py-3 text-sm font-semibold text-brand-ink"
-              >
-                {stage ?? "Prove that I qualify"}
-              </button>
-            ) : (
-              <button onClick={borrow} disabled={busy !== null} className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-5 py-3 text-sm font-semibold text-brand-ink">
-                {busy === "borrow" ? "Simulating, then waiting for your signature..." : `Sign: lock XLM, get ${quote ? formatUnits(quote.net) : ""} ${asset.symbol}`}
-              </button>
-            )}
-            {validProof && (
-              <p className="text-xs text-muted">
-                Proof ready in {(validProof.provingTimeMs / 1000).toFixed(1)} s, verified locally. It is bound to this asset, amount, term,
-                tier, wallet and your current history; changing any of them needs a new proof. Valid until{" "}
-                {new Date(Number(validProof.expiry) * 1000).toLocaleTimeString()}.
-              </p>
-            )}
-            <p className="text-xs text-muted">
-              The proof is made in your browser. Income, debt and assets are not sent anywhere; the chain sees only the
-              18 public signals. The contract refuses if XLM needed rises more than 3% above this quote.
-            </p>
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function Row({ k, v, warn }: { k: string; v: string; warn?: boolean }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted">{k}</dt>
-      <dd className={`font-mono text-right ${warn ? "text-warn" : "text-ink"}`}>{v}</dd>
-    </div>
+          ) : !passport ? (
+            <button type="button" className="primary block" onClick={() => router.push("/onboarding?next=/dashboard/borrow")}>
+              Load a credit passport first
+            </button>
+          ) : (
+            <div className="stack">
+              {!gate?.unlocked && <Notice tone="warning">{gate?.reason}</Notice>}
+              {screen.length > 0 && (
+                <Notice tone="warning">Your passport does not pass this tier: {screen.map((s) => SCREEN_LABELS[s] ?? s).join("; ")}.</Notice>
+              )}
+              {shortXlm && quote && bal && (
+                <Notice tone="warning">
+                  You need {formatUnits(needXlm + bal.xlmReserve + FEE_BUFFER - bal.xlm)} more XLM (collateral with 3% price headroom, the account
+                  reserve and fees).
+                </Notice>
+              )}
+              {shortLiquidity && <Notice tone="warning">The {asset.symbol} vault has {formatUnits(seniorFree ?? 0n)} free for lending.</Notice>}
+              {shortReserve && <Notice tone="warning">Not enough first-loss cover in the {asset.symbol} vault for this tier right now.</Notice>}
+              {noTrustline && (
+                <button type="button" className="block" onClick={trust} disabled={busy !== null}>
+                  {busy === "trust" ? "Waiting for signature…" : `Add the ${asset.symbol} trustline (one signature)`}
+                </button>
+              )}
+              {!validProof ? (
+                <button type="button" className="primary block" onClick={prove} disabled={proveDisabled}>
+                  {stage ?? "Prove that I qualify"}
+                </button>
+              ) : (
+                <button type="button" className="primary block" onClick={borrow} disabled={busy !== null}>
+                  {busy === "price"
+                    ? "Waiting for the next XLM price from the oracle…"
+                    : busy === "borrow"
+                      ? "Simulating, then waiting for your signature…"
+                      : `Borrow: lock XLM, get ${quote ? formatUnits(quote.net) : ""} ${asset.symbol}`}
+                </button>
+              )}
+              {validProof && (
+                <small>
+                  Proof ready in {(validProof.provingTimeMs / 1000).toFixed(1)} s, verified locally. Bound to this asset, amount, term, tier, wallet
+                  and history; valid until {new Date(Number(validProof.expiry) * 1000).toLocaleTimeString()}.
+                </small>
+              )}
+              {usdLimitLeft !== null && allowance !== null && (
+                <small>
+                  Credit left across all assets: {formatUsd(usdLimitLeft > 0n ? usdLimitLeft : 0n, 0)} of {formatUsd(allowance, 0)}. Open loans:{" "}
+                  {openCount} of 8.
+                </small>
+              )}
+            </div>
+          )}
+          <small>The proof is made in your browser. Income, debt and assets are not sent anywhere; the chain sees only the public signals.</small>
+        </aside>
+      </div>
+    </>
   );
 }

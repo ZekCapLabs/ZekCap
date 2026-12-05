@@ -99,6 +99,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove("light", "dark");
       root.classList.add(resolved);
       root.setAttribute("data-theme", resolved);
+      // The design system pairs the violet palette with dark and the primary palette with light.
+      root.setAttribute("data-palette", resolved === "dark" ? "violet" : "primary");
     }
   }, []);
 

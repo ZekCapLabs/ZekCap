@@ -2,16 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { SecurityLabV3 } from "../../components/v3/SecurityLabV3";
-import {
-  AlertOctagon,
-  CheckCircle2,
-  ExternalLink,
-  FlaskConical,
-  Radio,
-  ShieldAlert,
-} from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
-import { Disclosure } from "@/components/FunnelSteps";
+import { Bento, BlockArt, Card, Icon, Kv, Mark, Notice, PageHeader, Tag } from "@/components/zui/ui";
 import { loadDemoEvidence, loadRejectionCases, type RejectionCase } from "@/lib/manifest";
 import { createProtocolClients, fetchZusdBalance } from "@/lib/rpc";
 import {
@@ -175,6 +167,7 @@ export default function SecurityLabPage() {
   const [logs, setLogs] = useState<ProbeLog[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [groupBusy, setGroupBusy] = useState<string | null>(null);
+  const [done, setDone] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     loadDemoEvidence().then(setEvidence);
@@ -734,284 +727,228 @@ export default function SecurityLabPage() {
     },
   ];
 
-  const runGroup = async (group: CheckGroup) => {
-    setGroupBusy(group.id);
+  const allChecks = checkGroups.flatMap((g) => g.checks.map((c) => ({ group: g, check: c })));
+
+  const runCheck = async (c: LabCheck) => {
+    await c.run();
+    setDone((d) => new Set(d).add(c.id));
+  };
+
+  const runAll = async () => {
+    setGroupBusy("all");
     try {
-      for (const c of group.checks) await c.run();
+      for (const { check } of allChecks) await runCheck(check);
     } finally {
       setGroupBusy(null);
     }
   };
 
   const locked = busy !== null || groupBusy !== null || !manifest;
+  const doneCount = allChecks.filter(({ check }) => done.has(check.id)).length;
+  const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink flex items-center gap-2.5">
-          <ShieldAlert className="h-6 w-6 text-brand" />
-          <span>Security Lab</span>
-        </h1>
-        <p className="text-sm text-ink-2 mt-1 max-w-2xl">
-          Attacks sent to the live contracts on Stellar Testnet. Each one was refused. Open the
-          transaction to check it, or run the checks yourself below.
-        </p>
-      </div>
-
-      <SecurityLabV3 />
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-ink">V1: refused on the ledger</h2>
-          <p className="text-xs text-muted mt-0.5">
-            Real transactions with status FAILED, executed by validators. Not simulations.
-          </p>
-        </div>
-        {rejections ? (
-          <ul className="rounded-xl border border-line-strong bg-card/90 divide-y divide-line">
-            {Object.entries(rejections).map(([name, c]) => (
-              <li
-                key={name}
-                className="p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6"
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-ink">{ATTACK_TITLES[name] ?? name}</div>
-                  <div className="text-xs text-ink-2 mt-0.5">{c.description}</div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="rounded bg-line-strong border border-danger-line px-2 py-0.5 text-[11px] font-mono text-danger">
-                    #{c.onChain.error.code} {c.onChain.error.name}
-                  </span>
-                  <a
-                    href={`${STELLAR_EXPERT_TESTNET}/tx/${c.onChain.txHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={`${c.onChain.txHash}, ledger ${c.onChain.ledger}`}
-                    className="inline-flex items-center gap-1 text-xs text-brand hover:text-brand-hover"
-                  >
-                    <span>{c.onChain.status} tx</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="text-xs font-mono text-muted">Unavailable</div>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-ink">Run the checks yourself</h2>
-          <p className="text-xs text-muted mt-0.5">
-            Runs as a free simulation against the live contracts. No wallet needed. To send a
-            proof check as a real transaction, open the group.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {checkGroups.map((g) => (
-            <div
-              key={g.id}
-              className="rounded-xl border border-line bg-card/90 p-5 flex flex-col gap-4"
-            >
-              <div className="flex-1 space-y-1.5">
-                <h3 className="font-display text-sm font-semibold text-ink">{g.title}</h3>
-                <p className="text-xs text-ink-2">{g.hint}</p>
-              </div>
-              <button
-                onClick={() => runGroup(g)}
-                disabled={locked}
-                className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 py-2 px-3 text-xs font-semibold text-brand-ink flex items-center justify-center gap-1.5"
-              >
-                <FlaskConical className="h-3.5 w-3.5" />
-                <span>
-                  {groupBusy === g.id ? "Running..." : `Run ${g.checks.length} checks`}
-                </span>
-              </button>
-              <details data-section={`lab-${g.id}`} className="group text-xs">
-                <summary className="cursor-pointer select-none text-ink-2 hover:text-ink">
-                  Each check, one by one
-                </summary>
-                <ul className="mt-3 space-y-3">
-                  {g.checks.map((c) => (
-                    <li key={c.id} className="rounded-lg border border-line bg-canvas p-3 space-y-2">
-                      <div className="text-ink font-medium">{c.label}</div>
-                      <p className="text-ink-2">{c.what}</p>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          onClick={() => c.run()}
-                          disabled={locked}
-                          className="rounded-md border border-line hover:border-ink/40 disabled:opacity-50 py-1 px-2.5 text-ink"
-                        >
-                          {busy !== null && c.busyKeys.includes(busy) ? "Running..." : "Simulate"}
-                        </button>
-                        {c.send && (
-                          <button
-                            onClick={() => (wallet ? c.send?.() : connectWallet())}
-                            disabled={locked}
-                            className="rounded-md border border-line-strong bg-line-strong/40 hover:border-brand/60 disabled:opacity-50 py-1 px-2.5 text-brand inline-flex items-center gap-1"
-                          >
-                            <Radio className="h-3 w-3" />
-                            <span>{wallet ? "Send to Testnet" : "Connect wallet to send"}</span>
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {logs.length > 0 && (
-        <section className="rounded-xl border border-line bg-card/90 p-5 space-y-3">
-          <h2 className="font-display text-base font-semibold text-ink">Results</h2>
-          <div className="space-y-2">
-            {logs.map((l) => (
-              <div
-                key={l.id}
-                className="rounded-lg border border-line bg-canvas p-3 text-xs space-y-1"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">{l.title}</span>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] ${
-                        l.mode === "ON_CHAIN"
-                          ? "bg-brand/15 text-brand border border-brand/35"
-                          : "bg-danger-bg text-ink border border-line-strong"
-                      }`}
-                    >
-                      {l.mode === "ON_CHAIN" ? "Signed Testnet transaction" : "Simulation only"}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 ${
-                        l.outcome === "ERROR" ? "text-danger" : "text-brand"
-                      }`}
-                    >
-                      {l.outcome === "ERROR" ? (
-                        <AlertOctagon className="h-3.5 w-3.5" />
-                      ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      )}
-                      {OUTCOME_LABELS[l.outcome]}
-                    </span>
-                  </div>
-                </div>
-                <div className="text-muted">Expected: {l.expected}</div>
-                <div className="text-ink">Observed: {l.observed}</div>
-                {l.typedError && <div className="text-danger">Error: {l.typedError}</div>}
-                {l.stateNote && <div className="text-ink-2">State: {l.stateNote}</div>}
-                {(l.cpuInsns != null || l.minResourceFee != null) && (
-                  <div className="text-muted font-mono">
-                    Resources: {l.cpuInsns != null ? `${l.cpuInsns.toLocaleString()} CPU insns` : "sim rejected"}
-                    {l.minResourceFee != null ? `, min resource fee ${l.minResourceFee.toLocaleString()} stroops` : ""}
-                  </div>
-                )}
-                {l.txHash && (
-                  <a
-                    href={`${STELLAR_EXPERT_TESTNET}/tx/${l.txHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-brand hover:text-brand-hover underline font-mono"
-                  >
-                    <span>Testnet tx {shortenHash(l.txHash, 12, 8)}</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
+    <>
+      <PageHeader
+        page="security"
+        kicker="Protocol / Adversarial"
+        title="Security Lab"
+        desc="Attacks sent to the live contracts on Stellar Testnet, each one refused. Open a transaction to check it, or run the checks yourself."
+        actions={
+          <button type="button" className="primary" onClick={() => void runAll()} disabled={locked}>
+            {groupBusy === "all" ? "Running checks…" : "Simulate all checks"}
+          </button>
+        }
+      />
+      <Bento>
+        <section className="z-card z-solid c8">
+          <BlockArt />
+          <small>Checks run in this browser</small>
+          <div className="z-huge">
+            {pad(doneCount)}
+            <span> / {pad(allChecks.length)}</span>
+          </div>
+          <div className="v13-segments">
+            {allChecks.map(({ check }) => (
+              <i key={check.id} className={done.has(check.id) ? "done" : ""} />
             ))}
           </div>
+          <p>Free simulations against the live contracts. No wallet needed. Recorded on-chain refusals are listed below.</p>
         </section>
-      )}
+        <Card span={4} title="Audit status">
+          <Mark kind="cover" />
+          <Notice tone="warning">
+            ZekCap has not undergone an independent audit. Simulation rows are RPC simulations, on-chain rows are submitted transactions.
+          </Notice>
+        </Card>
 
-      <Disclosure title="Other transactions from the recorded demo run" testId="lab-demo-evidence">
-        {evidence ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            {evSteps.borrow3000A && (
-              <EvidenceItem
-                tone="ok"
-                title="Loan of 3,000 ZUSD on Lender A"
-                tx={String(evSteps.borrow3000A.txHash)}
-                lines={[
-                  `Ledger ${String(evSteps.borrow3000A.ledger)}`,
-                  `${Number(evSteps.borrow3000A.cpuInsns).toLocaleString()} CPU insns, proof in ${String(evSteps.borrow3000A.provingTimeMs)} ms`,
-                ]}
-              />
-            )}
-            {evSteps.borrow2500B && (
-              <EvidenceItem
-                tone="ok"
-                title="Second loan of 2,500 ZUSD on Lender B"
-                tx={String(evSteps.borrow2500B.txHash)}
-                lines={[
-                  `Shared limit used: ${formatZusd(String(evSteps.borrow2500B.globalExposure))}`,
-                  `${Number(evSteps.borrow2500B.cpuInsns).toLocaleString()} CPU insns, proof in ${String(evSteps.borrow2500B.provingTimeMs)} ms`,
-                ]}
-              />
-            )}
-            {evSteps.onChainInvalidProofRejected && (
-              <EvidenceItem
-                tone="bad"
-                title={`Altered signal, verifier returned ${String(evSteps.onChainInvalidProofRejected.result)} on-chain`}
-                tx={String(evSteps.onChainInvalidProofRejected.txHash)}
-                lines={[
-                  `Ledger ${String(evSteps.onChainInvalidProofRejected.ledger)}`,
-                  `${Number(evSteps.onChainInvalidProofRejected.cpuInsns).toLocaleString()} CPU insns`,
-                ]}
-              />
-            )}
-            {evSteps.policyV2UpgradeDemo && (
-              <EvidenceItem
-                tone="info"
-                title="Lender rules V1 to V2"
-                tx={String((evSteps.policyV2UpgradeDemo.activateV2Tx as Record<string, unknown>)?.txHash ?? "")}
-                lines={[
-                  `New loans need the V2 rules, the open V1 loan was repaid on its old terms (final limit used: ${String(evSteps.policyV2UpgradeDemo.finalExposure)}).`,
-                ]}
-              />
-            )}
-          </div>
-        ) : (
-          <div className="text-xs font-mono text-muted">No demo evidence loaded yet.</div>
+        {allChecks.map(({ group, check }, i) => {
+          const isDone = done.has(check.id);
+          const running = busy !== null && check.busyKeys.includes(busy);
+          return (
+            <article key={check.id} className={`z-card c4 z-probe ${isDone ? "is-done" : ""}`} data-section={`lab-${group.id}`}>
+              <div className="row between">
+                <span className="z-no">{pad(i + 1)}</span>
+                <Tag tone={isDone ? "green" : ""}>{isDone ? "Checked" : "Not run"}</Tag>
+              </div>
+              <small>{group.title}</small>
+              <h3>{check.label}</h3>
+              <p>{check.what}</p>
+              <div className="row">
+                <button type="button" className="small" onClick={() => void runCheck(check)} disabled={locked}>
+                  {running ? "Running…" : "Simulate"}
+                </button>
+                {check.send && (
+                  <button type="button" className="small ghost" onClick={() => (wallet ? check.send?.() : connectWallet())} disabled={locked}>
+                    {wallet ? "Send to Testnet" : "Connect wallet to send"}
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        <article className="z-card c4 z-probe">
+          <h3>Inspect the actual evidence</h3>
+          <p>Review contract tests and threat models in the source repository.</p>
+          <a className="v13-link" href="https://github.com/integral-830/ZekCap" target="_blank" rel="noopener noreferrer">
+            Open repository <Icon name="external" />
+          </a>
+        </article>
+
+        {logs.length > 0 && (
+          <Card span={12} title="Results" side={<small>Newest first</small>}>
+            <div className="z-log">
+              {logs.map((l) => (
+                <div key={l.id} className="z-log-row">
+                  <div className="row between">
+                    <strong>{l.title}</strong>
+                    <span className="row">
+                      <Tag tone={l.mode === "ON_CHAIN" ? "violet" : ""}>{l.mode === "ON_CHAIN" ? "Signed Testnet transaction" : "Simulation only"}</Tag>
+                      <Tag tone={l.outcome === "ERROR" ? "red" : "green"}>{OUTCOME_LABELS[l.outcome]}</Tag>
+                    </span>
+                  </div>
+                  <Kv k="Expected" v={l.expected} />
+                  <Kv k="Observed" v={l.observed} />
+                  {l.typedError && <Kv k="Error" v={<span className="red">{l.typedError}</span>} />}
+                  {l.stateNote && <Kv k="State" v={l.stateNote} />}
+                  {(l.cpuInsns != null || l.minResourceFee != null) && (
+                    <Kv
+                      k="Resources"
+                      v={
+                        <span className="mono">
+                          {l.cpuInsns != null ? `${l.cpuInsns.toLocaleString()} CPU insns` : "sim rejected"}
+                          {l.minResourceFee != null ? `, min resource fee ${l.minResourceFee.toLocaleString()} stroops` : ""}
+                        </span>
+                      }
+                    />
+                  )}
+                  {l.txHash && (
+                    <a className="v13-link mono" href={`${STELLAR_EXPERT_TESTNET}/tx/${l.txHash}`} target="_blank" rel="noopener noreferrer">
+                      Testnet tx {shortenHash(l.txHash, 12, 8)} <Icon name="external" />
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
         )}
-      </Disclosure>
-    </div>
+
+        <SecurityLabV3 />
+
+        <Card span={12} title="V1: refused on the ledger" side={<small>Status FAILED, executed by validators</small>}>
+          {rejections ? (
+            Object.entries(rejections).map(([name, c]) => (
+              <div className="row between z-ledger-row" key={name}>
+                <span className="z-grow">
+                  <strong>{ATTACK_TITLES[name] ?? name}</strong>
+                  <small>{c.description}</small>
+                </span>
+                <Tag tone="red">
+                  #{c.onChain.error.code} {c.onChain.error.name}
+                </Tag>
+                <a
+                  className="v13-link"
+                  href={`${STELLAR_EXPERT_TESTNET}/tx/${c.onChain.txHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${c.onChain.txHash}, ledger ${c.onChain.ledger}`}
+                >
+                  {c.onChain.status} tx <Icon name="external" />
+                </a>
+              </div>
+            ))
+          ) : (
+            <p className="empty">Unavailable</p>
+          )}
+        </Card>
+
+        <Card span={12} title="Other transactions from the recorded demo run" side={<small>V1 demo</small>} data-testid="lab-demo-evidence">
+          {evidence ? (
+            <div className="z-evidence">
+              {evSteps.borrow3000A && (
+                <EvidenceItem
+                  tone="ok"
+                  title="Loan of 3,000 ZUSD on Lender A"
+                  tx={String(evSteps.borrow3000A.txHash)}
+                  lines={[
+                    `Ledger ${String(evSteps.borrow3000A.ledger)}`,
+                    `${Number(evSteps.borrow3000A.cpuInsns).toLocaleString()} CPU insns, proof in ${String(evSteps.borrow3000A.provingTimeMs)} ms`,
+                  ]}
+                />
+              )}
+              {evSteps.borrow2500B && (
+                <EvidenceItem
+                  tone="ok"
+                  title="Second loan of 2,500 ZUSD on Lender B"
+                  tx={String(evSteps.borrow2500B.txHash)}
+                  lines={[
+                    `Shared limit used: ${formatZusd(String(evSteps.borrow2500B.globalExposure))}`,
+                    `${Number(evSteps.borrow2500B.cpuInsns).toLocaleString()} CPU insns, proof in ${String(evSteps.borrow2500B.provingTimeMs)} ms`,
+                  ]}
+                />
+              )}
+              {evSteps.onChainInvalidProofRejected && (
+                <EvidenceItem
+                  tone="bad"
+                  title={`Altered signal, verifier returned ${String(evSteps.onChainInvalidProofRejected.result)} on-chain`}
+                  tx={String(evSteps.onChainInvalidProofRejected.txHash)}
+                  lines={[
+                    `Ledger ${String(evSteps.onChainInvalidProofRejected.ledger)}`,
+                    `${Number(evSteps.onChainInvalidProofRejected.cpuInsns).toLocaleString()} CPU insns`,
+                  ]}
+                />
+              )}
+              {evSteps.policyV2UpgradeDemo && (
+                <EvidenceItem
+                  tone="info"
+                  title="Lender rules V1 to V2"
+                  tx={String((evSteps.policyV2UpgradeDemo.activateV2Tx as Record<string, unknown>)?.txHash ?? "")}
+                  lines={[
+                    `New loans need the V2 rules, the open V1 loan was repaid on its old terms (final limit used: ${String(evSteps.policyV2UpgradeDemo.finalExposure)}).`,
+                  ]}
+                />
+              )}
+            </div>
+          ) : (
+            <p className="empty">No demo evidence loaded yet.</p>
+          )}
+        </Card>
+      </Bento>
+    </>
   );
 }
 
-function EvidenceItem({
-  tone,
-  title,
-  tx,
-  lines,
-}: {
-  tone: "ok" | "bad" | "info";
-  title: string;
-  tx: string;
-  lines: string[];
-}) {
-  const color = tone === "ok" ? "text-brand" : tone === "bad" ? "text-danger" : "text-ink";
+function EvidenceItem({ tone, title, tx, lines }: { tone: "ok" | "bad" | "info"; title: string; tx: string; lines: string[] }) {
   return (
-    <div className="rounded-lg border border-line bg-canvas p-3 space-y-1">
-      <div className={`${color} font-medium`}>{title}</div>
+    <div className="z-evidence-item">
+      <Tag tone={tone === "ok" ? "green" : tone === "bad" ? "red" : "violet"}>{tone === "ok" ? "Accepted" : tone === "bad" ? "Refused" : "Upgrade"}</Tag>
+      <strong>{title}</strong>
       {lines.map((line) => (
-        <div key={line} className="text-ink-2">
-          {line}
-        </div>
+        <small key={line}>{line}</small>
       ))}
       {tx && (
-        <a
-          href={`${STELLAR_EXPERT_TESTNET}/tx/${tx}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-mono text-brand hover:text-brand-hover"
-        >
-          <span>{shortenHash(tx, 12, 8)}</span>
-          <ExternalLink className="h-3 w-3" />
+        <a className="v13-link mono" href={`${STELLAR_EXPERT_TESTNET}/tx/${tx}`} target="_blank" rel="noopener noreferrer">
+          {shortenHash(tx, 12, 8)} <Icon name="external" />
         </a>
       )}
     </div>

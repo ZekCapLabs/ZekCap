@@ -2,10 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
-import { PassportImport } from "@/components/v3/PassportImport";
-import { attributesV3, screenTier, SCREEN_LABELS, usePassportV3 } from "@/lib/passport-v3";
+import { PassportLoader } from "@/components/zui/PassportLoader";
+import { ArrowLink, Bar, BlockArt, Card, Gem, Icon, Kv, Notice, PageHeader, PassportCard, Tag } from "@/components/zui/ui";
+import { attributesV3, screenTier, SCREEN_LABELS, setPassportV3, usePassportV3 } from "@/lib/passport-v3";
 import { useV3Account } from "@/lib/v3-account";
 import {
   DAY,
@@ -31,7 +31,7 @@ interface ArtifactManifest {
 const FLAG_NAMES = ["Identity verified", "Income verified", "No delinquency on file"];
 
 export default function ProfilePage() {
-  const { manifest, wallet, ledgerEpoch } = useAppContext();
+  const { manifest, wallet, walletBusy, connectWallet, ledgerEpoch } = useAppContext();
   const passport = usePassportV3();
   const account = useV3Account(manifest, wallet?.address ?? null, passport);
   const [reveal, setReveal] = useState(false);
@@ -81,177 +81,216 @@ export default function ProfilePage() {
     }
   };
 
+  const current = [...gates].reverse().find((g) => g.unlocked);
+  const h = account.history;
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Profile</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Passport and credit history</h1>
-      </header>
-
-      <section className="rounded-2xl border border-line-strong p-5 space-y-2">
-        <h2 className="text-sm font-medium text-ink">Wallet</h2>
-        <p className="font-mono text-xs text-ink-2 break-all">{wallet ? wallet.address : "Not connected"}</p>
-        <p className="text-xs text-muted">Network: {manifest?.networkPassphrase ?? "unknown"}. A connected wallet is not a verification.</p>
-      </section>
-
-      <section data-tour="passport-import" className="rounded-2xl border border-line-strong p-5 space-y-4">
-        <h2 className="text-sm font-medium text-ink">Passport</h2>
-        <PassportImport />
-        {passport && attrs && (
-          <div className="space-y-3">
-            <dl className="grid gap-2 text-xs sm:grid-cols-2">
-              <R k="Issuer" v={passport.envelope.issuerAddress} />
-              <R k="Root version" v={String(passport.envelope.rootVersion)} />
-              <R k="Issued (UTC day)" v={`${attrs.issuanceEpoch} (${fmtDate(Number(attrs.issuanceEpoch) * 86400)})`} />
-              <R k="Expires (UTC day)" v={`${attrs.expiryEpoch} (${fmtDate(Number(attrs.expiryEpoch) * 86400)})`} />
-              <R k="Credit limit (public in every proof)" v={formatUsd(attrs.allowance, 0)} />
-              <R k="Owner" v={bound ? owner!.address ?? "bound" : "unbound demo passport"} />
-            </dl>
-            <button onClick={() => setReveal((r) => !r)} className="inline-flex items-center gap-1.5 text-xs text-brand">
-              {reveal ? <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> : <Eye aria-hidden="true" className="h-3.5 w-3.5" />}
-              {reveal ? "Hide private values" : "Show private values (this screen only)"}
+    <>
+      <PageHeader
+        page="passport"
+        kicker="Identity / Credential"
+        title="Credit passport"
+        desc="Passport and credit history: your credit identity, privacy boundary and repayment reputation."
+        actions={
+          passport ? (
+            <button type="button" className="small" onClick={() => setPassportV3(null)}>
+              Remove from this browser
             </button>
-            {reveal && (
-              <dl className="grid gap-2 rounded-lg border border-line-strong p-3 text-xs sm:grid-cols-2">
-                <R k="Monthly income" v={formatUsd(attrs.income, 0)} />
-                <R k="Monthly debt" v={formatUsd(attrs.monthlyDebt, 0)} />
-                <R k="Liquid assets" v={formatUsd(attrs.liquidAssets, 0)} />
-                <R k="Total assets" v={formatUsd(attrs.totalAssets, 0)} />
-                <R k="Liabilities" v={formatUsd(attrs.liabilities, 0)} />
-                <R k="Relationship since" v={fmtDate(Number(attrs.relationshipStartEpoch) * 86400)} />
-                <R k="Flags" v={FLAG_NAMES.filter((_, i) => (attrs.riskFlags >> BigInt(i)) & 1n).join(", ") || "none"} />
-              </dl>
-            )}
-            <p className="text-xs text-muted">
-              The issuer knows these values: it attested them. The chain never sees them. Your loans are linkable to each
-              other through the public credit ID, and the credit limit and loan sizes are public.
-            </p>
-            {otherOwner && (
-              <div className="rounded-lg border border-line-strong p-3 text-xs text-ink-2 space-y-2">
-                <p>
-                  This passport belongs to {otherOwner}. Linking another wallet needs signatures from both wallets in one
-                  transaction (<code>link_wallet</code>), which a single browser wallet cannot give. Use the Stellar CLI with
-                  both keys, or borrow from the owner wallet. Either wallet can remove a link alone.
-                </p>
-                <button onClick={unlink} className="rounded border border-line-strong px-3 py-1.5 text-ink">Unlink this wallet</button>
-                {linkMsg && <p>{linkMsg}</p>}
-              </div>
-            )}
+          ) : (
+            <ArrowLink href="/onboarding">Getting started</ArrowLink>
+          )
+        }
+      />
+      <div className="bento">
+        <section className="z-card z-solid c5 z-stage">
+          <BlockArt />
+          <Tag tone={passport ? "green" : ""}>{passport ? "Passport loaded" : "Not loaded"}</Tag>
+          <PassportCard
+            bottomLeft={passport ? passport.envelope.subjectRef.toUpperCase().slice(0, 22) : "NOT LOADED"}
+            bottomRight={passport ? `${(current?.tier.name ?? "Quartz").toUpperCase()} / ${Number((current?.tier ?? TIERS[0]).terms.collateralBps) / 100}%` : "PROOF REQUIRED"}
+          />
+          <div>
+            <h2>Private witness. Public proof.</h2>
+            <small>V3 · Stellar Testnet</small>
           </div>
-        )}
-      </section>
-
-      {passport && (
-        <section className="rounded-2xl border border-line-strong p-5 space-y-3">
-          <h2 className="text-sm font-medium text-ink">Eligibility, checked locally</h2>
-          <p className="text-xs text-muted">For a $100 loan over 30 days with your current booked credit. Computed in this browser; nothing is sent.</p>
-          <ul className="space-y-1.5 text-sm">
-            {eligibility.map(({ tier, fails }) => (
-              <li key={tier.id} className="flex flex-wrap gap-2">
-                <span className="w-24 text-ink">{tier.name}</span>
-                <span className={fails.length ? "text-warn" : "text-brand"}>
-                  {fails.length ? fails.map((f) => SCREEN_LABELS[f] ?? f).join("; ") : "Passport passes"}
-                </span>
-              </li>
-            ))}
-          </ul>
         </section>
-      )}
 
-      <section data-tour="passport-import" className="rounded-2xl border border-line-strong p-5 space-y-4">
-        <h2 className="text-sm font-medium text-ink">Tier progress (on-chain history)</h2>
-        {!passport && <p className="text-xs text-muted">Load a passport to read its history.</p>}
-        {gates.map((g) => {
-          const t = g.tier.terms;
-          const h = account.history;
-          const vol = h ? h.qualified_principal_usd : 0n;
-          const cnt = h ? BigInt(h.qualifying_count) : 0n;
-          const vPct = t.minVolumeUsd > 0n ? Math.min(100, Number((vol * 100n) / t.minVolumeUsd)) : 100;
-          const cPct = t.minCount > 0n ? Math.min(100, Number((cnt * 100n) / t.minCount)) : 100;
-          return (
-            <div key={g.tier.id} className="space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="text-ink">{g.tier.name} · {Number(t.collateralBps) / 100}% collateral</span>
-                <span className={g.unlocked ? "text-brand" : "text-muted"}>{g.unlocked ? "Unlocked" : "Locked"}</span>
+        <div className="c7 z-stack">
+          <Card span={12} title="Identity, without exposure" side={<small>Credential</small>} data-tour="passport-import">
+            {!passport && <PassportLoader />}
+            {passport && attrs && (
+              <>
+                <Kv k="Credential schema" v="V3" />
+                <Kv k="Issuer" v={<span className="z-mono-break">{passport.envelope.issuerAddress}</span>} />
+                <Kv k="Root version" v={String(passport.envelope.rootVersion)} />
+                <Kv k="Issued (UTC day)" v={`${attrs.issuanceEpoch} (${fmtDate(Number(attrs.issuanceEpoch) * 86400)})`} />
+                <Kv k="Expires (UTC day)" v={`${attrs.expiryEpoch} (${fmtDate(Number(attrs.expiryEpoch) * 86400)})`} />
+                <Kv k="Credit limit (public in every proof)" v={formatUsd(attrs.allowance, 0)} />
+                <Kv k="Owner" v={bound ? <span className="z-mono-break">{owner!.address ?? "bound"}</span> : "Unbound demo passport"} />
+                <Kv k="Storage" v="This browser only" />
+                <button type="button" className="ghost small" onClick={() => setReveal((r) => !r)} aria-pressed={reveal}>
+                  <Icon name="lock" /> {reveal ? "Hide private values" : "Show private values (this screen only)"}
+                </button>
+                {reveal && (
+                  <div className="z-reveal">
+                    <Kv k="Monthly income" v={formatUsd(attrs.income, 0)} />
+                    <Kv k="Monthly debt" v={formatUsd(attrs.monthlyDebt, 0)} />
+                    <Kv k="Liquid assets" v={formatUsd(attrs.liquidAssets, 0)} />
+                    <Kv k="Total assets" v={formatUsd(attrs.totalAssets, 0)} />
+                    <Kv k="Liabilities" v={formatUsd(attrs.liabilities, 0)} />
+                    <Kv k="Relationship since" v={fmtDate(Number(attrs.relationshipStartEpoch) * 86400)} />
+                    <Kv k="Flags" v={FLAG_NAMES.filter((_, i) => (attrs.riskFlags >> BigInt(i)) & 1n).join(", ") || "none"} />
+                  </div>
+                )}
+                <Notice>
+                  The issuer knows these values: it attested them. The chain never sees them. Never enter real financial data.
+                </Notice>
+              </>
+            )}
+          </Card>
+
+          <Card span={12} title="Privacy boundary">
+            <div className="z-split">
+              <div>
+                <small>Private witness</small>
+                <strong>Income, debt, assets, secret</strong>
               </div>
-              {t.minCount > 0n ? (
-                <>
-                  <Bar label={`More than ${formatUsd(t.minVolumeUsd, 0)} repaid on time: ${formatUsd(vol, 0)}`} pct={vPct} />
-                  <Bar label={`${t.minCount} qualifying loans: ${cnt}`} pct={cPct} />
-                  {g.reason && !g.unlocked && <p className="text-xs text-warn">{g.reason}</p>}
-                </>
-              ) : (
-                <p className="text-xs text-muted">Open to every passport that passes the screen.</p>
-              )}
+              <div>
+                <small>Public output</small>
+                <strong>Credit ID, allowance, loan data</strong>
+              </div>
             </div>
-          );
-        })}
-        {account.history && (
-          <p className="text-xs text-muted">
-            Lifetime repaid {formatUsd(account.history.lifetime_repaid_usd, 0)} over {account.history.total_closed} closed loans; qualifying{" "}
-            {formatUsd(account.history.qualified_principal_usd, 0)} over {account.history.qualifying_count}. Late {account.history.late_count}, defaults{" "}
-            {account.history.default_count}, liquidations {account.history.liquidation_count}. Emerald and Diamond stay closed after any late
-            payment, default or liquidation under the current policy. <Link className="text-brand underline" href="/dashboard/history">Loan list</Link>
-          </p>
-        )}
-      </section>
+            <Kv k="Proof system" v="Groth16 / BN254" />
+            <Kv k="Public signals" v={`${PUBLIC_SIGNAL_NAMES_V3.length} in V3`} />
+            <small>
+              The issuer can know the original credential data. Your loans are linkable to each other through the public credit ID, and the
+              credit limit and loan sizes are public. The proof is not blanket anonymity.
+            </small>
+          </Card>
 
-      <section id="proof" className="rounded-2xl border border-line-strong p-5 scroll-mt-24">
-        <button onClick={() => setStudio((s) => !s)} className="flex w-full items-center justify-between text-sm font-medium text-ink">
-          Proof studio (advanced)
-          <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${studio ? "rotate-180" : ""}`} />
-        </button>
-        {studio && (
-          <div className="mt-4 space-y-3 text-xs text-ink-2">
-            {artifacts ? (
+          <Card span={12} title="Wallet access">
+            {wallet ? (
+              <div className="row between">
+                <Icon name="wallet" />
+                <span className="z-grow z-mono-break">{wallet.address}</span>
+                <Tag tone="violet">{otherOwner ? "Linked" : bound ? "Owner" : "Connected"}</Tag>
+              </div>
+            ) : (
+              <button type="button" className="primary" onClick={() => void connectWallet()} disabled={walletBusy}>
+                {walletBusy ? "Connecting…" : "Connect wallet"}
+              </button>
+            )}
+            <p>Network: {manifest?.networkPassphrase ?? "unknown"}. A connected wallet is not a verification.</p>
+            {otherOwner && (
               <>
                 <p>
-                  {artifacts.circuitName}: {artifacts.nonLinearConstraints.toLocaleString()} constraints, {artifacts.nPublic} public signals, Groth16 on BN254.
-                  The prover checks these SHA-256 hashes before every proof.
+                  This passport belongs to <span className="z-mono-break">{otherOwner}</span>. Linking another wallet needs signatures from both
+                  wallets in one transaction (<code>link_wallet</code>), which a single browser wallet cannot give. Use the Stellar CLI with both
+                  keys, or borrow from the owner wallet. Either wallet can remove a link alone.
                 </p>
-                <ul className="font-mono break-all space-y-1">
-                  {Object.entries(artifacts.artifacts).map(([k, v]) => (
-                    <li key={k}>{k}: {v.sha256}</li>
-                  ))}
-                </ul>
+                <div>
+                  <button type="button" className="small" onClick={unlink}>
+                    Unlink this wallet
+                  </button>
+                </div>
+                {linkMsg && <small>{linkMsg}</small>}
               </>
-            ) : (
-              <p>Artifact manifest unavailable.</p>
             )}
-            <p>Public signals, in circuit order (everything else stays in the browser):</p>
-            <ol className="list-decimal pl-5 font-mono">
-              {PUBLIC_SIGNAL_NAMES_V3.map((n) => (
-                <li key={n}>{n}</li>
+          </Card>
+
+          {passport && (
+            <Card span={12} title="Eligibility, checked locally" side={<small>Nothing is sent</small>}>
+              <small>For a $100 loan over 30 days with your current booked credit, computed in this browser.</small>
+              {eligibility.map(({ tier, fails }, i) => (
+                <div className="row between z-elig" key={tier.id}>
+                  <span className="row">
+                    <Gem i={i} />
+                    <strong>{tier.name}</strong>
+                  </span>
+                  <small className={fails.length ? "amber" : "green"}>
+                    {fails.length ? fails.map((f) => SCREEN_LABELS[f] ?? f).join("; ") : "Passport passes"}
+                  </small>
+                </div>
               ))}
-            </ol>
-            {manifest && (
-              <p>
-                Proof domain V3: <span className="font-mono break-all">{(manifest.domains as { proofDomainV3Hex?: string }).proofDomainV3Hex ?? "unavailable"}</span>
-              </p>
+            </Card>
+          )}
+
+          <Card span={12} title="Credit progression" side={<small>From your on-chain record</small>} className="z-progress">
+            <div className="tier-track">
+              {gates.map((g, i) => (
+                <div className={`tier-point ${g.unlocked ? "unlocked" : ""}`} key={g.tier.id} title={g.reason ?? undefined}>
+                  <Gem i={i} />
+                  <strong>{Number(g.tier.terms.collateralBps) / 100}%</strong>
+                  <small>{g.tier.name}</small>
+                  <small>{g.unlocked ? "Unlocked" : "Locked"}</small>
+                </div>
+              ))}
+            </div>
+            {!passport && <small>Load a passport to read its history.</small>}
+            {gates
+              .filter((g) => g.tier.terms.minCount > 0n)
+              .map((g) => {
+                const t = g.tier.terms;
+                const vol = h ? h.qualified_principal_usd : 0n;
+                const cnt = h ? BigInt(h.qualifying_count) : 0n;
+                const vPct = t.minVolumeUsd > 0n ? Math.min(100, Number((vol * 100n) / t.minVolumeUsd)) : 100;
+                const cPct = Math.min(100, Number((cnt * 100n) / t.minCount));
+                return (
+                  <div key={g.tier.id} className="stack z-tier-goal">
+                    <Kv k={`${g.tier.name}: ${t.minCount} qualifying loans`} v={`${cnt} / ${t.minCount}`} />
+                    <Bar pct={cPct} />
+                    <Kv k={`More than ${formatUsd(t.minVolumeUsd, 0)} repaid on time`} v={formatUsd(vol, 0)} />
+                    <Bar pct={vPct} />
+                    {g.reason && !g.unlocked && <small className="amber">{g.reason}</small>}
+                  </div>
+                );
+              })}
+            {h && (
+              <small>
+                Lifetime repaid {formatUsd(h.lifetime_repaid_usd, 0)} over {h.total_closed} closed loans; qualifying{" "}
+                {formatUsd(h.qualified_principal_usd, 0)} over {h.qualifying_count}. Late {h.late_count}, defaults {h.default_count}, liquidations{" "}
+                {h.liquidation_count}. Emerald and Diamond stay closed after any late payment, default or liquidation.{" "}
+                <Link href="/dashboard/history">Loan list</Link>
+              </small>
             )}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
+          </Card>
 
-function R({ k, v }: { k: string; v: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted">{k}</dt>
-      <dd className="font-mono text-right text-ink break-all">{v}</dd>
-    </div>
-  );
-}
-
-function Bar({ label, pct }: { label: string; pct: number }) {
-  return (
-    <div>
-      <div className="text-xs text-muted">{label}</div>
-      <div className="mt-1 h-1.5 rounded bg-line-strong" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-        <div className="h-1.5 rounded bg-brand" style={{ width: `${pct}%` }} />
+          <Card span={12} title="Proof studio" id="proof" side={<small>Advanced</small>}>
+            <button type="button" className="small" onClick={() => setStudio((s) => !s)} aria-expanded={studio}>
+              {studio ? "Hide circuit details" : "Show circuit details"}
+            </button>
+            {studio && (
+              <div className="stack">
+                {artifacts ? (
+                  <>
+                    <p>
+                      {artifacts.circuitName}: {artifacts.nonLinearConstraints.toLocaleString()} constraints, {artifacts.nPublic} public signals,
+                      Groth16 on BN254. The prover checks these SHA-256 hashes before every proof.
+                    </p>
+                    {Object.entries(artifacts.artifacts).map(([k, v]) => (
+                      <Kv key={k} k={k} v={<span className="z-mono-break mono">{v.sha256}</span>} />
+                    ))}
+                  </>
+                ) : (
+                  <p>Artifact manifest unavailable.</p>
+                )}
+                <small>Public signals, in circuit order (everything else stays in the browser):</small>
+                <ol className="mono z-signal-list">
+                  {PUBLIC_SIGNAL_NAMES_V3.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ol>
+                {manifest && (
+                  <Kv
+                    k="Proof domain V3"
+                    v={<span className="z-mono-break mono">{(manifest.domains as { proofDomainV3Hex?: string }).proofDomainV3Hex ?? "unavailable"}</span>}
+                  />
+                )}
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

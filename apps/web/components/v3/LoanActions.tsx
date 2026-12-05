@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import type { DeploymentManifest } from "@/lib/manifest";
 import type { LoanRow } from "@/lib/v3-account";
 import {
@@ -18,6 +17,7 @@ import {
   setupAsset,
   type WalletBalances,
 } from "@/lib/v3";
+import { Notice } from "@/components/zui/ui";
 
 export const STATE_LABEL: Record<number, string> = {
   [LoanState.Active]: "Active",
@@ -95,56 +95,70 @@ export function LoanActions({
     });
 
   return (
-    <div className="space-y-3">
+    <div className="stack z-loan-actions">
       {!compact && (
-        <dl className="grid gap-2 text-xs sm:grid-cols-4">
-          <div><dt className="text-muted">Locked</dt><dd className="font-mono text-ink">{formatUnits(loan.locked_xlm)} XLM</dd></div>
-          <div><dt className="text-muted">To repay</dt><dd className="font-mono text-ink">{formatUnits(due)} {asset.symbol}</dd></div>
-          <div><dt className="text-muted">Due</dt><dd className="font-mono text-ink">{fmtDate(loan.due_at)}</dd></div>
-          <div><dt className="text-muted">Liquidation if XLM below</dt><dd className="font-mono text-warn">{liq ? `$${liq.toFixed(4)}` : "-"}</dd></div>
-        </dl>
+        <div className="z-facts">
+          <div>
+            <small>Locked</small>
+            <strong>{formatUnits(loan.locked_xlm)} XLM</strong>
+          </div>
+          <div>
+            <small>To repay</small>
+            <strong>
+              {formatUnits(due)} {asset.symbol}
+            </strong>
+          </div>
+          <div>
+            <small>Due</small>
+            <strong>{fmtDate(loan.due_at)}</strong>
+          </div>
+          <div>
+            <small>Liquidation if XLM below</small>
+            <strong className="amber">{liq ? `$${liq.toFixed(4)}` : "-"}</strong>
+          </div>
+        </div>
       )}
       {health && (health.liquidatable || health.overdue) && (
-        <p className="text-xs text-warn">
-          {health.overdue ? "This loan is past due. Repay now; until then no new loan can open." : "Collateral is below the maintenance level. Add XLM or repay before someone starts a liquidation."}
-        </p>
+        <Notice tone="warning">
+          {health.overdue
+            ? "This loan is past due. Repay now; until then no new loan can open."
+            : "Collateral is below the maintenance level. Add XLM or repay before someone starts a liquidation."}
+        </Notice>
       )}
       {loan.state === LoanState.Liquidating && (
-        <p className="text-xs text-warn">A liquidation was started. You can still repay or add collateral during the cure window.</p>
+        <Notice tone="warning">A liquidation was started. You can still repay or add collateral during the cure window.</Notice>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {held && !held.trustline ? (
-          <button onClick={buy} disabled={busy !== null} className="rounded-lg border border-brand/60 px-4 py-2 text-sm text-brand">
-            {busy === "buy" ? "Waiting..." : `Add ${asset.symbol} trustline and buy ${formatUnits(due)}`}
-          </button>
-        ) : short > 0n ? (
-          <button onClick={buy} disabled={busy !== null} className="rounded-lg border border-brand/60 px-4 py-2 text-sm text-brand">
-            {busy === "buy" ? "Waiting..." : `Buy ${formatUnits(short)} ${asset.symbol} with test XLM`}
-          </button>
-        ) : (
-          <button onClick={repay} disabled={busy !== null} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink">
-            {busy === "repay" ? "Simulating, then waiting for signature..." : `Repay ${formatUnits(due)} ${asset.symbol}`}
-          </button>
-        )}
+      {held && !held.trustline ? (
+        <button type="button" className="block" onClick={buy} disabled={busy !== null}>
+          {busy === "buy" ? "Waiting for signature…" : `Add ${asset.symbol} trustline and buy ${formatUnits(due)}`}
+        </button>
+      ) : short > 0n ? (
+        <button type="button" className="block" onClick={buy} disabled={busy !== null}>
+          {busy === "buy" ? "Waiting for signature…" : `Buy ${formatUnits(short)} ${asset.symbol} with test XLM`}
+        </button>
+      ) : (
+        <button type="button" className="primary block" onClick={repay} disabled={busy !== null}>
+          {busy === "repay" ? "Simulating, then waiting for signature…" : `Repay ${formatUnits(due)} ${asset.symbol}`}
+        </button>
+      )}
+      <div className="row">
         <input
           aria-label="XLM to add"
           placeholder="XLM to add"
           inputMode="decimal"
           value={topUp}
           onChange={(e) => setTopUp(e.target.value)}
-          className="w-32 rounded-lg border border-line-strong bg-elevated px-3 py-2 font-mono text-sm text-ink"
         />
-        <button onClick={add} disabled={busy !== null || !topUp} className="rounded-lg border border-line-strong px-4 py-2 text-sm text-ink disabled:opacity-40">
-          {busy === "add" ? "Waiting..." : "Add collateral"}
+        <button type="button" onClick={add} disabled={busy !== null || !topUp}>
+          {busy === "add" ? "Waiting…" : "Add collateral"}
         </button>
-        {compact && (
-          <Link href={`/dashboard/loans/${asset.slug}-${loan.id}`} className="text-sm text-brand underline underline-offset-4">
-            Details
-          </Link>
-        )}
       </div>
-      {health && <p className="text-xs text-muted">Collateral worth {formatUsd(health.collateral_usd)} against {formatUsd(health.total_due_usd)} owed.</p>}
-      {err && <p role="alert" className="text-xs text-danger">{err}</p>}
+      {health && (
+        <small>
+          Collateral worth {formatUsd(health.collateral_usd)} against {formatUsd(health.total_due_usd)} owed. Repayment never needs a new proof.
+        </small>
+      )}
+      {err && <Notice tone="danger">{err}</Notice>}
     </div>
   );
 }
@@ -152,13 +166,13 @@ export function LoanActions({
 export function TxNotice({ msg }: { msg: { text: string; txHash: string } | null }) {
   if (!msg) return null;
   return (
-    <div className="rounded-xl border border-brand/35 bg-brand/10 p-4 text-sm text-ink">
+    <Notice tone="success">
       {msg.text}.{" "}
       {msg.txHash && (
-        <a className="text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerTx(msg.txHash)}>
+        <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(msg.txHash)}>
           View transaction
         </a>
       )}
-    </div>
+    </Notice>
   );
 }

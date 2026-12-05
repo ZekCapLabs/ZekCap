@@ -1,3 +1,4 @@
+@layer theme, base, zui, components, utilities;
 @import "tailwindcss";
 
 @theme inline {
@@ -26,61 +27,30 @@
   --color-danger-line: var(--danger-line);
 }
 
-:root,
-html.dark {
-  color-scheme: dark;
-  --brand-mint: #86e8b7;
-  --brand-sand: #dcd8b1;
-  --brand-burgundy: #4d1212;
-  --bg: #1b1214;
-  --sidebar: #221619;
-  --surface: #28191d;
-  --surface-elevated: #342025;
-  --border: #4d1f23;
-  --border-strong: #6e262b;
-  --text-primary: #eae6c6;
-  --text-secondary: #cdc7a2;
-  --text-muted: #9e9676;
-  --accent: #86e8b7;
-  --accent-hover: #a2f2ca;
-  --on-accent: #140708;
-  --gold: #dcd8b1;
-  --warn-text: #fde68a;
-  --warn-bg: rgba(180, 83, 9, 0.24);
-  --warn-line: rgba(251, 191, 36, 0.42);
-  --danger-text: #fda4af;
-  --danger-bg: rgba(159, 18, 57, 0.28);
-  --danger-line: rgba(251, 113, 133, 0.45);
-  --hero-glow: rgba(110, 28, 30, 0.54);
-  --monument-gradient: linear-gradient(180deg, #eae6c6 0%, #dcd8b1 45%, #7d3235 82%, #28191d 100%);
-}
-
-html.light {
-  color-scheme: light;
-  --brand-mint: #0d7a56;
-  --brand-sand: #4d1212;
-  --brand-burgundy: #7d1d22;
-  --bg: #f8f5ef;
-  --sidebar: #ffffff;
-  --surface: #ffffff;
-  --surface-elevated: #efe8df;
-  --border: #e2d5cb;
-  --border-strong: #c9b2a8;
-  --text-primary: #211013;
-  --text-secondary: #5e3c41;
-  --text-muted: #846468;
-  --accent: #0d7a56;
-  --accent-hover: #095c40;
-  --on-accent: #ffffff;
-  --gold: #7d1d22;
-  --warn-text: #92400e;
-  --warn-bg: #fffbeb;
-  --warn-line: #fcd34d;
-  --danger-text: #be123c;
-  --danger-bg: #fff1f2;
-  --danger-line: #fecdd3;
-  --hero-glow: rgba(125, 29, 34, 0.14);
-  --monument-gradient: linear-gradient(180deg, #211013 0%, #5e3c41 52%, #9a6065 84%, #e2d5cb 100%);
+/* Palette comes from the final UI design system (zekcap-ui.css): --bg, --surface, --accent,
+   --on-accent, --line, --text, --muted, --raised, --side, --pop, --vermilion. Older Tailwind
+   tokens are mapped onto it so every page follows the same theme. */
+:root {
+  --sidebar: var(--side);
+  --surface-elevated: var(--raised);
+  --border: var(--line);
+  --border-strong: color-mix(in srgb, var(--line) 55%, var(--muted));
+  --text-primary: var(--text);
+  --text-secondary: color-mix(in srgb, var(--text) 78%, var(--muted));
+  --text-muted: var(--muted);
+  --accent-hover: var(--accent2);
+  --gold: var(--accent2);
+  --brand-mint: var(--accent);
+  --brand-sand: var(--text);
+  --brand-burgundy: var(--vermilion);
+  --warn-text: var(--amber);
+  --warn-bg: color-mix(in srgb, var(--amber) 14%, transparent);
+  --warn-line: color-mix(in srgb, var(--amber) 45%, transparent);
+  --danger-text: var(--red);
+  --danger-bg: color-mix(in srgb, var(--red) 13%, transparent);
+  --danger-line: color-mix(in srgb, var(--red) 45%, transparent);
+  --hero-glow: color-mix(in srgb, var(--violet-art) 30%, transparent);
+  --monument-gradient: linear-gradient(180deg, var(--text) 0%, var(--accent2) 45%, var(--violet-art) 82%, var(--surface) 100%);
 }
 
 * {
@@ -92,9 +62,9 @@ body {
   margin: 0;
   background-color: var(--bg);
   color: var(--text-primary);
-  font-family: var(--font-sans);
+  font-family: var(--font-geist-sans), Inter, ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .tabular-nums {
@@ -159,3 +129,140 @@ html.light .zekcap-grain::after {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
+
+/* Final UI additions that the design file did not need (guide, file picker, banners). */
+.z-tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.z-tour-spot {
+  position: fixed;
+  border-radius: 16px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--paper, var(--bg)) 55%, transparent),
+    0 0 32px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: top 0.25s var(--ease-ui, ease), left 0.25s var(--ease-ui, ease), width 0.25s var(--ease-ui, ease),
+    height 0.25s var(--ease-ui, ease);
+}
+.z-tour-card {
+  position: fixed;
+  pointer-events: auto;
+  display: grid;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow, 0 20px 55px #0004);
+  transition: top 0.25s var(--ease-ui, ease), left 0.25s var(--ease-ui, ease);
+  animation: zTourIn 0.35s var(--ease-ui, ease) both;
+}
+.z-tour-card h3 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.z-tour-card h3 em {
+  color: var(--vermilion);
+  font-style: normal;
+}
+.z-tour-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.z-tour-kicker {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.z-tour-card .v13-segments i {
+  cursor: pointer;
+}
+.z-tour-card .row {
+  gap: 8px;
+}
+@keyframes zTourIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.z-file-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius, 7px);
+  background: var(--raised);
+  cursor: pointer;
+  font-size: 13px;
+}
+.z-file-btn:hover,
+.z-file-btn:focus-within {
+  border-color: var(--accent);
+}
+.z-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: var(--muted);
+}
+.z-check input {
+  width: auto;
+  margin-top: 2px;
+}
+.z-mono-break {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+.z-banners {
+  margin-bottom: 16px;
+}
+@media (max-width: 760px) {
+  .z-guide-btn span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .z-tour-card,
+  .z-tour-spot {
+    animation: none;
+    transition: none;
+  }
+}
+
+.z-landing-root{display:contents}
+
+/* Notice tones the design only defines for warnings */
+.notice.danger{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 6%,var(--paper));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 45%,var(--line))}
+.notice.success{border-color:var(--green);color:var(--text);background:color-mix(in srgb,var(--green) 7%,var(--paper));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 45%,var(--line))}
+.z-loan-actions .row input{flex:1}
+.z-tier-goal{gap:6px;padding-block:4px}
+.z-tier-goal .kv{border-bottom:0;padding-block:2px;min-height:0}
+.z-tier-goal .bar{margin-bottom:8px}
+@media (min-width:1100px){.bento>.z-stage.c5{position:sticky;top:88px;align-self:start}}
+.z-pre{margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:11px/1.6 var(--mono,ui-monospace,monospace);color:var(--text);overflow-x:auto;white-space:pre}
+.z-ledger-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.z-ledger-row:last-child{border-bottom:0}
+.z-ledger-row .z-grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.z-split-top{align-items:stretch}
+.z-split-top>div{display:flex;flex-direction:column;gap:2px}
+.z-split-top .z-ledger-row{flex-direction:column;align-items:flex-start;gap:4px}
+.z-log{display:flex;flex-direction:column;gap:10px}
+.z-log-row{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:4px}
+.z-evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.z-evidence-item{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.z-probe>small{color:var(--muted)}
+.z-topup{width:8rem}
