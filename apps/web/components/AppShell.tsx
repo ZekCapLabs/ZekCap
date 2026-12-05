@@ -6,13 +6,15 @@ import { GuidedTour } from "./GuidedTour";
 import { SmoothScroll } from "./motion/SmoothScroll";
 import { BetaBanner, Shell } from "./zui/Shell";
 
+const MARKETING_PATHS = new Set(["/", "/how-it-works", "/roadmap", "/waitlist"]);
+
 /**
- * Page frame of the final UI design: the landing page stands alone with inertia scrolling,
- * every other route gets the workspace shell and the onboarding guide.
+ * Page frame of the final UI design: public marketing pages stand alone with inertia scrolling,
+ * every workspace route gets the sidebar shell and the onboarding guide.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (pathname === "/") {
+  if (MARKETING_PATHS.has(pathname)) {
     return (
       <>
         <BetaBanner />

@@ -1,15 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
+import { getAppHref, isAppOnlyPath } from "@/lib/site";
 import { V3_ASSETS, formatUnits } from "@/lib/v3";
 import { LANDING_HTML } from "./landing-html";
 import { installLandingMotion } from "./landing-motion";
 import { useVaultStates, utilizationPct, type VaultRow } from "./data";
-import { ThemeButton } from "./Shell";
-import { Icon, Logo } from "./ui";
+import { SiteFooter, SiteHeader } from "./SiteChrome";
 import { ICONS } from "./art";
 import { scrollToY } from "../motion/SmoothScroll";
 
@@ -173,16 +172,26 @@ export function Landing() {
       btn.setAttribute("aria-expanded", String(open));
     };
 
+    const navigateTarget = (path: string) => {
+      const cleanPath = path.split("?")[0]?.split("#")[0] ?? path;
+      const target = isAppOnlyPath(cleanPath) ? getAppHref(path) : path;
+      if (target.startsWith("http://") || target.startsWith("https://")) {
+        window.location.assign(target);
+        return;
+      }
+      router.push(target);
+    };
+
     const onClick = (e: MouseEvent) => {
       const t = e.target as Element;
       const action = t.closest<HTMLElement>("[data-action]");
       if (action) {
         e.preventDefault();
         const [cmd, v] = (action.dataset.action ?? "").split(":");
-        if (cmd === "go" && ROUTE[v]) router.push(ROUTE[v]);
+        if (cmd === "go" && ROUTE[v]) navigateTarget(ROUTE[v]);
         else if (cmd === "asset") {
           const a = V3_ASSETS.find((x) => x.symbol === v);
-          router.push(a ? `/dashboard/borrow?asset=${a.slug}` : "/dashboard/borrow");
+          navigateTarget(a ? `/dashboard/borrow?asset=${a.slug}` : "/dashboard/borrow");
         } else if (cmd === "marketSelect") setMarket(Number(v));
         else if (cmd === "marketPrev") setMarket(marketRef.current - 1);
         else if (cmd === "marketNext") setMarket(marketRef.current + 1);
@@ -233,7 +242,7 @@ export function Landing() {
         const href = a.getAttribute("href") ?? "";
         if (href.startsWith("/") && !href.startsWith("//")) {
           e.preventDefault();
-          router.push(href);
+          navigateTarget(href);
         }
       }
     };
@@ -319,22 +328,11 @@ export function Landing() {
     <>
       <div id="reading-progress" aria-hidden="true" />
       <div id="app">
-      <header className="landingnav">
-        <Logo />
-        <nav aria-label="Landing navigation">
-          <Link href="/dashboard/borrow">Borrow</Link>
-          <Link href="/vaults">Earn</Link>
-          <Link href="/profile">Passport</Link>
-          <Link href="/protocol">Protocol</Link>
-        </nav>
-        <div className="v11-header-actions">
-          <ThemeButton />
-          <button type="button" className="primary" onClick={() => router.push("/dashboard")}>
-            Launch app <Icon name="arrow" />
-          </button>
+        <SiteHeader />
+        <div ref={rootRef} className="z-landing-root">
+          <div dangerouslySetInnerHTML={html.current} />
+          <SiteFooter />
         </div>
-      </header>
-      <div ref={rootRef} className="z-landing-root" dangerouslySetInnerHTML={html.current} />
       </div>
     </>
   );
