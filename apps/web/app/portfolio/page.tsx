@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLink, Bar, Bento, Card, Icon, Notice, PageHeader, Tag } from "@/components/zui/ui";
 import { useAppContext } from "@/components/WalletContext";
-import { fetchWalletProtocolHistory, type WalletActivityItem } from "@/lib/activity";
+import { fetchWalletProtocolHistoryPage, type WalletActivityItem } from "@/lib/activity";
+import { withTimeout } from "@/lib/v3";
 import { deriveCreditIdHex } from "@/lib/passport";
 import {
   createProtocolClients,
@@ -38,6 +39,10 @@ export default function PortfolioPage() {
   const [expB, setExpB] = useState<bigint>(0n);
   const [loans, setLoans] = useState<LoanEntry[]>([]);
   const [activity, setActivity] = useState<WalletActivityItem[]>([]);
+  const [activityCursor, setActivityCursor] = useState<string | null>(null);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const [activityPage, setActivityPage] = useState(0);
+  const [activityLoadingMore, setActivityLoadingMore] = useState(false);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityErr, setActivityErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -80,21 +85,23 @@ export default function PortfolioPage() {
         }))
       );
 
-      const CONCURRENCY = 12;
+      const CONCURRENCY = 8;
+      const MAX_LEGACY_SCAN = 40n;
       const gathered: LoanEntry[] = [];
       for (const m of nextIds) {
+        const minId = m.nextId > MAX_LEGACY_SCAN ? m.nextId - MAX_LEGACY_SCAN : 1n;
         const ids: bigint[] = [];
-        for (let id = m.nextId - 1n; id >= 1n; id--) {
+        for (let id = m.nextId - 1n; id >= minId; id--) {
           ids.push(id);
         }
         for (let i = 0; i < ids.length; i += CONCURRENCY) {
           const batch = ids.slice(i, i + CONCURRENCY);
-          const sims = await Promise.all(
-            batch.map(async (id) => (await m.client.get_loan({ loan_id: id })).simulate())
+          const sims = await Promise.allSettled(
+            batch.map(async (id) => await withTimeout((await m.client.get_loan({ loan_id: id })).simulate(), 8_000, "legacy loan"))
           );
-          for (const lSim of sims) {
-            if (lSim.result.isOk()) {
-              const loan = lSim.result.unwrap();
+          for (const res of sims) {
+            if (res.status === "fulfilled" && res.value.result.isOk()) {
+              const loan = res.value.result.unwrap();
               if (!wallet || loan.borrower === wallet.address) {
                 gathered.push({ marketKey: m.key, marketId: m.id, loan });
               }
@@ -110,12 +117,19 @@ export default function PortfolioPage() {
       if (wallet) {
         setActivityLoading(true);
         setActivityErr(null);
-        fetchWalletProtocolHistory(manifest, wallet.address)
-          .then((items) => setActivity(items))
+        setActivityPage(0);
+        fetchWalletProtocolHistoryPage(manifest, wallet.address, { limit: 25 })
+          .then((pg) => {
+            setActivity(pg.items);
+            setActivityCursor(pg.nextCursor);
+            setActivityHasMore(pg.hasMore);
+          })
           .catch((e: unknown) => setActivityErr(e instanceof Error ? e.message : String(e)))
           .finally(() => setActivityLoading(false));
       } else {
         setActivity([]);
+        setActivityCursor(null);
+        setActivityHasMore(false);
         setActivityErr(null);
       }
     } catch (err: unknown) {
@@ -334,31 +348,78 @@ export default function PortfolioPage() {
             ) : activity.length === 0 ? (
               <p className="empty">No ZekCap protocol transactions found yet for this wallet. Borrows, repayments and pool transfers appear here.</p>
             ) : (
-              activity.map((item) => {
-                const ts = new Date(item.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-                return (
-                  <div key={item.id} className="row between z-ledger-row">
-                    <span className="z-grow">
-                      <span className="row">
-                        <strong>{item.actionLabel}</strong>
-                        <Tag>{item.targetLabel}</Tag>
-                        <Tag tone={item.successful ? "green" : "red"}>{item.successful ? "Confirmed" : "Failed"}</Tag>
+              <>
+                {activity.slice(activityPage * 10, (activityPage + 1) * 10).map((item) => {
+                  const ts = new Date(item.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+                  return (
+                    <div key={item.id} className="row between z-ledger-row">
+                      <span className="z-grow">
+                        <span className="row">
+                          <strong>{item.actionLabel}</strong>
+                          <Tag>{item.targetLabel}</Tag>
+                          <Tag tone={item.successful ? "green" : "red"}>{item.successful ? "Confirmed" : "Failed"}</Tag>
+                        </span>
+                        {item.transfers.length > 0 && (
+                          <small className="mono">
+                            {item.transfers
+                              .map((tr) => `${tr.direction === "in" ? "+" : "-"}${tr.amountFormatted} ${tr.assetCode} (${tr.counterparty})`)
+                              .join(" · ")}
+                          </small>
+                        )}
                       </span>
-                      {item.transfers.length > 0 && (
-                        <small className="mono">
-                          {item.transfers
-                            .map((tr) => `${tr.direction === "in" ? "+" : "-"}${tr.amountFormatted} ${tr.assetCode} (${tr.counterparty})`)
-                            .join(" · ")}
-                        </small>
+                      <small className="mono">{ts}</small>
+                      <a className="v13-link mono" href={`${explorerBase}/${item.txHash}`} target="_blank" rel="noopener noreferrer">
+                        {shortenHash(item.txHash, 6, 4)} <Icon name="external" />
+                      </a>
+                    </div>
+                  );
+                })}
+                {(activity.length > 10 || activityHasMore) && (
+                  <div className="z-pager">
+                    <div className="row wrap">
+                      {activity.length > 10 && (
+                        <>
+                          <button type="button" className="small" onClick={() => setActivityPage((p) => Math.max(0, p - 1))} disabled={activityPage === 0}>
+                            ← Previous
+                          </button>
+                          <small>
+                            Page {activityPage + 1} of {Math.max(1, Math.ceil(activity.length / 10))}
+                          </small>
+                          <button
+                            type="button"
+                            className="small"
+                            onClick={() => setActivityPage((p) => Math.min(Math.max(0, Math.ceil(activity.length / 10) - 1), p + 1))}
+                            disabled={(activityPage + 1) * 10 >= activity.length}
+                          >
+                            Next →
+                          </button>
+                        </>
                       )}
-                    </span>
-                    <small className="mono">{ts}</small>
-                    <a className="v13-link mono" href={`${explorerBase}/${item.txHash}`} target="_blank" rel="noopener noreferrer">
-                      {shortenHash(item.txHash, 6, 4)} <Icon name="external" />
-                    </a>
+                    </div>
+                    {activityHasMore && (
+                      <button
+                        type="button"
+                        className="small"
+                        disabled={activityLoadingMore}
+                        onClick={() => {
+                          if (!manifest || !wallet || !activityCursor) return;
+                          setActivityLoadingMore(true);
+                          fetchWalletProtocolHistoryPage(manifest, wallet.address, { limit: 25, cursor: activityCursor })
+                            .then((pg) => {
+                              setActivity((prev) => [...prev, ...pg.items]);
+                              setActivityCursor(pg.nextCursor);
+                              setActivityHasMore(pg.hasMore);
+                            })
+                            .catch((e: unknown) => setActivityErr(e instanceof Error ? e.message : String(e)))
+                            .finally(() => setActivityLoadingMore(false));
+                        }}
+                      >
+                        {activityLoadingMore ? "Loading older…" : "Load older from Horizon"}
+                      </button>
+                    )}
                   </div>
-                );
-              })
+                )}
+              </>
             )}
           </Card>
         )}

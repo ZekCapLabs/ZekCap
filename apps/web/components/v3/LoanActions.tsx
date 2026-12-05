@@ -6,7 +6,6 @@ import type { LoanRow } from "@/lib/v3-account";
 import {
   LoanState,
   UNIT,
-  explainV3Error,
   explorerTx,
   fmtDate,
   formatUnits,
@@ -20,6 +19,7 @@ import {
 import { Icon, Notice } from "@/components/zui/ui";
 import { shortenHash } from "@/lib/amounts";
 import { extractSentTxHash, loanSlugKey, recordLoanTx, type LoanTxSummary } from "@/lib/v3-tx";
+import { useTxFlow, type TxReceiptData } from "./TxModals";
 
 export const STATE_LABEL: Record<number, string> = {
   [LoanState.Active]: "Active",
@@ -52,56 +52,182 @@ export function LoanActions({
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [topUp, setTopUp] = useState("");
+  const flow = useTxFlow();
   const { loan, asset, health } = row;
   const due = loanDue(row);
   const held = balances?.assets[asset.key];
   const short = held && held.balance < due ? due - held.balance : 0n;
   const liq = health ? liquidationXlmPrice(due, (health.total_due_usd * 10n ** 7n) / (due === 0n ? 1n : due), loan.locked_xlm, health.maintenance_bps) : null;
 
-  const run = async (label: string, f: () => Promise<{ text: string; txHash: string }>) => {
+  const runAction = async (
+    label: string,
+    title: string,
+    summary: { label: string; value: React.ReactNode }[],
+    steps: string[],
+    f: (advance: (stepIdx: number, status?: string) => void) => Promise<{ text: string; receipt: TxReceiptData }>
+  ) => {
     setBusy(label);
     setErr(null);
     try {
-      await onDone(await f());
-    } catch (e) {
-      setErr(explainV3Error(e));
+      await flow.run({
+        title,
+        summary,
+        steps,
+        execute: async (advance) => {
+          const { text, receipt } = await f(advance);
+          await onDone({ text, txHash: receipt.txHash });
+          return receipt;
+        },
+      });
     } finally {
       setBusy(null);
     }
   };
 
   const repay = () =>
-    run("repay", async () => {
-      const tx = await marketClient(manifest, asset, wallet).repay({ payer: wallet, loan_id: loan.id });
-      if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
-      const sent = await tx.signAndSend();
-      sent.result.unwrap();
-      const txHash = extractSentTxHash(sent, tx);
-      recordLoanTx(wallet, loanSlugKey(asset.slug, loan.id), "repay", txHash);
-      return {
-        text: `Repaid ${formatUnits(due)} ${asset.symbol}. ${formatUnits(loan.locked_xlm)} XLM is back in your wallet`,
-        txHash,
-      };
-    });
+    runAction(
+      "repay",
+      `Repaying ${asset.symbol} loan #${loan.id.toString()}`,
+      [
+        { label: "Loan account", value: `${asset.symbol} #${loan.id.toString()}` },
+        { label: "Total repayment", value: `${formatUnits(due)} ${asset.symbol}` },
+        { label: "Collateral unlocked", value: `${formatUnits(loan.locked_xlm)} XLM` },
+      ],
+      [
+        "Simulate repayment with market contract",
+        "Sign repayment in wallet",
+        "Confirm repayment & unlock XLM on Stellar",
+      ],
+      async (advance) => {
+        const tx = await marketClient(manifest, asset, wallet).repay({ payer: wallet, loan_id: loan.id });
+        if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
+        advance(1, "Waiting for wallet signature…");
+        const sent = await tx.signAndSend();
+        sent.result.unwrap();
+        advance(2, "Confirming settlement on Stellar Testnet…");
+        const txHash = extractSentTxHash(sent, tx);
+        recordLoanTx(wallet, loanSlugKey(asset.slug, loan.id), "repay", txHash);
+        const text = `Repaid ${formatUnits(due)} ${asset.symbol}. ${formatUnits(loan.locked_xlm)} XLM is back in your wallet`;
+        return {
+          text,
+          receipt: {
+            title: `Repayment receipt · #${loan.id.toString()}`,
+            serial: `STELLAR TESTNET · ${asset.symbol} REPAYMENT`,
+            headline: `Repaid ${formatUnits(due)} ${asset.symbol}`,
+            rows: [
+              { label: "Loan account", value: `${asset.symbol} #${loan.id.toString()}` },
+              { label: "Principal repaid", value: `${formatUnits(loan.principal)} ${asset.symbol}` },
+              { label: "Interest & cover", value: `${formatUnits(loan.interest + loan.premium)} ${asset.symbol}` },
+              { label: "Collateral returned", value: `${formatUnits(loan.locked_xlm)} XLM` },
+            ],
+            txHash,
+            recordedAt: new Date().toLocaleString(),
+            note: "Loan closed on-chain and locked XLM collateral returned to your wallet.",
+            completedTitle: "Repayment transaction complete",
+            completedSteps: [
+              "Repayment simulated against market contract",
+              "Signed in wallet & submitted to Stellar",
+              `Settled & unlocked ${formatUnits(loan.locked_xlm)} XLM`,
+            ],
+            toastText: text,
+            primaryHref: "/dashboard/history",
+            primaryLabel: "View Activity",
+          },
+        };
+      }
+    );
 
   const buy = () =>
-    run("buy", async () => {
-      const hash = await setupAsset(manifest, asset, wallet, short + UNIT / 100n, held?.trustline ?? false);
-      return { text: `Bought ${formatUnits(short)} ${asset.symbol} with test XLM`, txHash: hash };
-    });
+    runAction(
+      "buy",
+      held && !held.trustline ? `Adding ${asset.symbol} trustline & buying` : `Buying ${asset.symbol} test asset`,
+      [
+        { label: "Asset", value: asset.symbol },
+        { label: "Target amount", value: `${formatUnits(short)} ${asset.symbol}` },
+      ],
+      [
+        "Prepare test DEX order & trustline transaction",
+        "Sign in wallet",
+        "Confirm balance update on Stellar",
+      ],
+      async (advance) => {
+        advance(1, "Waiting for wallet signature…");
+        const hash = await setupAsset(manifest, asset, wallet, short + UNIT / 100n, held?.trustline ?? false);
+        advance(2, "Confirming asset delivery on Stellar…");
+        const text = `Bought ${formatUnits(short)} ${asset.symbol} with test XLM`;
+        return {
+          text,
+          receipt: {
+            title: `${asset.symbol} purchase receipt`,
+            serial: `STELLAR TESTNET · DEX / ${asset.symbol}`,
+            headline: `Received ≈ ${formatUnits(short)} ${asset.symbol}`,
+            rows: [
+              { label: "Asset", value: asset.symbol },
+              { label: "Trustline", value: "Enabled" },
+            ],
+            txHash: hash,
+            recordedAt: new Date().toLocaleString(),
+            note: "Funded wallet balance for repayment using test XLM.",
+            completedTitle: "Asset purchase complete",
+            completedSteps: [
+              "Built Stellar order transaction",
+              "Signed in wallet & confirmed",
+            ],
+            toastText: text,
+          },
+        };
+      }
+    );
 
   const add = () =>
-    run("add", async () => {
-      const amount = parseUnits(topUp, 7);
-      const tx = await marketClient(manifest, asset, wallet).add_collateral({ loan_id: loan.id, amount });
-      if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
-      const sent = await tx.signAndSend();
-      sent.result.unwrap();
-      const txHash = extractSentTxHash(sent, tx);
-      recordLoanTx(wallet, loanSlugKey(asset.slug, loan.id), "add_collateral", txHash);
-      setTopUp("");
-      return { text: `Added ${formatUnits(amount)} XLM to loan #${loan.id}`, txHash };
-    });
+    runAction(
+      "add",
+      `Adding collateral to #${loan.id.toString()}`,
+      [
+        { label: "Loan account", value: `${asset.symbol} #${loan.id.toString()}` },
+        { label: "XLM to add", value: `${topUp || "0"} XLM` },
+      ],
+      [
+        "Simulate collateral top-up",
+        "Sign in wallet",
+        "Update collateral lock on Stellar",
+      ],
+      async (advance) => {
+        const amount = parseUnits(topUp, 7);
+        const tx = await marketClient(manifest, asset, wallet).add_collateral({ loan_id: loan.id, amount });
+        if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
+        advance(1, "Waiting for wallet signature…");
+        const sent = await tx.signAndSend();
+        sent.result.unwrap();
+        advance(2, "Updating position health…");
+        const txHash = extractSentTxHash(sent, tx);
+        recordLoanTx(wallet, loanSlugKey(asset.slug, loan.id), "add_collateral", txHash);
+        setTopUp("");
+        const text = `Added ${formatUnits(amount)} XLM to loan #${loan.id}`;
+        return {
+          text,
+          receipt: {
+            title: `Collateral top-up receipt`,
+            serial: `STELLAR TESTNET · COLLATERAL #${loan.id.toString()}`,
+            headline: `Added ${formatUnits(amount)} XLM`,
+            rows: [
+              { label: "Loan account", value: `${asset.symbol} #${loan.id.toString()}` },
+              { label: "XLM added", value: `${formatUnits(amount)} XLM` },
+              { label: "New locked total", value: `${formatUnits(loan.locked_xlm + amount)} XLM` },
+            ],
+            txHash,
+            recordedAt: new Date().toLocaleString(),
+            note: "Additional collateral locked cleanly in the market contract.",
+            completedTitle: "Collateral top-up complete",
+            completedSteps: [
+              "Top-up simulated with market contract",
+              "Signed in wallet & locked on-chain",
+            ],
+            toastText: text,
+          },
+        };
+      }
+    );
 
   return (
     <div className="stack z-loan-actions">

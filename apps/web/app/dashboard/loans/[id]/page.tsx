@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
 import { LoanActions, LoanTxLinks, STATE_LABEL, TxNotice, loanDue } from "@/components/v3/LoanActions";
+import { useTxFlow } from "@/components/v3/TxModals";
 import {
   LoanState,
   TIERS,
@@ -19,6 +20,7 @@ import {
   hasV3,
   marketClient,
   parseUnits,
+  withTimeout,
   type WalletBalances,
 } from "@/lib/v3";
 import { shortenHash } from "@/lib/amounts";
@@ -29,6 +31,7 @@ import { ArrowLink, BlockArt, Bento, Card, Icon, Kv, Notice, PageHeader, Tag } f
 export default function LoanPage() {
   const params = useParams<{ id: string }>();
   const { manifest, wallet } = useAppContext();
+  const flow = useTxFlow();
   const [row, setRow] = useState<LoanRow | null>(null);
   const [recovery, setRecovery] = useState<{ owed: bigint; paid: bigint } | null>(null);
   const [balances, setBalances] = useState<WalletBalances | null>(null);
@@ -54,14 +57,17 @@ export default function LoanPage() {
     if (!hasV3(manifest) || !asset || loanId === null) return;
     try {
       const m = marketClient(manifest, asset);
-      const r = (await m.get_loan({ loan_id: loanId })).result;
+      const r = (await withTimeout(m.get_loan({ loan_id: loanId }), 10_000, `${asset.symbol} loan`)).result;
       if (!r.isOk()) throw new Error(explainV3Error(r.unwrapErr?.() ?? "Loan not found"));
       const loan = r.unwrap();
-      const h = loan.state === LoanState.Active || loan.state === LoanState.Liquidating ? (await m.health({ loan_id: loanId })).result : null;
+      const h =
+        loan.state === LoanState.Active || loan.state === LoanState.Liquidating
+          ? (await withTimeout(m.health({ loan_id: loanId }), 8_000, "loan health")).result
+          : null;
       setRow({ asset, loan, health: h && h.isOk() ? h.unwrap() : null });
       const [rc, txMap] = await Promise.all([
-        m.get_recovery({ loan_id: loanId }).then((res) => res.result),
-        fetchV3LoanTxMap(manifest, loan.borrower, [{ asset, loan }]).catch(() => ({}) as Record<string, LoanTxSummary>),
+        withTimeout(m.get_recovery({ loan_id: loanId }), 8_000, "recovery").then((res) => res.result),
+        fetchV3LoanTxMap(manifest, loan.borrower, [{ asset, loan }], { limit: 40 }).catch(() => ({}) as Record<string, LoanTxSummary>),
       ]);
       setRecovery(rc ? { owed: rc.owed, paid: rc.paid } : null);
       setTxSummary(txMap[loanSlugKey(asset.slug, loan.id)] ?? null);
@@ -82,14 +88,51 @@ export default function LoanPage() {
     try {
       const amount = payInput ? parseUnits(payInput, 7) : recovery.owed;
       if (amount <= 0n || amount > recovery.owed) throw new Error(`Enter an amount up to ${formatUnits(recovery.owed, 7, 7)}`);
-      const tx = await marketClient(manifest, asset, wallet.address).resolve_default({ payer: wallet.address, loan_id: loanId, amount });
-      if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
-      const sent = await tx.signAndSend();
-      const txHash = extractSentTxHash(sent, tx);
-      recordLoanTx(wallet.address, loanSlugKey(asset.slug, loanId), "resolve_default", txHash);
-      setMsg({ text: `Paid ${formatUnits(amount)} ${asset.symbol} against the shortfall`, txHash });
-      setPayInput("");
-      await load();
+      await flow.run({
+        title: `Paying default shortfall · #${loanId.toString()}`,
+        summary: [
+          { label: "Loan account", value: `${asset.symbol} #${loanId.toString()}` },
+          { label: "Shortfall payment", value: `${formatUnits(amount)} ${asset.symbol}` },
+          { label: "Total owed", value: `${formatUnits(recovery.owed)} ${asset.symbol}` },
+        ],
+        steps: [
+          "Simulate shortfall payment with market contract",
+          "Sign in wallet",
+          "Confirm recovery settlement on Stellar",
+        ],
+        execute: async (advance) => {
+          const tx = await marketClient(manifest, asset, wallet.address).resolve_default({ payer: wallet.address, loan_id: loanId, amount });
+          if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
+          advance(1, "Waiting for wallet signature…");
+          const sent = await tx.signAndSend();
+          advance(2, "Updating recovery ledger on Stellar Testnet…");
+          const txHash = extractSentTxHash(sent, tx);
+          recordLoanTx(wallet.address, loanSlugKey(asset.slug, loanId), "resolve_default", txHash);
+          const text = `Paid ${formatUnits(amount)} ${asset.symbol} against the shortfall`;
+          setMsg({ text, txHash });
+          setPayInput("");
+          await load();
+          return {
+            title: `Shortfall payment receipt`,
+            serial: `STELLAR TESTNET · RECOVERY #${loanId.toString()}`,
+            headline: `Paid ${formatUnits(amount)} ${asset.symbol}`,
+            rows: [
+              { label: "Loan account", value: `${asset.symbol} #${loanId.toString()}` },
+              { label: "Paid now", value: `${formatUnits(amount)} ${asset.symbol}` },
+              { label: "Remaining owed", value: `${formatUnits(recovery.owed - amount)} ${asset.symbol}` },
+            ],
+            txHash,
+            recordedAt: new Date().toLocaleString(),
+            note: recovery.owed - amount === 0n ? "Default fully resolved. Your passport can open new loans again." : "Partial recovery payment applied.",
+            completedTitle: "Recovery payment complete",
+            completedSteps: [
+              "Simulated shortfall settlement",
+              "Signed in wallet & confirmed on-chain",
+            ],
+            toastText: text,
+          };
+        },
+      });
     } catch (e) {
       setErr(explainV3Error(e));
     } finally {

@@ -10,6 +10,7 @@ import { formatZusd, shortenHash } from "../../lib/amounts";
 import { Icon, Logo, Notice, Tag } from "./ui";
 import { MOON, SIDEBAR_TOGGLE, SUN, type IconName } from "./art";
 import { ZDialog, ZToast } from "./Dialog";
+import { TxFlowProvider } from "../v3/TxModals";
 import { useZuiMotion } from "./useZuiMotion";
 import { motionAllowed } from "./landing-motion";
 
@@ -398,7 +399,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             )}
-            <ErrorBoundary>{children}</ErrorBoundary>
+            <TxFlowProvider>
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </TxFlowProvider>
           </main>
           <footer className="appfooter row between wrap">
             <span>Stellar Testnet · Project-issued test assets · Not audited · Not affiliated with the Stellar Development Foundation</span>

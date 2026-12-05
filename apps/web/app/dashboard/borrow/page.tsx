@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLink, Bento, BlockArt, Card, Coin, Gem, Icon, Kv, Notice, NumberControl, PageHeader, SmallCheck, Tag } from "@/components/zui/ui";
 import { BorrowProgressDialog, LoanReceiptDialog, type LoanReceiptData } from "@/components/v3/LoanReceiptDialog";
+import { useTxFlow } from "@/components/v3/TxModals";
 import { zuiToast } from "@/components/zui/Dialog";
 import { useAppContext } from "@/components/WalletContext";
 import { usePassportV3, screenTier, SCREEN_LABELS } from "@/lib/passport-v3";
@@ -80,6 +81,7 @@ function termsFromChain(p: TierPolicy): TierTermsV3 {
 export default function BorrowV3Page() {
   const router = useRouter();
   const { manifest, wallet, walletBusy, connectWallet, ledgerEpoch, ledgerTimestampSec, tourOpen, closeTour } = useAppContext();
+  const flow = useTxFlow();
   const passport = usePassportV3();
   const account = useV3Account(manifest, wallet?.address ?? null, passport);
   const [asset, setAsset] = useState<V3AssetInfo>(V3_ASSETS[0]);
@@ -304,10 +306,37 @@ export default function BorrowV3Page() {
     setBusy("trust");
     setErr(null);
     try {
-      await setupAsset(manifest, asset, wallet.address, null, assetBal.trustline);
-      await account.refresh();
-    } catch (e) {
-      setErr(explainV3Error(e));
+      await flow.run({
+        title: `Adding ${asset.symbol} trustline`,
+        summary: [
+          { label: "Asset", value: asset.symbol },
+          { label: "Action", value: "Enable Stellar SAC trustline" },
+        ],
+        steps: [
+          `Build ${asset.symbol} changeTrust transaction`,
+          "Sign in wallet",
+          "Confirm trustline on Stellar",
+        ],
+        execute: async (advance) => {
+          advance(1, "Waiting for wallet signature…");
+          const txHash = await setupAsset(manifest, asset, wallet.address, null, assetBal.trustline);
+          advance(2, "Confirming trustline on Stellar Testnet…");
+          await account.refresh();
+          const text = `Added ${asset.symbol} trustline`;
+          return {
+            title: `${asset.symbol} trustline receipt`,
+            serial: `STELLAR TESTNET · TRUSTLINE / ${asset.symbol}`,
+            headline: `Enabled ${asset.symbol} trustline`,
+            rows: [{ label: "Asset", value: asset.symbol }],
+            txHash,
+            recordedAt: new Date().toLocaleString(),
+            note: "Your wallet can now receive this borrowed asset.",
+            completedTitle: "Trustline enabled",
+            completedSteps: ["Built Stellar trustline transaction", "Signed in wallet & confirmed on-chain"],
+            toastText: text,
+          };
+        },
+      });
     } finally {
       setBusy(null);
     }

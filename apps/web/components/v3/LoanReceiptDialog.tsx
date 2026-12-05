@@ -1,11 +1,8 @@
 "use client";
 
 import React from "react";
-import { ZDialog } from "@/components/zui/Dialog";
-import { Icon, Kv, Notice, Tag } from "@/components/zui/ui";
-import { shortenHash } from "@/lib/amounts";
 import type { ProofV3Stage } from "@/lib/prove-v3";
-import { explorerTx } from "@/lib/v3";
+import { TxProgressDialog, TxReceiptDialog, type TxReceiptData } from "./TxModals";
 
 export interface LoanReceiptData {
   loanId: string;
@@ -81,61 +78,35 @@ export function BorrowProgressDialog({
         : stage ?? (hasProof ? `Proof verified locally in ${((provingTimeMs ?? 0) / 1000).toFixed(1)} s` : "Preparing");
 
   return (
-    <ZDialog
+    <TxProgressDialog
       id="borrow-progress-modal"
       open={open}
       title={hasProof && !busy ? "Proof ready to borrow" : "Processing zero-knowledge loan"}
+      summary={[
+        { label: "Borrowing", value: `${principalText} ${assetSymbol}` },
+        { label: "Collateral to lock", value: `${lockedXlmText} XLM` },
+        { label: "Collateral tier", value: tierName },
+        { label: "Term", value: `${days} days` },
+        { label: "Total due at term", value: `${totalDueText} ${assetSymbol}` },
+      ]}
+      steps={steps}
+      activeStep={activeStep}
+      statusText={statusText}
+      statusBadge={active ? "In progress" : hasProof ? "Ready for signature" : "Stopped"}
+      busy={active}
+      error={err}
+      action={
+        hasProof || active
+          ? {
+              label: active ? statusText : `Borrow: lock ${lockedXlmText} XLM, get ${principalText} ${assetSymbol}`,
+              disabled: !hasProof || active,
+              onClick: onBorrow,
+            }
+          : undefined
+      }
+      closeLabel={hasProof && !active ? "Keep form open" : "Close"}
       onClose={onClose}
-      dismissible={!active}
-    >
-      <div className="stack">
-        <div>
-          <Kv k="Borrowing" v={`${principalText} ${assetSymbol}`} />
-          <Kv k="Collateral to lock" v={`${lockedXlmText} XLM`} />
-          <Kv k="Collateral tier" v={tierName} />
-          <Kv k="Term" v={`${days} days`} />
-          <Kv k="Total due at term" v={`${totalDueText} ${assetSymbol}`} />
-        </div>
-
-        <details className="thought" open>
-          <summary>
-            <span>{statusText}</span>
-            <small>{active ? "In progress" : hasProof ? "Ready for signature" : "Stopped"}</small>
-          </summary>
-          <ol>
-            {steps.map((label, i) => {
-              const completed = i < activeStep;
-              const isCurrent = i === activeStep && (active || (hasProof && i === 3 && !err));
-              return (
-                <li key={label} className={completed ? "completed" : isCurrent ? "active" : undefined}>
-                  <Icon name={completed ? "check" : "info"} />
-                  <span>{label}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </details>
-
-        {err && <Notice tone="danger">{err}</Notice>}
-
-        <div className="row wrap">
-          {(hasProof || active) && (
-            <button type="button" className="primary" onClick={onBorrow} disabled={!hasProof || active}>
-              {active ? (
-                statusText
-              ) : (
-                <>
-                  Borrow: lock {lockedXlmText} XLM, get {principalText} {assetSymbol} <Icon name="arrow" />
-                </>
-              )}
-            </button>
-          )}
-          <button type="button" onClick={onClose} disabled={active}>
-            {hasProof && !active ? "Keep form open" : "Close"}
-          </button>
-        </div>
-      </div>
-    </ZDialog>
+    />
   );
 }
 
@@ -152,84 +123,29 @@ export function LoanReceiptDialog({
 }) {
   if (!receipt) return null;
 
-  return (
-    <ZDialog id="loan-receipt-modal" open={open} title={`Loan #${receipt.idNum} receipt`} onClose={onClose}>
-      <div className="printer">
-        <div className="row between">
-          <strong>zekcap. / receipt</strong>
-          <Tag tone="green">On-chain</Tag>
-        </div>
-        <div className="printer-slot" />
-      </div>
+  const data: TxReceiptData = {
+    title: `Loan #${receipt.idNum} receipt`,
+    serial: `STELLAR TESTNET · ${receipt.assetSymbol} LOAN #${receipt.idNum}`,
+    headline: `You received ${receipt.netReceived} ${receipt.assetSymbol}`,
+    rows: [
+      { label: "Loan account", value: `${receipt.assetSymbol} #${receipt.idNum}` },
+      { label: "Collateral tier", value: receipt.tierName },
+      { label: "Locked collateral", value: `${receipt.lockedXlm} XLM` },
+      { label: "Total due at term", value: `${receipt.totalDue} ${receipt.assetSymbol}` },
+      { label: "Scheduled due date", value: receipt.dueAt },
+    ],
+    txHash: receipt.txHash,
+    recordedAt: receipt.recordedAt,
+    note: `Zero-knowledge proof verified locally${receipt.provingTimeMs ? ` in ${(receipt.provingTimeMs / 1000).toFixed(1)} s` : ""} and settled on Stellar Testnet.`,
+    completedTitle: "Borrow transaction complete",
+    completedSteps: [
+      "Private witness built in browser",
+      "Groth16 proof verified locally",
+      "Signed in Varial & submitted to Stellar",
+      `Loan #${receipt.idNum} opened & collateral locked`,
+    ],
+    primaryLabel: `Open loan #${receipt.idNum}`,
+  };
 
-      <div className="printer-paper">
-        <div className="serial">
-          STELLAR TESTNET · {receipt.assetSymbol} LOAN #{receipt.idNum}
-        </div>
-        <h2 style={{ fontSize: 21, margin: "12px 0" }}>
-          You received {receipt.netReceived} {receipt.assetSymbol}
-        </h2>
-        <Kv k="Loan account" v={`${receipt.assetSymbol} #${receipt.idNum}`} />
-        <Kv k="Collateral tier" v={receipt.tierName} />
-        <Kv k="Locked collateral" v={`${receipt.lockedXlm} XLM`} />
-        <Kv k="Total due at term" v={`${receipt.totalDue} ${receipt.assetSymbol}`} />
-        <Kv k="Scheduled due date" v={receipt.dueAt} />
-        {receipt.txHash && (
-          <Kv
-            k="Transaction"
-            v={
-              <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(receipt.txHash)}>
-                {shortenHash(receipt.txHash)} <Icon name="external" />
-              </a>
-            }
-          />
-        )}
-        <Kv k="Recorded at" v={receipt.recordedAt} />
-        <div className="stamp">CONFIRMED</div>
-        <p style={{ color: "#51485e", fontSize: 11 }}>
-          Zero-knowledge proof verified locally
-          {receipt.provingTimeMs ? ` in ${(receipt.provingTimeMs / 1000).toFixed(1)} s` : ""} and settled on Stellar Testnet.
-        </p>
-      </div>
-
-      <details className="thought" open>
-        <summary>
-          <span>Borrow transaction complete</span>
-          <small>Settled on-chain</small>
-        </summary>
-        <ol>
-          <li className="completed">
-            <Icon name="check" />
-            <span>Private witness built in browser</span>
-          </li>
-          <li className="completed">
-            <Icon name="check" />
-            <span>Groth16 proof verified locally</span>
-          </li>
-          <li className="completed">
-            <Icon name="check" />
-            <span>Signed in Varial &amp; submitted to Stellar</span>
-          </li>
-          <li className="completed">
-            <Icon name="check" />
-            <span>Loan #{receipt.idNum} opened &amp; collateral locked</span>
-          </li>
-        </ol>
-      </details>
-
-      <div className="row wrap">
-        <button type="button" className="primary" onClick={onOpenLoan}>
-          Open loan #{receipt.idNum} <Icon name="arrow" />
-        </button>
-        {receipt.txHash && (
-          <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(receipt.txHash)}>
-            View transaction <Icon name="external" />
-          </a>
-        )}
-        <button type="button" onClick={onClose}>
-          Done
-        </button>
-      </div>
-    </ZDialog>
-  );
+  return <TxReceiptDialog id="loan-receipt-modal" open={open} receipt={data} onClose={onClose} onPrimary={onOpenLoan} />;
 }

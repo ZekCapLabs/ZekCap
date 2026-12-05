@@ -138,42 +138,90 @@ function addEntry(map: Record<string, LoanTxSummary>, key: string, entry: LoanTx
   map[key] = cur;
 }
 
+export interface FetchV3LoanTxPageResult {
+  map: Record<string, LoanTxSummary>;
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+function extractHorizonCursor(nextHref?: string, records?: HorizonOp[]): string | null {
+  if (nextHref) {
+    try {
+      const c = new URL(nextHref).searchParams.get("cursor");
+      if (c) return c;
+    } catch {
+      /* fall through to record paging_token */
+    }
+  }
+  const last = records?.[records.length - 1] as (HorizonOp & { paging_token?: string }) | undefined;
+  return last?.paging_token ?? null;
+}
+
+export function mergeLoanTxMaps(
+  base: Record<string, LoanTxSummary>,
+  incoming: Record<string, LoanTxSummary>
+): Record<string, LoanTxSummary> {
+  const out: Record<string, LoanTxSummary> = { ...base };
+  for (const [k, summary] of Object.entries(incoming)) {
+    for (const entry of summary.actions) {
+      addEntry(out, k, entry);
+    }
+  }
+  return out;
+}
+
 /**
- * Fetches V3 market operations for `accountAddress` from Horizon and matches
- * `borrow`, `repay`, `add_collateral`, and `resolve_default` transactions to each loan.
+ * Fetches one paginated slice of V3 market operations for `accountAddress` from Horizon
+ * and matches `borrow`, `repay`, `add_collateral`, and `resolve_default` transactions to loans.
  */
-export async function fetchV3LoanTxMap(
+export async function fetchV3LoanTxPage(
   manifest: DeploymentManifest,
   accountAddress: string,
-  loans: readonly LoanRef[]
-): Promise<Record<string, LoanTxSummary>> {
+  loans: readonly LoanRef[],
+  opts: { limit?: number; cursor?: string | null; timeoutMs?: number } = {}
+): Promise<FetchV3LoanTxPageResult> {
   const out: Record<string, LoanTxSummary> = {};
+  const limit = Math.max(1, Math.min(200, opts.limit ?? 40));
 
-  const recorded = readRecordedLoanTxs(accountAddress);
-  for (const [k, entries] of Object.entries(recorded)) {
-    for (const e of entries) addEntry(out, k, e);
+  if (!opts.cursor) {
+    const recorded = readRecordedLoanTxs(accountAddress);
+    for (const [k, entries] of Object.entries(recorded)) {
+      for (const e of entries) addEntry(out, k, e);
+    }
   }
 
-  if (!accountAddress || loans.length === 0) return out;
+  if (!accountAddress || loans.length === 0) {
+    return { map: out, nextCursor: null, hasMore: false };
+  }
 
   const contractToAsset = new Map<string, V3AssetInfo>();
   for (const asset of V3_ASSETS) {
     const cid = manifest.contracts[asset.market]?.contractId;
     if (cid) contractToAsset.set(cid, asset);
   }
-  if (contractToAsset.size === 0) return out;
+  if (contractToAsset.size === 0) {
+    return { map: out, nextCursor: null, hasMore: false };
+  }
 
   const horizon = manifest.network === "mainnet" ? "https://horizon.stellar.org" : HORIZON;
+  const cursorPart = opts.cursor ? `&cursor=${encodeURIComponent(opts.cursor)}` : "";
   const res = await fetch(
-    `${horizon}/accounts/${encodeURIComponent(accountAddress)}/operations?order=desc&limit=200`,
-    { cache: "no-store" }
+    `${horizon}/accounts/${encodeURIComponent(accountAddress)}/operations?order=desc&limit=${limit}${cursorPart}`,
+    {
+      cache: "no-store",
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
+    }
   );
-  if (!res.ok) return out;
+  if (!res.ok) return { map: out, nextCursor: null, hasMore: false };
 
-  const data = (await res.json()) as { _embedded?: { records?: HorizonOp[] } };
+  const data = (await res.json()) as {
+    _links?: { next?: { href?: string } };
+    _embedded?: { records?: HorizonOp[] };
+  };
+  const records = data._embedded?.records ?? [];
   const borrowOps: Array<{ slug: string; txHash: string; createdAt?: string; tsSec: number }> = [];
 
-  for (const op of data._embedded?.records ?? []) {
+  for (const op of records) {
     if (op.transaction_successful === false) continue;
     if (op.type !== "invoke_host_function" || op.function !== "HostFunctionTypeHostFunctionTypeInvokeContract") continue;
     const contractId = decodeAddress(op.parameters?.[0]);
@@ -220,5 +268,24 @@ export async function fetchV3LoanTxMap(
     }
   }
 
-  return out;
+  const nextCursor = extractHorizonCursor(data._links?.next?.href, records);
+  return {
+    map: out,
+    nextCursor,
+    hasMore: Boolean(nextCursor && records.length >= limit),
+  };
+}
+
+/**
+ * Fetches V3 market operations for `accountAddress` from Horizon and matches
+ * `borrow`, `repay`, `add_collateral`, and `resolve_default` transactions to each loan.
+ */
+export async function fetchV3LoanTxMap(
+  manifest: DeploymentManifest,
+  accountAddress: string,
+  loans: readonly LoanRef[],
+  opts: { limit?: number } = {}
+): Promise<Record<string, LoanTxSummary>> {
+  const { map } = await fetchV3LoanTxPage(manifest, accountAddress, loans, { limit: opts.limit ?? 50 });
+  return map;
 }

@@ -73,15 +73,18 @@ export default function MarketDetailPage() {
     if (sharesSim) setUserShares(sharesSim.result);
 
     const activePol = activePolSim.result.unwrap();
-    const versions = Array.from({ length: activePol.version }, (_, i) => i + 1);
-    const polSims = await Promise.all(
+    const minVersion = Math.max(1, activePol.version - 9);
+    const versions = Array.from({ length: activePol.version - minVersion + 1 }, (_, i) => activePol.version - i);
+    const polSims = await Promise.allSettled(
       versions.map(async (v) =>
         (await clients.policyRegistry.get_policy({ market: resolvedMarket.id, version: v })).simulate()
       )
     );
     const list: Policy[] = [];
-    for (const pSim of polSims) {
-      if (pSim.result.isOk()) list.push(pSim.result.unwrap());
+    for (const settled of polSims) {
+      if (settled.status === "fulfilled" && settled.value.result.isOk()) {
+        list.push(settled.value.result.unwrap());
+      }
     }
     setPolicies(list);
   }, [manifest, resolvedMarket, wallet]);

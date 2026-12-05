@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
-import { extractSentTxHash, fetchV3LoanTxMap, loanSlugKey, readRecordedLoanTxs, recordLoanTx } from "../../apps/web/lib/v3-tx";
-import { V3_ASSETS, type LoanV3 } from "../../apps/web/lib/v3";
+import {
+  extractSentTxHash,
+  fetchV3LoanTxMap,
+  fetchV3LoanTxPage,
+  loanSlugKey,
+  mergeLoanTxMaps,
+  readRecordedLoanTxs,
+  recordLoanTx,
+} from "../../apps/web/lib/v3-tx";
+import { V3_ASSETS, withTimeout, type LoanV3 } from "../../apps/web/lib/v3";
+import { mergeSortedLoans } from "../../apps/web/lib/v3-account";
 import type { DeploymentManifest } from "../../apps/web/lib/manifest";
 
 afterEach(() => {
@@ -170,5 +179,82 @@ describe("V3 loan transaction tracking", () => {
     const manifest = { network: "testnet", contracts: { marketV3Usdc: { contractId: marketUsdcId } } } as unknown as DeploymentManifest;
     const map = await fetchV3LoanTxMap(manifest, borrower, [{ asset: V3_ASSETS[0], loan: dummyLoan(10n, 1796457000) }]);
     expect(map["tusdc-10"]?.borrowTxHash).toBe("local_hash_10");
+  });
+
+  it("paginates Horizon operations via cursor, merges tx maps, deduplicates loans, and enforces timeouts", async () => {
+    const marketUsdcId = StrKey.encodeContract(Buffer.alloc(32, 15));
+    const borrower = Keypair.random().publicKey();
+    const manifest = {
+      network: "testnet",
+      contracts: { marketV3Usdc: { contractId: marketUsdcId } },
+    } as unknown as DeploymentManifest;
+    const loan11 = dummyLoan(11n, 1796458000);
+    const loan12 = dummyLoan(12n, 1796459000);
+
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes("cursor=tok_p1")) {
+        return new Response(
+          JSON.stringify({
+            _embedded: {
+              records: [
+                {
+                  type: "invoke_host_function",
+                  function: "HostFunctionTypeHostFunctionTypeInvokeContract",
+                  transaction_hash: "borrow_hash_11",
+                  transaction_successful: true,
+                  created_at: new Date(1796458001 * 1000).toISOString(),
+                  parameters: [scAddr(marketUsdcId), scSym("borrow"), scAddr(borrower)],
+                },
+              ],
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          _links: { next: { href: "https://horizon-testnet.stellar.org/accounts/X/operations?cursor=tok_p1&limit=1&order=desc" } },
+          _embedded: {
+            records: [
+              {
+                type: "invoke_host_function",
+                function: "HostFunctionTypeHostFunctionTypeInvokeContract",
+                transaction_hash: "repay_hash_12",
+                transaction_successful: true,
+                created_at: new Date(1796459050 * 1000).toISOString(),
+                parameters: [scAddr(marketUsdcId), scSym("repay"), scAddr(borrower), scU64(12n)],
+              },
+            ],
+          },
+        }),
+        { status: 200 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const page1 = await fetchV3LoanTxPage(manifest, borrower, [{ asset: V3_ASSETS[0], loan: loan12 }], { limit: 1 });
+    expect(page1.hasMore).toBe(true);
+    expect(page1.nextCursor).toBe("tok_p1");
+    expect(page1.map["tusdc-12"]?.repayTxHash).toBe("repay_hash_12");
+
+    const page2 = await fetchV3LoanTxPage(manifest, borrower, [{ asset: V3_ASSETS[0], loan: loan11 }], {
+      limit: 1,
+      cursor: page1.nextCursor,
+    });
+    expect(page2.hasMore).toBe(false);
+    const mergedTx = mergeLoanTxMaps(page1.map, page2.map);
+    expect(mergedTx["tusdc-12"]?.repayTxHash).toBe("repay_hash_12");
+    expect(mergedTx["tusdc-11"]?.borrowTxHash).toBe("borrow_hash_11");
+
+    const mergedLoans = mergeSortedLoans(
+      [{ asset: V3_ASSETS[0], loan: loan11, health: null }],
+      [
+        { asset: V3_ASSETS[0], loan: loan11, health: null },
+        { asset: V3_ASSETS[0], loan: loan12, health: null },
+      ]
+    );
+    expect(mergedLoans.map((r) => r.loan.id)).toEqual([12n, 11n]);
+
+    await expect(withTimeout(new Promise(() => {}), 20, "Test RPC")).rejects.toThrow("Test RPC timed out");
   });
 });

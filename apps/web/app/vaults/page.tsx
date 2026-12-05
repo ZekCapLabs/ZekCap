@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAppContext } from "@/components/WalletContext";
-import { TIERS, Tranche, V3_ASSETS, formatUnits, hasV3, vaultClient, vaultYield, type V3AssetInfo, type VaultState, type VaultYield } from "@/lib/v3";
+import { TIERS, Tranche, V3_ASSETS, formatUnits, hasV3, vaultClient, vaultYield, withTimeout, type V3AssetInfo, type VaultState, type VaultYield } from "@/lib/v3";
 import { BlockArt, Bento, Card, Coin, Icon, Mark, Notice, PageHeader } from "@/components/zui/ui";
 import { unitsToUsd, usdWhole, useAssetPrices, utilizationPct } from "@/components/zui/data";
 import { COINS } from "@/components/zui/art";
@@ -31,26 +31,25 @@ export default function VaultsPage() {
   useEffect(() => {
     if (!hasV3(manifest)) return;
     let live = true;
-    Promise.all(
-      V3_ASSETS.map(async (asset): Promise<Row> => {
-        try {
-          const v = vaultClient(manifest, asset);
-          const state = (await v.get_state()).result;
-          let mine = null;
-          if (wallet) {
-            const [s, j] = await Promise.all([
-              v.get_position({ owner: wallet.address, tranche: Tranche.Senior }),
-              v.get_position({ owner: wallet.address, tranche: Tranche.Junior }),
-            ]);
-            mine = { senior: s.result, junior: j.result };
-          }
-          const yld = await vaultYield(manifest, asset, state).catch(() => null);
-          return { asset, state, mine, yld };
-        } catch (e) {
-          return { asset, state: null, mine: null, error: e instanceof Error ? e.message : String(e) };
+    V3_ASSETS.forEach(async (asset, idx) => {
+      try {
+        const v = vaultClient(manifest, asset);
+        const state = (await withTimeout(v.get_state(), 10_000, `${asset.symbol} vault`)).result;
+        let mine: { senior: bigint; junior: bigint } | null = null;
+        if (wallet) {
+          const [s, j] = await Promise.all([
+            withTimeout(v.get_position({ owner: wallet.address, tranche: Tranche.Senior }), 8_000, `${asset.symbol} senior pos`),
+            withTimeout(v.get_position({ owner: wallet.address, tranche: Tranche.Junior }), 8_000, `${asset.symbol} junior pos`),
+          ]);
+          mine = { senior: s.result, junior: j.result };
         }
-      })
-    ).then((r) => live && setRows(r));
+        const yld = await vaultYield(manifest, asset, state).catch(() => null);
+        if (live) setRows((prev) => prev.map((r, i) => (i === idx ? { asset, state, mine, yld } : r)));
+      } catch (e) {
+        const err = e instanceof Error ? e.message : String(e);
+        if (live) setRows((prev) => prev.map((r, i) => (i === idx ? { asset, state: null, mine: null, error: err } : r)));
+      }
+    });
     return () => {
       live = false;
     };

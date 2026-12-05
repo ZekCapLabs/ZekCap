@@ -35,6 +35,20 @@ export const DAY = 86_400n;
 /** Reflector prices carry 14 decimals; the contracts report USD micros. */
 export const HORIZON = "https://horizon-testnet.stellar.org";
 
+export async function withTimeout<T>(promise: Promise<T>, ms: number, label = "Network request"): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export type AssetKey = "Usdc" | "Eurc" | "Usdt0" | "Eth";
 
 export interface V3AssetInfo {
@@ -166,7 +180,10 @@ const toUnits = (s: string) => {
 
 export async function fetchBalances(account: string, issuer: string | null): Promise<WalletBalances> {
   const empty = Object.fromEntries(V3_ASSETS.map((a) => [a.key, { trustline: false, balance: 0n }])) as Record<AssetKey, AssetBalance>;
-  const res = await fetch(`${HORIZON}/accounts/${account}`, { cache: "no-store" });
+  const res = await fetch(`${HORIZON}/accounts/${account}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
   if (res.status === 404) return { exists: false, xlm: 0n, xlmReserve: 0n, assets: empty };
   if (!res.ok) throw new Error(`Horizon ${res.status}`);
   const j = (await res.json()) as {
@@ -330,13 +347,29 @@ export interface VaultYield {
  * annualized over its own term, divided by the tranche NAV. Not a measured return; the realized
  * return needs a time series the protocol does not keep yet.
  */
-export async function vaultYield(m: DeploymentManifest, a: V3AssetInfo, s: VaultStateV, maxScan = 200): Promise<VaultYield> {
+export async function vaultYield(m: DeploymentManifest, a: V3AssetInfo, s: VaultStateV, maxScan = 40): Promise<VaultYield> {
   const market = marketClient(m, a);
-  const next = (await market.next_loan_id()).result;
+  const next = (await withTimeout(market.next_loan_id(), 8_000, "next_loan_id")).result;
   const first = next - BigInt(maxScan) > 1n ? next - BigInt(maxScan) : 1n;
   const ids: bigint[] = [];
-  for (let i = first; i < next; i++) ids.push(i);
-  const loans = await Promise.all(ids.map((id) => market.get_loan({ loan_id: id }).then((r) => (r.result.isOk() ? r.result.unwrap() : null))));
+  for (let i = next - 1n; i >= first; i--) ids.push(i);
+  const loans: Array<Awaited<ReturnType<typeof market.get_loan>>["result"] extends { unwrap: () => infer L } ? L | null : never> = [];
+  const BATCH = 8;
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const chunk = ids.slice(i, i + BATCH);
+    const settled = await Promise.allSettled(
+      chunk.map((id) =>
+        withTimeout(
+          market.get_loan({ loan_id: id }).then((r) => (r.result.isOk() ? r.result.unwrap() : null)),
+          8_000,
+          "get_loan"
+        )
+      )
+    );
+    for (const res of settled) {
+      if (res.status === "fulfilled" && res.value) loans.push(res.value);
+    }
+  }
   let interestPerYear = 0n;
   let premiumPerYear = 0n;
   let open = 0;

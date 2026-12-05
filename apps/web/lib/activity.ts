@@ -205,27 +205,63 @@ export function parseHorizonOperations(
   return items;
 }
 
-export async function fetchWalletProtocolHistory(
+export interface WalletActivityPage {
+  items: WalletActivityItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export async function fetchWalletProtocolHistoryPage(
   manifest: DeploymentManifest,
   walletAddress: string,
-  opts?: { horizonUrl?: string; limit?: number }
-): Promise<WalletActivityItem[]> {
+  opts?: { horizonUrl?: string; limit?: number; cursor?: string | null }
+): Promise<WalletActivityPage> {
   const horizonUrl =
     opts?.horizonUrl ??
     (manifest.network === "mainnet"
       ? "https://horizon.stellar.org"
       : "https://horizon-testnet.stellar.org");
-  const limit = opts?.limit ?? 50;
+  const limit = opts?.limit ?? 25;
+  const cursorPart = opts?.cursor ? `&cursor=${encodeURIComponent(opts.cursor)}` : "";
   const res = await fetch(
-    `${horizonUrl}/accounts/${encodeURIComponent(walletAddress)}/operations?order=desc&limit=${limit}&include_failed=true`,
-    { cache: "no-store" }
+    `${horizonUrl}/accounts/${encodeURIComponent(walletAddress)}/operations?order=desc&limit=${limit}&include_failed=true${cursorPart}`,
+    { cache: "no-store", signal: AbortSignal.timeout(10_000) }
   );
-  if (res.status === 404) return [];
+  if (res.status === 404) return { items: [], nextCursor: null, hasMore: false };
   if (!res.ok) {
     throw new Error(`Horizon operation lookup failed (HTTP ${res.status}).`);
   }
   const json = (await res.json()) as {
-    _embedded?: { records?: HorizonOperationRecord[] };
+    _links?: { next?: { href?: string } };
+    _embedded?: { records?: (HorizonOperationRecord & { paging_token?: string })[] };
   };
-  return parseHorizonOperations(json._embedded?.records ?? [], manifest, walletAddress);
+  const records = json._embedded?.records ?? [];
+  let nextCursor: string | null = null;
+  if (json._links?.next?.href) {
+    try {
+      nextCursor = new URL(json._links.next.href).searchParams.get("cursor");
+    } catch {
+      nextCursor = null;
+    }
+  }
+  if (!nextCursor && records.length > 0) {
+    nextCursor = records[records.length - 1]?.paging_token ?? null;
+  }
+  return {
+    items: parseHorizonOperations(records, manifest, walletAddress),
+    nextCursor,
+    hasMore: Boolean(nextCursor && records.length >= limit),
+  };
+}
+
+export async function fetchWalletProtocolHistory(
+  manifest: DeploymentManifest,
+  walletAddress: string,
+  opts?: { horizonUrl?: string; limit?: number }
+): Promise<WalletActivityItem[]> {
+  const { items } = await fetchWalletProtocolHistoryPage(manifest, walletAddress, {
+    horizonUrl: opts?.horizonUrl,
+    limit: opts?.limit ?? 50,
+  });
+  return items;
 }

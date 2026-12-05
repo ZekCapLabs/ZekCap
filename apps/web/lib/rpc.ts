@@ -30,7 +30,10 @@ export function createRpcServer(rpcUrl: string): SorobanRpc.Server {
 export async function fetchAuthoritativeLedgerEpoch(
   horizonUrl = "https://horizon-testnet.stellar.org"
 ): Promise<{ ledgerSeq: number; timestampSec: number; epoch: bigint }> {
-  const res = await fetch(`${horizonUrl}/ledgers?order=desc&limit=1`, { cache: "no-store" });
+  const res = await fetch(`${horizonUrl}/ledgers?order=desc&limit=1`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
   if (!res.ok) {
     throw new Error(`Horizon ledger lookup failed (HTTP ${res.status})`);
   }

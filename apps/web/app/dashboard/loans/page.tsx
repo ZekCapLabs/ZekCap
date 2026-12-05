@@ -15,19 +15,29 @@ type Filter = "all" | "active" | "closed";
 const keyOf = (r: LoanRow) => `${r.asset.slug}-${r.loan.id}`;
 const tone = (s: number) => (s === LoanState.Repaid ? "green" : s === LoanState.Active ? "violet" : "amber");
 
+const LOANS_PAGE_SIZE = 10;
+
 export default function MyLoansPage() {
   const router = useRouter();
   const { manifest, wallet, walletBusy, connectWallet } = useAppContext();
   const passport = usePassportV3();
-  const account = useV3Account(manifest, wallet?.address ?? null, passport);
+  const account = useV3Account(manifest, wallet?.address ?? null, passport, {
+    includeTxMap: true,
+    txPageSize: 40,
+    loanChunkSize: 25,
+  });
   const [filter, setFilter] = useState<Filter>("all");
+  const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [recentMsg, setRecentMsg] = useState<{ key: string; text: string; txHash: string } | null>(null);
 
   const loans = useMemo(() => [...account.loans].sort((a, b) => Number(b.loan.opened_at - a.loan.opened_at)), [account.loans]);
   const open = loans.filter((r) => isOpen(r.loan));
   const filtered = loans.filter((r) => filter === "all" || (filter === "active" ? isOpen(r.loan) : !isOpen(r.loan)));
-  const sel = filtered.find((r) => keyOf(r) === selected) ?? filtered[0] ?? null;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / LOANS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pageRows = filtered.slice(safePage * LOANS_PAGE_SIZE, (safePage + 1) * LOANS_PAGE_SIZE);
+  const sel = filtered.find((r) => keyOf(r) === selected) ?? pageRows[0] ?? null;
   const selKey = sel ? keyOf(sel) : null;
   const selTx = selKey ? account.txMap[selKey] : undefined;
   const t = sel ? TIERS[sel.loan.tier_id] : null;
@@ -65,7 +75,16 @@ export default function MyLoansPage() {
           <div className="v10-filter-line">
             <div className="tabs" aria-label="Filter loans">
               {(["all", "active", "closed"] as const).map((f) => (
-                <button key={f} type="button" className={filter === f ? "selected" : ""} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                <button
+                  key={f}
+                  type="button"
+                  className={filter === f ? "selected" : ""}
+                  aria-pressed={filter === f}
+                  onClick={() => {
+                    setFilter(f);
+                    setPage(0);
+                  }}
+                >
                   {f[0].toUpperCase() + f.slice(1)}
                 </button>
               ))}
@@ -74,7 +93,7 @@ export default function MyLoansPage() {
               {filtered.length} loan{filtered.length === 1 ? "" : "s"}
             </small>
           </div>
-          {filtered.map((r) => {
+          {pageRows.map((r) => {
             const k = keyOf(r);
             const on = sel !== null && keyOf(sel) === k;
             return (
@@ -93,6 +112,35 @@ export default function MyLoansPage() {
               </button>
             );
           })}
+          {(totalPages > 1 || account.hasMoreLoans) && (
+            <div className="z-pager">
+              <div className="row wrap">
+                {totalPages > 1 && (
+                  <>
+                    <button type="button" className="small" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0}>
+                      ← Prev
+                    </button>
+                    <small>
+                      {safePage + 1} / {totalPages}
+                    </small>
+                    <button
+                      type="button"
+                      className="small"
+                      onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                      disabled={safePage >= totalPages - 1}
+                    >
+                      Next →
+                    </button>
+                  </>
+                )}
+              </div>
+              {account.hasMoreLoans && (
+                <button type="button" className="small" onClick={() => void account.loadMoreLoans()} disabled={account.loadingMore}>
+                  {account.loadingMore ? "Loading…" : "Load more"}
+                </button>
+              )}
+            </div>
+          )}
           {filtered.length === 0 && (
             <p className="empty">
               {account.loading ? "Reading four markets…" : wallet ? "No matching loans." : "No wallet connected."}{" "}

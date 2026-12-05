@@ -4,8 +4,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
 import { TxNotice } from "@/components/v3/LoanActions";
+import { useTxFlow } from "@/components/v3/TxModals";
 import { ArrowLink, BlockArt, Card, Coin, Icon, Kv, Notice, NumberControl, PageHeader } from "@/components/zui/ui";
 import { unitsToUsd, usdWhole, useAssetPrices, utilizationPct } from "@/components/zui/data";
+import { extractSentTxHash } from "@/lib/v3-tx";
 import {
   Tranche,
   assetBySlug,
@@ -31,6 +33,7 @@ export default function VaultPage() {
   const params = useParams<{ asset: string }>();
   const asset = assetBySlug(params.asset ?? "");
   const { manifest, wallet, walletBusy, connectWallet } = useAppContext();
+  const flow = useTxFlow();
   const prices = useAssetPrices(manifest);
   const [tranche, setTranche] = useState<Tranche>(Tranche.Senior);
   const [mode, setMode] = useState<"deposit" | "redeem">("deposit");
@@ -121,27 +124,82 @@ export default function VaultPage() {
     if (!hasV3(manifest) || !wallet || !amount || preview === null) return;
     setBusy(true);
     setErr(null);
+    const trancheLabel = tranche === Tranche.Senior ? "Senior lend" : "Junior cover";
+    const actionVerb = mode === "deposit" ? "Deposit" : "Withdraw";
     try {
-      const v = vaultClient(manifest, asset, wallet.address);
-      const min = (preview * SLIPPAGE_BPS) / 10_000n;
-      const tx =
-        mode === "deposit"
-          ? await v.deposit({ owner: wallet.address, tranche, amount, min_shares: min })
-          : await v.redeem({ owner: wallet.address, tranche, shares: amount, min_assets: min });
-      if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
-      const sent = await tx.signAndSend();
-      const out = sent.result.unwrap();
-      setMsg({
-        text:
-          mode === "deposit"
-            ? `Deposited ${formatUnits(amount)} ${asset.symbol} for ${formatUnits(out)} shares`
-            : `Redeemed ${formatUnits(amount)} shares for ${formatUnits(out)} ${asset.symbol}`,
-        txHash: sent.sendTransactionResponse?.hash ?? "",
+      await flow.run({
+        title: `${actionVerb} ${asset.symbol} (${trancheLabel})`,
+        summary: [
+          { label: "Vault", value: `${asset.symbol} vault` },
+          { label: "Tranche", value: trancheLabel },
+          {
+            label: mode === "deposit" ? "Amount to deposit" : "Shares to redeem",
+            value: mode === "deposit" ? `${formatUnits(amount)} ${asset.symbol}` : `${formatUnits(amount)} shares`,
+          },
+          {
+            label: "Expected output",
+            value: mode === "deposit" ? `≈ ${formatUnits(preview)} shares` : `≈ ${formatUnits(preview)} ${asset.symbol}`,
+          },
+        ],
+        steps: [
+          `Simulate ${mode} against ${asset.symbol} vault contract`,
+          "Sign transaction in wallet",
+          "Confirm tranche shares settlement on Stellar",
+        ],
+        execute: async (advance) => {
+          const v = vaultClient(manifest, asset, wallet.address);
+          const min = (preview * SLIPPAGE_BPS) / 10_000n;
+          const tx =
+            mode === "deposit"
+              ? await v.deposit({ owner: wallet.address, tranche, amount, min_shares: min })
+              : await v.redeem({ owner: wallet.address, tranche, shares: amount, min_assets: min });
+          if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
+          advance(1, "Waiting for wallet signature…");
+          const sent = await tx.signAndSend();
+          const out = sent.result.unwrap();
+          advance(2, "Confirming vault settlement on Stellar Testnet…");
+          const txHash = extractSentTxHash(sent, tx);
+          const text =
+            mode === "deposit"
+              ? `Deposited ${formatUnits(amount)} ${asset.symbol} for ${formatUnits(out)} shares`
+              : `Redeemed ${formatUnits(amount)} shares for ${formatUnits(out)} ${asset.symbol}`;
+          setMsg({ text, txHash });
+          setInput("");
+          await load();
+          return {
+            title: `${trancheLabel} ${mode === "deposit" ? "deposit" : "withdrawal"} receipt`,
+            serial: `STELLAR TESTNET · ${asset.symbol} ${trancheLabel.toUpperCase()}`,
+            headline:
+              mode === "deposit"
+                ? `Deposited ${formatUnits(amount)} ${asset.symbol}`
+                : `Withdrew ${formatUnits(out)} ${asset.symbol}`,
+            rows: [
+              { label: "Vault market", value: `${asset.symbol} vault` },
+              { label: "Capital tranche", value: trancheLabel },
+              {
+                label: mode === "deposit" ? "Amount deposited" : "Shares redeemed",
+                value: mode === "deposit" ? `${formatUnits(amount)} ${asset.symbol}` : `${formatUnits(amount)} shares`,
+              },
+              {
+                label: mode === "deposit" ? "LP shares minted" : "Assets received",
+                value: mode === "deposit" ? `${formatUnits(out)} shares` : `${formatUnits(out)} ${asset.symbol}`,
+              },
+            ],
+            txHash,
+            recordedAt: new Date().toLocaleString(),
+            note: "Protected by 0.5% slippage guard against the quoted share preview.",
+            completedTitle: `${actionVerb} transaction complete`,
+            completedSteps: [
+              `${actionVerb} simulated against vault contract`,
+              "Signed in wallet & submitted to Stellar",
+              `Settled on-chain (${trancheLabel})`,
+            ],
+            toastText: text,
+            primaryHref: "/dashboard/history",
+            primaryLabel: "View Activity",
+          };
+        },
       });
-      setInput("");
-      await load();
-    } catch (e) {
-      setErr(explainV3Error(e));
     } finally {
       setBusy(false);
     }
@@ -152,11 +210,38 @@ export default function VaultPage() {
     setBusy(true);
     setErr(null);
     try {
-      const hash = await setupAsset(manifest, asset, wallet.address, null, false);
-      setMsg({ text: `Added the ${asset.symbol} trustline`, txHash: hash });
-      await load();
-    } catch (e) {
-      setErr(explainV3Error(e));
+      await flow.run({
+        title: `Adding ${asset.symbol} trustline`,
+        summary: [
+          { label: "Asset", value: asset.symbol },
+          { label: "Action", value: "Enable Stellar SAC trustline" },
+        ],
+        steps: [
+          `Build ${asset.symbol} changeTrust transaction`,
+          "Sign in wallet",
+          "Confirm trustline on Stellar",
+        ],
+        execute: async (advance) => {
+          advance(1, "Waiting for wallet signature…");
+          const hash = await setupAsset(manifest, asset, wallet.address, null, false);
+          advance(2, "Confirming trustline on Stellar Testnet…");
+          const text = `Added the ${asset.symbol} trustline`;
+          setMsg({ text, txHash: hash });
+          await load();
+          return {
+            title: `${asset.symbol} trustline receipt`,
+            serial: `STELLAR TESTNET · TRUSTLINE / ${asset.symbol}`,
+            headline: `Enabled ${asset.symbol} trustline`,
+            rows: [{ label: "Asset", value: asset.symbol }],
+            txHash: hash,
+            recordedAt: new Date().toLocaleString(),
+            note: "Your wallet can now receive and deposit this asset on Stellar Testnet.",
+            completedTitle: "Trustline enabled",
+            completedSteps: ["Built Stellar trustline transaction", "Signed in wallet & settled on-chain"],
+            toastText: text,
+          };
+        },
+      });
     } finally {
       setBusy(false);
     }
