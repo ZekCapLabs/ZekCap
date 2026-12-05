@@ -779,8 +779,8 @@ section.fin .fin-art{-webkit-mask-image:linear-gradient(transparent 40px,#000 26
 /* circular theme toggle + topbar 3-col layout + network pill */
 .v11-theme svg{flex:0 0 auto;animation:themeSpin .55s cubic-bezier(.2,.7,.2,1)}
 .brand .brand-mark{width:34px;height:34px;flex:none;display:block;border-radius:50%;object-fit:cover}
-.passport-top .brand .brand-mark{width:16px;height:16px}
-@media(max-width:760px){.v11-art-passport .passport-top .brand .brand-mark{width:12px;height:12px}}
+.passport-top .brand .brand-mark{width:24px;height:24px}
+@media(max-width:760px){.v11-art-passport .passport-top .brand .brand-mark{width:14px;height:14px}}
 @media(min-width:360px){.v11-theme,.landingnav .v11-theme{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;justify-content:center}}
 @media(max-width:640px){.landingnav{align-items:center}.v11-header-actions{gap:6px}.v11-header-actions .v11-theme{min-width:40px;padding:8px}}
 html.theme-fade *{transition:background-color .4s,color .4s,border-color .4s,fill .4s,stroke .4s!important}
