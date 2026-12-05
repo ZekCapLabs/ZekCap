@@ -34,6 +34,7 @@ export function GuidedTour() {
   const [rect, setRect] = useState<RectBox | null>(null);
   const [vp, setVp] = useState({ w: 1280, h: 800 });
   const autoCheckedRef = useRef(false);
+  const layerRef = useRef<HTMLDivElement>(null);
 
   const active = tourOpen && pathname !== "/";
   const idx = Math.max(0, Math.min(TOUR_STEPS.length - 1, tourStep));
@@ -84,10 +85,12 @@ export function GuidedTour() {
 
   const measure = useCallback(
     (scrollTarget: boolean) => {
-      setVp({ w: window.innerWidth, h: window.innerHeight });
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      setVp((prev) => (prev.w === nextW && prev.h === nextH ? prev : { w: nextW, h: nextH }));
       const el = document.querySelector(step.selector) as HTMLElement | null;
       if (!el) {
-        setRect(null);
+        setRect((prev) => (prev === null ? prev : null));
         return false;
       }
       if (scrollTarget) {
@@ -96,10 +99,18 @@ export function GuidedTour() {
       }
       const r = el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) {
-        setRect(null);
+        setRect((prev) => (prev === null ? prev : null));
         return false;
       }
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+      setRect((prev) =>
+        prev &&
+        Math.abs(prev.top - r.top) < 0.5 &&
+        Math.abs(prev.left - r.left) < 0.5 &&
+        Math.abs(prev.width - r.width) < 0.5 &&
+        Math.abs(prev.height - r.height) < 0.5
+          ? prev
+          : { top: r.top, left: r.left, width: r.width, height: r.height }
+      );
       return true;
     },
     [step.selector]
@@ -110,23 +121,38 @@ export function GuidedTour() {
     let cancelled = false;
     let scrolled = false;
     let attempts = 0;
+    let retryTimer = 0;
+    let moveRaf = 0;
     const tryFind = () => {
       if (cancelled) return;
       const found = measure(!scrolled);
       if (found) scrolled = true;
       attempts += 1;
-      if (!found && attempts < 25) window.setTimeout(tryFind, 80);
+      if (!found && attempts < 25) retryTimer = window.setTimeout(tryFind, 80);
     };
     tryFind();
-    const onMove = () => measure(false);
-    window.addEventListener("resize", onMove);
-    window.addEventListener("scroll", onMove, true);
-    const mo = new MutationObserver(onMove);
+    const scheduleMeasure = () => {
+      if (cancelled || moveRaf) return;
+      moveRaf = window.requestAnimationFrame(() => {
+        moveRaf = 0;
+        if (!cancelled) measure(false);
+      });
+    };
+    const onMutation: MutationCallback = (muts) => {
+      const layer = layerRef.current;
+      if (layer && muts.every((m) => layer.contains(m.target))) return;
+      scheduleMeasure();
+    };
+    window.addEventListener("resize", scheduleMeasure);
+    window.addEventListener("scroll", scheduleMeasure, true);
+    const mo = new MutationObserver(onMutation);
     mo.observe(document.body, { childList: true, subtree: true });
     return () => {
       cancelled = true;
-      window.removeEventListener("resize", onMove);
-      window.removeEventListener("scroll", onMove, true);
+      if (retryTimer) window.clearTimeout(retryTimer);
+      if (moveRaf) window.cancelAnimationFrame(moveRaf);
+      window.removeEventListener("resize", scheduleMeasure);
+      window.removeEventListener("scroll", scheduleMeasure, true);
       mo.disconnect();
     };
   }, [active, pathname, step.route, step.id, measure]);
@@ -168,7 +194,7 @@ export function GuidedTour() {
   const isLast = idx === TOUR_STEPS.length - 1;
 
   return (
-    <div aria-live="polite" className="z-tour-layer">
+    <div ref={layerRef} aria-live="polite" className="z-tour-layer">
       {rect && (
         <div
           aria-hidden="true"

@@ -21,7 +21,20 @@ import {
   type IconName,
 } from "./art";
 
-const html = (s: string) => ({ __html: s });
+const HTML_CACHE = new Map<string, { __html: string }>();
+const MAX_HTML_CACHE = 256;
+
+/** Reuses the same `{ __html }` identity for static SVG strings so React never rewrites DOM nodes on re-render. */
+export function staticHtml(s: string): { __html: string } {
+  let cached = HTML_CACHE.get(s);
+  if (!cached) {
+    cached = { __html: s };
+    if (HTML_CACHE.size < MAX_HTML_CACHE) HTML_CACHE.set(s, cached);
+  }
+  return cached;
+}
+
+const html = staticHtml;
 
 export function Icon({ name, className = "icon" }: { name: IconName; className?: string }) {
   return (

@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAppContext } from "../WalletContext";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { formatZusd, shortenHash } from "../../lib/amounts";
-import { Icon, Logo, Notice, Tag } from "./ui";
+import { Icon, Logo, Notice, Tag, staticHtml } from "./ui";
 import { MOON, SIDEBAR_TOGGLE, SUN, type IconName } from "./art";
 import { ZDialog, ZToast } from "./Dialog";
 import { TxFlowProvider } from "../v3/TxModals";
@@ -100,7 +100,7 @@ export function ThemeButton() {
   };
   return (
     <button type="button" className="v11-theme" onClick={onToggle} aria-label={label} title={label} aria-pressed={dark}>
-      <svg key={dark ? "sun" : "moon"} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dark ? SUN : MOON }} />
+      <svg key={dark ? "sun" : "moon"} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={staticHtml(dark ? SUN : MOON)} />
     </button>
   );
 }
@@ -302,7 +302,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
-                  dangerouslySetInnerHTML={{ __html: SIDEBAR_TOGGLE }}
+                  dangerouslySetInnerHTML={staticHtml(SIDEBAR_TOGGLE)}
                 />
               </button>
             </div>
