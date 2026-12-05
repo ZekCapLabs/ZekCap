@@ -310,15 +310,6 @@ export function installLandingMotion(root: HTMLElement, deckApi: MarketDeckApi):
         apply: (p) => (el.style.transform = `scaleX(${p})`),
       });
     });
-    const word = root.querySelector<HTMLElement>(".footer-word");
-    const foot = root.querySelector(".motion-footer");
-    if (word && foot) {
-      scrubs.push({
-        host: foot,
-        range: (r, vh) => clamp((vh - r.top) / Math.max(1, r.height)),
-        apply: (p) => (word.style.transform = `translateX(${lerp(-8, 0, p)}%)`),
-      });
-    }
     const fin = root.querySelector(".fin");
     if (fin) {
       fin.querySelectorAll<HTMLElement>("[data-speed]").forEach((el) => {

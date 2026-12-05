@@ -3,9 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAppContext } from "@/components/WalletContext";
-import { STATE_LABEL } from "@/components/v3/LoanActions";
+import { LoanTxLinks, STATE_LABEL } from "@/components/v3/LoanActions";
 import { usePassportV3 } from "@/lib/passport-v3";
 import { isOpen, useV3Account } from "@/lib/v3-account";
+import { loanSlugKey } from "@/lib/v3-tx";
 import { LoanState, TIERS, Tranche, V3_ASSETS, fmtDate, formatUnits, formatUsd, hasV3, vaultClient, type V3AssetInfo } from "@/lib/v3";
 import { ArrowLink, Bento, Card, Coin, Kpi, Kv, Mark, Notice, PageHeader, Tag } from "@/components/zui/ui";
 import { LoanChart } from "@/components/zui/LoanChart";
@@ -113,10 +114,13 @@ export default function HistoryPage() {
                     <th>Due</th>
                     <th>Closed</th>
                     <th>Outcome</th>
+                    <th>Tx</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {loans.map((r) => (
+                  {loans.map((r) => {
+                    const tx = account.txMap[loanSlugKey(r.asset.slug, r.loan.id)];
+                    return (
                     <tr key={`${r.asset.key}-${r.loan.id}`}>
                       <td>
                         <Link href={`/dashboard/loans/${r.asset.slug}-${r.loan.id}`}>
@@ -134,8 +138,13 @@ export default function HistoryPage() {
                           {r.loan.settled_at > r.loan.due_at && r.loan.state === LoanState.Repaid ? " (late)" : ""}
                         </Tag>
                       </td>
+                      <td>
+                        <LoanTxLinks tx={tx} compact />
+                        {(!tx || (!tx.repayTxHash && !tx.borrowTxHash && !tx.lastTxHash)) && "-"}
+                      </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

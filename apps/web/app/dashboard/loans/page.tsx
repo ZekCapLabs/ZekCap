@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
-import { LoanActions, STATE_LABEL, TxNotice } from "@/components/v3/LoanActions";
+import { LoanActions, LoanTxLinks, STATE_LABEL, TxNotice } from "@/components/v3/LoanActions";
 import { usePassportV3 } from "@/lib/passport-v3";
 import { isOpen, useV3Account, type LoanRow } from "@/lib/v3-account";
 import { LoanState, TIERS, fmtDate, formatUnits } from "@/lib/v3";
@@ -22,12 +22,14 @@ export default function MyLoansPage() {
   const account = useV3Account(manifest, wallet?.address ?? null, passport);
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ text: string; txHash: string } | null>(null);
+  const [recentMsg, setRecentMsg] = useState<{ key: string; text: string; txHash: string } | null>(null);
 
   const loans = useMemo(() => [...account.loans].sort((a, b) => Number(b.loan.opened_at - a.loan.opened_at)), [account.loans]);
   const open = loans.filter((r) => isOpen(r.loan));
   const filtered = loans.filter((r) => filter === "all" || (filter === "active" ? isOpen(r.loan) : !isOpen(r.loan)));
   const sel = filtered.find((r) => keyOf(r) === selected) ?? filtered[0] ?? null;
+  const selKey = sel ? keyOf(sel) : null;
+  const selTx = selKey ? account.txMap[selKey] : undefined;
   const t = sel ? TIERS[sel.loan.tier_id] : null;
   const days = sel ? Number((sel.loan.due_at - sel.loan.opened_at) / 86_400n) : 0;
 
@@ -53,7 +55,7 @@ export default function MyLoansPage() {
         </Notice>
       )}
       {account.error && <Notice tone="danger">Could not read the chain: {account.error}</Notice>}
-      <TxNotice msg={msg} />
+      <TxNotice msg={!selKey || recentMsg?.key !== selKey ? recentMsg : null} />
       <Bento>
         <Kpi span={4} label="Active principal" value={usdWhole(open.reduce((s, r) => s + r.loan.booked_usd, 0n))} desc="USD booked at origination" shape="circle" />
         <Kpi span={4} label="Active loans" value={String(open.length).padStart(2, "0")} desc="Open positions, max 8" shape="square" />
@@ -129,6 +131,7 @@ export default function MyLoansPage() {
                   </div>
                 ))}
               </div>
+              {recentMsg && selKey === recentMsg.key && <TxNotice msg={recentMsg} />}
               {isOpen(sel.loan) && manifest && wallet && sel.loan.borrower === wallet.address && (
                 <LoanActions
                   manifest={manifest}
@@ -137,11 +140,12 @@ export default function MyLoansPage() {
                   balances={account.balances}
                   compact
                   onDone={async (m) => {
-                    setMsg(m);
+                    setRecentMsg({ key: keyOf(sel), ...m });
                     await account.refresh();
                   }}
                 />
               )}
+              <LoanTxLinks tx={selTx} showHash />
               <ArrowLink href={`/dashboard/loans/${keyOf(sel)}`}>Full loan details</ArrowLink>
             </>
           ) : (

@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Card, Coin, Gem, Icon, Kv, Notice, NumberControl, PageHeader, SmallCheck, Tag } from "@/components/zui/ui";
+import { ArrowLink, Bento, BlockArt, Card, Coin, Gem, Icon, Kv, Notice, NumberControl, PageHeader, SmallCheck, Tag } from "@/components/zui/ui";
 import { zuiToast } from "@/components/zui/Dialog";
 import { useAppContext } from "@/components/WalletContext";
 import { usePassportV3, screenTier, SCREEN_LABELS } from "@/lib/passport-v3";
 import { useV3Account } from "@/lib/v3-account";
 import { proveV3InWorker, type ProofV3 } from "@/lib/prove-v3";
 import { PriceMovedError, signAndSendChecked, signedTransferAmount, waitForFreshOraclePrice } from "@/lib/send-checked";
+import { shortenHash } from "@/lib/amounts";
+import { extractSentTxHash, loanSlugKey, recordLoanTx } from "@/lib/v3-tx";
 import { randomNonceDecimal } from "@/lib/passport";
 import {
   DAY,
@@ -90,7 +91,18 @@ export default function BorrowV3Page() {
   const [stage, setStage] = useState<string | null>(null);
   const [proof, setProof] = useState<(ProofV3 & { key: string; expiry: bigint }) | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [done, setDone] = useState<{ text: string; txHash: string; loanId?: string } | null>(null);
+  const [done, setDone] = useState<{
+    text: string;
+    txHash: string;
+    loanId: string;
+    idNum: string;
+    assetSymbol: string;
+    tierName: string;
+    netReceived: string;
+    lockedXlm: string;
+    totalDue: string;
+    dueAt: string;
+  } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const ready = hasV3(manifest);
@@ -253,16 +265,28 @@ export default function BorrowV3Page() {
         if (signedXlm !== null && (await readQuote()).required_xlm !== signedXlm) throw new PriceMovedError();
       });
       const loan = sent.result.unwrap();
-      setDone({
+      const txHash = extractSentTxHash(sent, tx);
+      const slugId = loanSlugKey(asset.slug, loan.id);
+      recordLoanTx(wallet.address, slugId, "borrow", txHash);
+      const receipt = {
         text: `You received ${formatUnits(loan.net_received)} ${asset.symbol} and locked ${formatUnits(loan.locked_xlm)} XLM`,
-        txHash: sent.sendTransactionResponse?.hash ?? "",
-        loanId: `${asset.slug}-${loan.id}`,
-      });
+        txHash,
+        loanId: slugId,
+        idNum: loan.id.toString(),
+        assetSymbol: asset.symbol,
+        tierName: TIERS[tierId].name,
+        netReceived: formatUnits(loan.net_received),
+        lockedXlm: formatUnits(loan.locked_xlm),
+        totalDue: formatUnits(loan.principal + loan.interest + loan.premium),
+        dueAt: fmtDate(loan.due_at),
+      };
+      setDone(receipt);
       setProof(null);
-      zuiToast(`Loan opened: ${formatUnits(loan.net_received)} ${asset.symbol}`);
+      zuiToast(`Loan #${loan.id.toString()} opened: ${receipt.netReceived} ${asset.symbol}`);
       // The onboarding guide ends with the first loan.
       if (tourOpen) closeTour(true);
-      await Promise.all([loadMarket(), account.refresh()]);
+      void Promise.all([loadMarket(), account.refresh()]);
+      router.push(`/dashboard/loans/${slugId}?opened=1${txHash ? `&tx=${encodeURIComponent(txHash)}` : ""}`);
     } catch (e) {
       setErr(explainV3Error(e));
     } finally {
@@ -311,7 +335,63 @@ export default function BorrowV3Page() {
         desc="Lock XLM and borrow one of four test assets. Your passport proves you pass the tier screen without showing your numbers."
       />
       {manifest && !ready && <Notice tone="warning">V3 markets are not in this deployment.</Notice>}
-      <div className="bento v7-borrow-z v13-borrow">
+      {done ? (
+        <Bento>
+          <section className="z-card z-solid c12 z-row">
+            <BlockArt />
+            <div className="z-grow">
+              <small>
+                Transaction confirmed · {done.assetSymbol} loan #{done.idNum}
+              </small>
+              <div className="z-huge">
+                +{done.netReceived} <span>{done.assetSymbol}</span>
+              </div>
+              <small>{done.text}. Opening your loan account…</small>
+            </div>
+            <div className="row wrap">
+              <button
+                type="button"
+                className="primary"
+                onClick={() =>
+                  router.push(`/dashboard/loans/${done.loanId}?opened=1${done.txHash ? `&tx=${encodeURIComponent(done.txHash)}` : ""}`)
+                }
+              >
+                Open loan #{done.idNum} <Icon name="arrow" />
+              </button>
+              {done.txHash && (
+                <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
+                  View transaction <Icon name="external" />
+                </a>
+              )}
+            </div>
+          </section>
+          <Card span={12} title="Borrow receipt" side={<Tag tone="green">Confirmed on Stellar</Tag>}>
+            <Kv k="Loan account" v={`${done.assetSymbol} #${done.idNum}`} />
+            <Kv k="Collateral tier" v={done.tierName} />
+            <Kv k="Net received" v={`${done.netReceived} ${done.assetSymbol}`} />
+            <Kv k="Locked collateral" v={`${done.lockedXlm} XLM`} />
+            <Kv k="Total due at term" v={`${done.totalDue} ${done.assetSymbol}`} />
+            <Kv k="Scheduled due date" v={done.dueAt} />
+            {done.txHash && (
+              <Kv
+                k="Transaction"
+                v={
+                  <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
+                    {shortenHash(done.txHash)} <Icon name="external" />
+                  </a>
+                }
+              />
+            )}
+            <div className="row wrap" style={{ marginTop: 14 }}>
+              <ArrowLink href="/dashboard/loans">All loans</ArrowLink>
+              <button type="button" className="small" onClick={() => setDone(null)}>
+                Take another loan
+              </button>
+            </div>
+          </Card>
+        </Bento>
+      ) : (
+        <div className="bento v7-borrow-z v13-borrow">
         <div className="c7 z-stack">
           <Card
             span={12}
@@ -501,23 +581,6 @@ export default function BorrowV3Page() {
           </div>
 
           {err && <Notice tone="danger">{err}</Notice>}
-          {done && (
-            <div className="z-done stack">
-              <Notice tone="success">{done.text}.</Notice>
-              <div className="row wrap">
-                {done.loanId && (
-                  <Link className="v13-link" href={`/dashboard/loans/${done.loanId}`}>
-                    Open the loan <Icon name="arrow" />
-                  </Link>
-                )}
-                {done.txHash && (
-                  <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(done.txHash)}>
-                    View transaction <Icon name="external" />
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
 
           {!wallet ? (
             <button type="button" className="primary block" onClick={() => void connectWallet()} disabled={walletBusy}>
@@ -575,7 +638,8 @@ export default function BorrowV3Page() {
           )}
           <small>The proof is made in your browser. Income, debt and assets are not sent anywhere; the chain sees only the public signals.</small>
         </aside>
-      </div>
+        </div>
+      )}
     </>
   );
 }

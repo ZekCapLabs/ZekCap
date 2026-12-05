@@ -429,9 +429,7 @@ dialog:has(#searchResults){width:min(720px,calc(100% - 30px))}
 #identity-section{padding-bottom:clamp(36px,4vw,64px)}
 #credit-section{padding-top:clamp(40px,5vw,72px)}
 .mkx.is-pinned .mkx-pin{min-height:0;padding-block:16px}
-.ft.motion-footer{background:#12141a;color:#f3f0e8;border-top:0;padding:0;overflow:hidden}
-.ft-tiles{display:flex;height:clamp(28px,3vw,40px);overflow:hidden}
-.ft-tiles i{flex:0 0 auto;height:100%;aspect-ratio:1;display:block}
+.ft.motion-footer{background:#12141a;color:#f3f0e8;border-top:0;padding:0 0 16px;overflow:hidden}
 .ft-inner{max-width:1240px;margin:0 auto;padding:0 clamp(20px,3vw,32px)}
 .ft .ft-grid{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:32px;padding:56px 0 40px}
 .ft .ft-grid nav{display:grid;gap:12px;align-content:start}
@@ -444,9 +442,9 @@ dialog:has(#searchResults){width:min(720px,calc(100% - 30px))}
 .ft-pill{display:inline-flex;align-items:center;gap:8px;width:max-content;border:1px solid #3a3f4d;border-radius:99px;padding:6px 14px;font:11px ui-monospace,monospace;letter-spacing:.08em;color:#f3f0e8}
 .ft-pill i{width:7px;height:7px;border-radius:50%;background:#f6c431;animation:beta-pulse 1.8s ease-in-out infinite}
 .ft-bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid #2a2e3a;padding:18px 0;font-size:12px;color:#9aa0b0}
-.ft-bottom button{background:transparent;color:#f3f0e8;border:1px solid #3a3f4d;border-radius:99px;padding:6px 14px}
-.ft-bottom button:hover{background:#f6c431;color:#17181c;border-color:#f6c431}
-.ft .footer-word{-webkit-text-stroke:1px #4b5266;margin-top:6px;margin-bottom:-.14em;line-height:.85}
+.ft .ft-bottom button{background:transparent;color:#f3f0e8;border:1px solid #3a3f4d;border-radius:99px;padding:6px 14px}
+.ft .ft-bottom button.small:not(.primary):not(.ghost){background:transparent;color:#f3f0e8;border-color:#3a3f4d}
+.ft .ft-bottom button:hover,.ft .ft-bottom button.small:not(.primary):not(.ghost):hover{background:#f6c431;color:#17181c;border-color:#f6c431}
 @media(max-width:760px){.ft .ft-grid{grid-template-columns:1fr 1fr;padding-top:40px}.ft .ft-grid>div:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.ft-pill i{animation:none}}
 

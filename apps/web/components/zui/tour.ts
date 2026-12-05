@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAppContext } from "../WalletContext";
 
 export interface TourStep {
@@ -82,14 +82,31 @@ export const TOUR_STEPS: TourStep[] = [
 
 export const tourIndex = (id: string) => TOUR_STEPS.findIndex((s) => s.id === id);
 
-/** Moves the open guide past `stepId` once `done` turns true. */
-export function useTourAdvance(stepId: string, done: boolean) {
+/**
+ * Moves the open guide past `stepId` once `done` turns from false to true while viewing that step.
+ * Pre-completed steps (e.g. an already connected wallet or funded account) stay readable instead of auto-skipping.
+ */
+export function useTourAdvance(stepId: string, done: boolean, ready = true) {
   const { tourOpen, tourStep, setTourStep } = useAppContext();
+  const armed = useRef(false);
+  const wasDone = useRef(false);
+
   useEffect(() => {
-    if (!tourOpen || !done) return;
     const i = tourIndex(stepId);
-    if (i < 0 || tourStep !== i) return;
+    if (!tourOpen || i < 0 || tourStep !== i) {
+      armed.current = false;
+      return;
+    }
+    if (!ready) return;
+    if (!armed.current) {
+      armed.current = true;
+      wasDone.current = done;
+      return;
+    }
+    const completedNow = !wasDone.current && done;
+    wasDone.current = done;
+    if (!completedNow) return;
     const t = setTimeout(() => setTourStep(i + 1), 900);
     return () => clearTimeout(t);
-  }, [tourOpen, tourStep, setTourStep, stepId, done]);
+  }, [tourOpen, tourStep, setTourStep, stepId, done, ready]);
 }

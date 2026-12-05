@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
-import { LoanActions, STATE_LABEL, TxNotice, loanDue } from "@/components/v3/LoanActions";
+import { LoanActions, LoanTxLinks, STATE_LABEL, TxNotice, loanDue } from "@/components/v3/LoanActions";
 import {
   LoanState,
   TIERS,
@@ -11,6 +11,7 @@ import {
   assetIssuer,
   explainV3Error,
   explorerContract,
+  explorerTx,
   fetchBalances,
   fmtDate,
   formatUnits,
@@ -20,6 +21,8 @@ import {
   parseUnits,
   type WalletBalances,
 } from "@/lib/v3";
+import { shortenHash } from "@/lib/amounts";
+import { extractSentTxHash, fetchV3LoanTxMap, loanSlugKey, recordLoanTx, type LoanTxSummary } from "@/lib/v3-tx";
 import type { LoanRow } from "@/lib/v3-account";
 import { ArrowLink, BlockArt, Bento, Card, Icon, Kv, Notice, PageHeader, Tag } from "@/components/zui/ui";
 
@@ -31,8 +34,16 @@ export default function LoanPage() {
   const [balances, setBalances] = useState<WalletBalances | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; txHash: string } | null>(null);
+  const [txSummary, setTxSummary] = useState<LoanTxSummary | null>(null);
+  const [openedBanner, setOpenedBanner] = useState<{ opened: boolean; txHash: string }>({ opened: false, txHash: "" });
   const [payInput, setPayInput] = useState("");
   const [paying, setPaying] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    setOpenedBanner({ opened: q.get("opened") === "1", txHash: q.get("tx") ?? "" });
+  }, []);
 
   const raw = decodeURIComponent(params.id ?? "");
   const dash = raw.lastIndexOf("-");
@@ -48,8 +59,12 @@ export default function LoanPage() {
       const loan = r.unwrap();
       const h = loan.state === LoanState.Active || loan.state === LoanState.Liquidating ? (await m.health({ loan_id: loanId })).result : null;
       setRow({ asset, loan, health: h && h.isOk() ? h.unwrap() : null });
-      const rc = (await m.get_recovery({ loan_id: loanId })).result;
+      const [rc, txMap] = await Promise.all([
+        m.get_recovery({ loan_id: loanId }).then((res) => res.result),
+        fetchV3LoanTxMap(manifest, loan.borrower, [{ asset, loan }]).catch(() => ({}) as Record<string, LoanTxSummary>),
+      ]);
       setRecovery(rc ? { owed: rc.owed, paid: rc.paid } : null);
+      setTxSummary(txMap[loanSlugKey(asset.slug, loan.id)] ?? null);
       if (wallet) setBalances(await fetchBalances(wallet.address, assetIssuer(manifest)));
     } catch (e) {
       setErr(explainV3Error(e));
@@ -70,7 +85,9 @@ export default function LoanPage() {
       const tx = await marketClient(manifest, asset, wallet.address).resolve_default({ payer: wallet.address, loan_id: loanId, amount });
       if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
       const sent = await tx.signAndSend();
-      setMsg({ text: `Paid ${formatUnits(amount)} ${asset.symbol} against the shortfall`, txHash: sent.sendTransactionResponse?.hash ?? "" });
+      const txHash = extractSentTxHash(sent, tx);
+      recordLoanTx(wallet.address, loanSlugKey(asset.slug, loanId), "resolve_default", txHash);
+      setMsg({ text: `Paid ${formatUnits(amount)} ${asset.symbol} against the shortfall`, txHash });
       setPayInput("");
       await load();
     } catch (e) {
@@ -97,6 +114,9 @@ export default function LoanPage() {
   const tier = loan ? TIERS[loan.tier_id] : null;
   const days = loan ? Number((loan.due_at - loan.opened_at) / 86_400n) : 0;
   const sym = asset.symbol;
+  const borrowTx = openedBanner.txHash || txSummary?.borrowTxHash || "";
+  const repayTx = txSummary?.repayTxHash || (loan?.state === LoanState.Repaid ? msg?.txHash ?? "" : "");
+  const latestTx = msg?.txHash || txSummary?.lastTxHash || "";
 
   return (
     <>
@@ -108,6 +128,16 @@ export default function LoanPage() {
         actions={<ArrowLink href="/dashboard/loans">All loans</ArrowLink>}
       />
       {err && <Notice tone="danger">{err}</Notice>}
+      {openedBanner.opened && loan && (
+        <Notice tone="success">
+          Loan #{loan.id.toString()} confirmed on Stellar ({formatUnits(loan.net_received)} {sym} received, {formatUnits(loan.locked_xlm)} XLM locked).{" "}
+          {borrowTx && (
+            <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(borrowTx)}>
+              View transaction ({shortenHash(borrowTx)}) <Icon name="external" />
+            </a>
+          )}
+        </Notice>
+      )}
       <TxNotice msg={msg} />
       {loan && row && (
         <Bento>
@@ -137,6 +167,36 @@ export default function LoanPage() {
             <Kv k="Reserve" v={`${formatUnits(loan.reserve)} ${sym}`} />
             <Kv k="Booked value at opening" v={formatUsd(loan.booked_usd)} />
             {loan.settled_at > 0n && <Kv k="Closed" v={fmtDate(loan.settled_at)} />}
+            {borrowTx && (
+              <Kv
+                k="Opening tx"
+                v={
+                  <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(borrowTx)}>
+                    {shortenHash(borrowTx)} <Icon name="external" />
+                  </a>
+                }
+              />
+            )}
+            {repayTx && (
+              <Kv
+                k="Repayment tx"
+                v={
+                  <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(repayTx)}>
+                    {shortenHash(repayTx)} <Icon name="external" />
+                  </a>
+                }
+              />
+            )}
+            {latestTx && latestTx !== borrowTx && latestTx !== repayTx && (
+              <Kv
+                k="Latest tx"
+                v={
+                  <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(latestTx)}>
+                    {shortenHash(latestTx)} <Icon name="external" />
+                  </a>
+                }
+              />
+            )}
           </Card>
 
           <Card span={4} title="Collateral position">
@@ -181,7 +241,17 @@ export default function LoanPage() {
             ) : open ? (
               <small>Only the borrower wallet can repay or add collateral from here.</small>
             ) : (
-              <Tag tone={loan.state === LoanState.Repaid ? "green" : "amber"}>{STATE_LABEL[loan.state]}</Tag>
+              <div className="stack">
+                <Tag tone={loan.state === LoanState.Repaid ? "green" : "amber"}>{STATE_LABEL[loan.state]}</Tag>
+                <LoanTxLinks
+                  tx={{
+                    repayTxHash: repayTx || undefined,
+                    borrowTxHash: borrowTx || undefined,
+                    lastTxHash: latestTx || undefined,
+                    actions: [],
+                  }}
+                />
+              </div>
             )}
           </Card>
 

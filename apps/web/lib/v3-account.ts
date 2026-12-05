@@ -22,6 +22,7 @@ import {
   type V3AssetInfo,
   type WalletBalances,
 } from "./v3";
+import { fetchV3LoanTxMap, type LoanTxSummary } from "./v3-tx";
 
 export interface LoanRow {
   asset: V3AssetInfo;
@@ -33,6 +34,7 @@ export interface V3Account {
   loading: boolean;
   error: string | null;
   loans: LoanRow[];
+  txMap: Record<string, LoanTxSummary>;
   history: CreditHistory | null;
   riskUsd: bigint | null;
   creditIdHex: string | null;
@@ -71,6 +73,7 @@ export function useV3Account(
     loading: false,
     error: null,
     loans: [],
+    txMap: {},
     history: null,
     riskUsd: null,
     creditIdHex: null,
@@ -86,6 +89,7 @@ export function useV3Account(
         fetchBalances(wallet, assetIssuer(manifest)),
         passport ? creditIdHexV3(passport, manifest.domains.creditDomainHex) : Promise.resolve(null),
       ]);
+      const txMapPromise = fetchV3LoanTxMap(manifest, wallet, loans).catch(() => ({} as Record<string, LoanTxSummary>));
       let history: CreditHistory | null = null;
       let riskUsd: bigint | null = null;
       if (cid) {
@@ -95,7 +99,8 @@ export function useV3Account(
         const r = (await ctrl.get_risk_usd({ credit_id: id })).result;
         riskUsd = r.isOk() ? r.unwrap() : null;
       }
-      setState({ loading: false, error: null, loans, history, riskUsd, creditIdHex: cid, balances });
+      const txMap = await txMapPromise;
+      setState({ loading: false, error: null, loans, txMap, history, riskUsd, creditIdHex: cid, balances });
     } catch (e) {
       setState((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : String(e) }));
     }

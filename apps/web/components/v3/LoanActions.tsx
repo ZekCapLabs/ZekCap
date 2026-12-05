@@ -17,7 +17,9 @@ import {
   setupAsset,
   type WalletBalances,
 } from "@/lib/v3";
-import { Notice } from "@/components/zui/ui";
+import { Icon, Notice } from "@/components/zui/ui";
+import { shortenHash } from "@/lib/amounts";
+import { extractSentTxHash, loanSlugKey, recordLoanTx, type LoanTxSummary } from "@/lib/v3-tx";
 
 export const STATE_LABEL: Record<number, string> = {
   [LoanState.Active]: "Active",
@@ -74,7 +76,12 @@ export function LoanActions({
       if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
       const sent = await tx.signAndSend();
       sent.result.unwrap();
-      return { text: `Repaid ${formatUnits(due)} ${asset.symbol}. ${formatUnits(loan.locked_xlm)} XLM is back in your wallet`, txHash: sent.sendTransactionResponse?.hash ?? "" };
+      const txHash = extractSentTxHash(sent, tx);
+      recordLoanTx(wallet, loanSlugKey(asset.slug, loan.id), "repay", txHash);
+      return {
+        text: `Repaid ${formatUnits(due)} ${asset.symbol}. ${formatUnits(loan.locked_xlm)} XLM is back in your wallet`,
+        txHash,
+      };
     });
 
   const buy = () =>
@@ -90,8 +97,10 @@ export function LoanActions({
       if (tx.simulation && "error" in tx.simulation) throw new Error(String(tx.simulation.error));
       const sent = await tx.signAndSend();
       sent.result.unwrap();
+      const txHash = extractSentTxHash(sent, tx);
+      recordLoanTx(wallet, loanSlugKey(asset.slug, loan.id), "add_collateral", txHash);
       setTopUp("");
-      return { text: `Added ${formatUnits(amount)} XLM to loan #${loan.id}`, txHash: sent.sendTransactionResponse?.hash ?? "" };
+      return { text: `Added ${formatUnits(amount)} XLM to loan #${loan.id}`, txHash };
     });
 
   return (
@@ -170,9 +179,48 @@ export function TxNotice({ msg }: { msg: { text: string; txHash: string } | null
       {msg.text}.{" "}
       {msg.txHash && (
         <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(msg.txHash)}>
-          View transaction
+          View transaction <Icon name="external" />
         </a>
       )}
     </Notice>
+  );
+}
+
+export function LoanTxLinks({
+  tx,
+  compact = false,
+  showHash = false,
+}: {
+  tx?: LoanTxSummary | null;
+  compact?: boolean;
+  showHash?: boolean;
+}) {
+  if (!tx) return null;
+  const { repayTxHash, borrowTxHash, lastTxHash } = tx;
+  if (!repayTxHash && !borrowTxHash && !lastTxHash) return null;
+
+  const label = (full: string, short: string, hash: string) => {
+    const base = compact ? short : full;
+    return showHash ? `${base} (${shortenHash(hash)})` : base;
+  };
+
+  return (
+    <span className="row wrap">
+      {repayTxHash && (
+        <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(repayTxHash)}>
+          {label("Repay transaction", "Repay", repayTxHash)} <Icon name="external" />
+        </a>
+      )}
+      {borrowTxHash && (
+        <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(borrowTxHash)}>
+          {label("Borrow transaction", "Borrow", borrowTxHash)} <Icon name="external" />
+        </a>
+      )}
+      {!repayTxHash && !borrowTxHash && lastTxHash && (
+        <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerTx(lastTxHash)}>
+          {label("View transaction", "View", lastTxHash)} <Icon name="external" />
+        </a>
+      )}
+    </span>
   );
 }

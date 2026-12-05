@@ -20,7 +20,7 @@ function safeNext(raw: string | null): string {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { manifest, wallet, walletBusy, connectWallet } = useAppContext();
+  const { manifest, wallet, walletChecked, walletBusy, connectWallet } = useAppContext();
   const passport = usePassportV3();
   const status = usePassportStatus();
   const [next, setNext] = useState("/dashboard/borrow");
@@ -66,9 +66,9 @@ export default function OnboardingPage() {
   const walletDone = Boolean(wallet);
   const funded = Boolean(balances?.exists && balances.xlm > 0n);
   const passportReady = Boolean(passport && status && status.rootActive !== false && !status.expired && status.ownerOk);
-  useTourAdvance("wallet", walletDone);
-  useTourAdvance("faucet", funded);
-  useTourAdvance("passport", Boolean(passport));
+  useTourAdvance("wallet", walletDone, walletChecked);
+  useTourAdvance("faucet", funded, walletChecked && (!wallet || balances !== null));
+  useTourAdvance("passport", Boolean(passport), walletChecked);
 
   const steps = [walletDone, funded, passportReady];
   const done = steps.filter(Boolean).length;

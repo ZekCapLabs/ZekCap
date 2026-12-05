@@ -50,6 +50,7 @@ interface AppContextValue {
   manifest: DeploymentManifest | null;
   manifestError: string | null;
   wallet: WalletConnection | null;
+  walletChecked: boolean;
   walletBusy: boolean;
   walletError: string | null;
   zusdBalance: bigint | null;
@@ -75,6 +76,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [manifest, setManifest] = useState<DeploymentManifest | null>(null);
   const [manifestError, setManifestError] = useState<string | null>(null);
   const [wallet, setWallet] = useState<WalletConnection | null>(null);
+  const [walletChecked, setWalletChecked] = useState(false);
   const [walletBusy, setWalletBusy] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [zusdBalance, setZusdBalance] = useState<bigint | null>(null);
@@ -238,6 +240,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       } catch (err: unknown) {
         if (!active) return;
         setManifestError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (active) setWalletChecked(true);
       }
     })();
 
@@ -296,6 +300,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         manifest,
         manifestError,
         wallet,
+        walletChecked,
         walletBusy,
         walletError,
         zusdBalance,

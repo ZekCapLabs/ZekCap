@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAppContext } from "./WalletContext";
 import { usePassportV3 } from "@/lib/passport-v3";
+import { assetIssuer, fetchBalances, hasV3 } from "@/lib/v3";
 import { TOUR_STEPS } from "./zui/tour";
 import { Icon } from "./zui/ui";
 
@@ -27,8 +28,9 @@ const CARD_H = 250;
 export function GuidedTour() {
   const pathname = usePathname();
   const router = useRouter();
-  const { tourOpen, tourStep, setTourStep, startTour, closeTour, wallet } = useAppContext();
+  const { manifest, tourOpen, tourStep, setTourStep, startTour, closeTour, wallet } = useAppContext();
   const passport = usePassportV3();
+  const [faucetFunded, setFaucetFunded] = useState(false);
   const [rect, setRect] = useState<RectBox | null>(null);
   const [vp, setVp] = useState({ w: 1280, h: 800 });
   const autoCheckedRef = useRef(false);
@@ -36,17 +38,37 @@ export function GuidedTour() {
   const active = tourOpen && pathname !== "/";
   const idx = Math.max(0, Math.min(TOUR_STEPS.length - 1, tourStep));
   const step = TOUR_STEPS[idx];
-  const stepDone = step.id === "wallet" ? Boolean(wallet) : step.id === "passport" ? Boolean(passport) : false;
 
-  // Auto-open once, on the first visited page that is part of the guide. Opening it on any
-  // other page would navigate away from a page the visitor asked for, e.g. /security-lab.
+  useEffect(() => {
+    if (!active || step.id !== "faucet" || !wallet || !hasV3(manifest)) return;
+    let cancelled = false;
+    fetchBalances(wallet.address, assetIssuer(manifest))
+      .then((b) => {
+        if (!cancelled) setFaucetFunded(Boolean(b.exists && b.xlm > 0n));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [active, step.id, wallet, manifest]);
+
+  const stepDone =
+    step.id === "wallet"
+      ? Boolean(wallet)
+      : step.id === "faucet"
+        ? Boolean(wallet) && faucetFunded
+        : step.id === "passport"
+          ? Boolean(passport)
+          : false;
+
+  // Auto-open once from step 01 when entering any onboarding/app tour route, without jumping past setup steps.
   useEffect(() => {
     if (autoCheckedRef.current || typeof window === "undefined") return;
     const matchIdx = TOUR_STEPS.findIndex((s) => s.route === pathname);
     if (matchIdx < 0) return;
     autoCheckedRef.current = true;
     try {
-      if (!window.localStorage.getItem(TOUR_SEEN_KEY)) startTour(matchIdx);
+      if (!window.localStorage.getItem(TOUR_SEEN_KEY)) startTour(0);
     } catch {
       /* storage blocked */
     }
