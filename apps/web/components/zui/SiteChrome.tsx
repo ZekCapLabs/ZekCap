@@ -18,17 +18,10 @@ export function SmartAppLink({
   children: React.ReactNode;
 }) {
   const target = getAppHref(href);
-  if (target.startsWith("http://") || target.startsWith("https://")) {
-    return (
-      <a className={className} href={target}>
-        {children}
-      </a>
-    );
-  }
   return (
-    <Link className={className} href={target}>
+    <a className={className} href={target}>
       {children}
-    </Link>
+    </a>
   );
 }
 

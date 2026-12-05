@@ -174,8 +174,9 @@ export function Landing() {
 
     const navigateTarget = (path: string) => {
       const cleanPath = path.split("?")[0]?.split("#")[0] ?? path;
-      const target = isAppOnlyPath(cleanPath) ? getAppHref(path) : path;
-      if (target.startsWith("http://") || target.startsWith("https://")) {
+      const appPath = isAppOnlyPath(cleanPath);
+      const target = appPath ? getAppHref(path) : path;
+      if (appPath || target.startsWith("http://") || target.startsWith("https://")) {
         window.location.assign(target);
         return;
       }
