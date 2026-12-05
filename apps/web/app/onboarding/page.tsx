@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Circle, Wallet } from "lucide-react";
 import { useAppContext } from "@/components/WalletContext";
-import { PassportImport, usePassportStatus } from "@/components/v3/PassportImport";
+import { usePassportStatus } from "@/components/v3/PassportImport";
 import { usePassportV3 } from "@/lib/passport-v3";
+import { fundWithFriendbot } from "@/lib/demo-access";
+import { assetIssuer, fetchBalances, formatUnits, hasV3, type WalletBalances } from "@/lib/v3";
+import { BlockArt, Bento, Card, Icon, Mark, Notice, PageHeader, Tag } from "@/components/zui/ui";
+import { PassportLoader } from "@/components/zui/PassportLoader";
+import { useTourAdvance } from "@/components/zui/tour";
+import { zuiToast } from "@/components/zui/Dialog";
 
 /** Only same-site paths, never `//host` or a scheme. */
 function safeNext(raw: string | null): string {
@@ -15,75 +20,154 @@ function safeNext(raw: string | null): string {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { manifest, wallet, walletBusy, walletError, connectWallet } = useAppContext();
+  const { manifest, wallet, walletBusy, connectWallet } = useAppContext();
   const passport = usePassportV3();
   const status = usePassportStatus();
   const [next, setNext] = useState("/dashboard/borrow");
+  const [balances, setBalances] = useState<WalletBalances | null>(null);
+  const [funding, setFunding] = useState(false);
+  const [fundErr, setFundErr] = useState<string | null>(null);
 
   useEffect(() => {
     setNext(safeNext(new URLSearchParams(window.location.search).get("next")));
   }, []);
 
-  const steps = [
-    { done: Boolean(wallet), label: "Wallet connected on Stellar Testnet" },
-    { done: Boolean(passport), label: "Passport imported and checked locally" },
-    { done: Boolean(status && status.rootActive && !status.expired), label: "Issuer root active on-chain, passport not expired" },
-    { done: Boolean(status && status.ownerOk), label: "Passport usable from this wallet" },
-  ];
-  const ready = steps.every((s) => s.done);
+  const readBalances = useCallback(async () => {
+    if (!wallet || !hasV3(manifest)) {
+      setBalances(null);
+      return;
+    }
+    try {
+      setBalances(await fetchBalances(wallet.address, assetIssuer(manifest)));
+    } catch {
+      setBalances(null);
+    }
+  }, [wallet, manifest]);
+
+  useEffect(() => {
+    void readBalances();
+  }, [readBalances]);
+
+  const fund = async () => {
+    if (!wallet) return;
+    setFunding(true);
+    setFundErr(null);
+    try {
+      await fundWithFriendbot(wallet.address);
+      await readBalances();
+      zuiToast("Testnet account funded with test XLM");
+    } catch (e) {
+      setFundErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setFunding(false);
+    }
+  };
+
+  const walletDone = Boolean(wallet);
+  const funded = Boolean(balances?.exists && balances.xlm > 0n);
+  const passportReady = Boolean(passport && status && status.rootActive !== false && !status.expired && status.ownerOk);
+  useTourAdvance("wallet", walletDone);
+  useTourAdvance("faucet", funded);
+  useTourAdvance("passport", Boolean(passport));
+
+  const steps = [walletDone, funded, passportReady];
+  const done = steps.filter(Boolean).length;
+  const ready = walletDone && passportReady;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
-      <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Get started</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Set up borrowing</h1>
-        <p className="mt-2 text-sm text-ink-2">
-          Two things: a wallet and a passport. No account or password. Each loan still needs its own proof and the
-          contracts decide; passing these steps is not a loan approval.
-        </p>
-      </header>
+    <>
+      <PageHeader
+        page="onboarding"
+        kicker="Workspace / Setup"
+        title="Getting started"
+        desc="Set up borrowing in three steps: a wallet, test XLM and a credit passport. No account or password."
+      />
+      <Bento>
+        <section className="z-card z-solid c12 z-row">
+          <BlockArt />
+          <div>
+            <small>Setup progress</small>
+            <div className="z-huge">
+              0{done}
+              <span> / 03</span>
+            </div>
+          </div>
+          <div className="z-grow">
+            <div className="v13-segments">
+              {steps.map((d, i) => (
+                <i key={i} className={d ? "done" : ""} />
+              ))}
+            </div>
+            <p>{done === 3 ? "All set. Continue to borrowing." : "Complete each step in any order your wallet allows."}</p>
+          </div>
+        </section>
 
-      <ol className="space-y-2">
-        {steps.map((s) => (
-          <li key={s.label} className="flex items-center gap-2 text-sm">
-            {s.done ? <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-brand" /> : <Circle aria-hidden="true" className="h-4 w-4 text-line-strong" />}
-            <span className={s.done ? "text-ink" : "text-muted"}>{s.label}</span>
-          </li>
-        ))}
-      </ol>
-
-      <section className="rounded-2xl border border-line-strong p-5 space-y-3">
-        <h2 className="text-sm font-medium text-ink">1. Wallet</h2>
-        {wallet ? (
-          <p className="font-mono text-xs text-ink-2 break-all">{wallet.address}</p>
-        ) : (
-          <button onClick={connectWallet} disabled={walletBusy} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink inline-flex items-center gap-2">
-            <Wallet aria-hidden="true" className="h-4 w-4" /> {walletBusy ? "Connecting..." : "Connect wallet"}
+        <article className={`z-card z-step c4 ${walletDone ? "is-done" : ""}`} data-tour="ob-wallet">
+          <div className="row between">
+            <span className="z-no">01</span>
+            {walletDone ? <Tag tone="green">Done</Tag> : <Tag>To do</Tag>}
+          </div>
+          <Mark kind="wallet" />
+          <h2>Connect your wallet</h2>
+          <p>{wallet ? <span className="z-mono-break">{wallet.address}</span> : "Use Varial set to Stellar Testnet. Signing is blocked on any other network."}</p>
+          <button
+            type="button"
+            className={walletDone ? "small block" : "primary block"}
+            onClick={() => void connectWallet()}
+            disabled={walletDone || walletBusy || !manifest}
+          >
+            {walletDone ? "Completed" : walletBusy ? "Connecting…" : "Connect wallet"}
           </button>
-        )}
-        {walletError && <p role="alert" className="text-sm text-danger">{walletError}</p>}
-        <p className="text-xs text-muted">
-          ZekCap never asks for a seed phrase. Signing is blocked unless the wallet is on {manifest?.networkPassphrase ?? "Stellar Testnet"}.
-        </p>
-      </section>
+        </article>
 
-      <section className="rounded-2xl border border-line-strong p-5 space-y-3">
-        <h2 className="text-sm font-medium text-ink">2. Passport (schema 3)</h2>
-        <PassportImport />
-      </section>
+        <article className={`z-card z-step c4 ${funded ? "is-done" : ""}`} data-tour="ob-faucet">
+          <div className="row between">
+            <span className="z-no">02</span>
+            {funded ? <Tag tone="green">Done</Tag> : <Tag>To do</Tag>}
+          </div>
+          <Mark kind="vault" />
+          <h2>Get test XLM</h2>
+          <p>
+            {funded && balances
+              ? `${formatUnits(balances.xlm)} test XLM in this account. You lock XLM as collateral.`
+              : "Friendbot funds a new Testnet account with free test XLM. No real funds move."}
+          </p>
+          <button type="button" className={funded ? "small block" : "primary block"} onClick={fund} disabled={!wallet || funded || funding}>
+            {funded ? "Completed" : funding ? "Funding…" : wallet ? "Fund with Friendbot" : "Connect a wallet first"}
+          </button>
+          {fundErr && <Notice tone="danger">{fundErr}</Notice>}
+        </article>
 
-      <button
-        onClick={() => router.push(next)}
-        disabled={!ready}
-        className="w-full rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-40 px-5 py-3 text-sm font-semibold text-brand-ink"
-      >
-        {ready ? "Continue" : "Finish the steps above"}
-      </button>
-      {!ready && wallet && (
-        <button onClick={() => router.push("/dashboard")} className="w-full text-sm text-muted underline underline-offset-4">
-          Skip to the dashboard (repay and manage open loans without a passport)
-        </button>
-      )}
-    </div>
+        <article className={`z-card z-step c4 ${passportReady ? "is-done" : ""}`} data-tour="ob-passport">
+          <div className="row between">
+            <span className="z-no">03</span>
+            {passportReady ? <Tag tone="green">Done</Tag> : passport ? <Tag tone="amber">Check</Tag> : <Tag>To do</Tag>}
+          </div>
+          <Mark kind="identity" />
+          <h2>Load a credit passport</h2>
+          <p>Never enter real financial data. The file holds your secret and stays in this browser.</p>
+          <PassportLoader compact />
+        </article>
+
+        <Card span={8} title="Private by design">
+          <p>
+            Income, debt, assets and your secret stay in this browser while the proof is made. The chain sees the public signals: credit ID,
+            allowance, amount, policy and binding hashes. Passing these steps is not a loan approval; each loan needs its own proof and the
+            contracts decide.
+          </p>
+          {passport && status && !status.ownerOk && <Notice tone="warning">{status.ownerNote}</Notice>}
+          {passport && status?.rootActive === false && (
+            <Notice tone="warning">The issuer root of this passport is not active. Ask the issuer for a refreshed path.</Notice>
+          )}
+        </Card>
+
+        <section className="z-card c4 z-center">
+          <button type="button" className="primary block" onClick={() => router.push(next)} data-tour="ob-continue">
+            Continue to borrowing <Icon name="arrow" />
+          </button>
+          <small>{ready ? "Your wallet and passport are ready." : "You can browse quotes before finishing setup."}</small>
+        </section>
+      </Bento>
+    </>
   );
 }

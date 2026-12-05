@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
 import { LoanActions, STATE_LABEL, TxNotice, loanDue } from "@/components/v3/LoanActions";
@@ -22,6 +21,7 @@ import {
   type WalletBalances,
 } from "@/lib/v3";
 import type { LoanRow } from "@/lib/v3-account";
+import { ArrowLink, BlockArt, Bento, Card, Icon, Kv, Notice, PageHeader, Tag } from "@/components/zui/ui";
 
 export default function LoanPage() {
   const params = useParams<{ id: string }>();
@@ -81,95 +81,140 @@ export default function LoanPage() {
   };
 
   if (!asset || loanId === null) {
-    return <p className="text-sm text-ink-2">Unknown loan. Links look like /dashboard/loans/tusdc-1.</p>;
+    return (
+      <PageHeader
+        page="loans"
+        kicker="Positions"
+        title="Loan not found"
+        desc="Links look like /dashboard/loans/tusdc-1."
+        actions={<ArrowLink href="/dashboard/loans">All loans</ArrowLink>}
+      />
+    );
   }
   const loan = row?.loan;
   const mine = loan && wallet && loan.borrower === wallet.address;
   const open = loan && (loan.state === LoanState.Active || loan.state === LoanState.Liquidating);
+  const tier = loan ? TIERS[loan.tier_id] : null;
+  const days = loan ? Number((loan.due_at - loan.opened_at) / 86_400n) : 0;
+  const sym = asset.symbol;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <Link href="/dashboard" className="text-sm text-brand underline underline-offset-4">Back to dashboard</Link>
-      <header>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">{asset.symbol} loan #{loanId.toString()}</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">
-          {loan ? `${formatUnits(loan.principal)} ${asset.symbol}` : "Loading..."}
-        </h1>
-        {loan && <p className="mt-1 text-sm text-ink-2">{STATE_LABEL[loan.state]} · {TIERS[loan.tier_id]?.name} tier · policy v{loan.policy_version}</p>}
-      </header>
-      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+    <>
+      <PageHeader
+        page="loans"
+        kicker={`Positions / ${loan ? STATE_LABEL[loan.state] : "Loading"}`}
+        title={`${sym} loan #${loanId.toString()}`}
+        desc={loan ? `${tier?.name} tier · policy v${loan.policy_version} · opened ${fmtDate(loan.opened_at)}` : "Reading the market contract…"}
+        actions={<ArrowLink href="/dashboard/loans">All loans</ArrowLink>}
+      />
+      {err && <Notice tone="danger">{err}</Notice>}
       <TxNotice msg={msg} />
+      {loan && row && (
+        <Bento>
+          <section className="z-card z-solid c12 z-row">
+            <BlockArt />
+            <div className="z-grow">
+              <small>{open ? "Outstanding principal" : "Original principal"}</small>
+              <div className="z-huge">
+                {formatUnits(loan.principal)} <span>{sym}</span>
+              </div>
+            </div>
+            <div>
+              <small>Scheduled due date</small>
+              <div className="z-big">{fmtDate(loan.due_at)}</div>
+              <small>
+                {days} day term · {tier ? Number(tier.terms.aprBps) / 100 : "?"}% fixed APR
+              </small>
+            </div>
+          </section>
 
-      {loan && (
-        <dl className="grid gap-x-8 gap-y-3 rounded-2xl border border-line-strong p-5 text-sm sm:grid-cols-2">
-          <R k="Principal" v={`${formatUnits(loan.principal)} ${asset.symbol}`} />
-          <R k="Received after reserve" v={`${formatUnits(loan.net_received)} ${asset.symbol}`} />
-          <R k="Interest (fixed)" v={`${formatUnits(loan.interest)} ${asset.symbol}`} />
-          <R k="Cover premium" v={`${formatUnits(loan.premium)} ${asset.symbol}`} />
-          <R k="Reserve" v={`${formatUnits(loan.reserve)} ${asset.symbol}`} />
-          <R k="Total to repay" v={`${formatUnits(row ? loanDue(row) : 0n)} ${asset.symbol}`} />
-          <R k="Locked XLM" v={formatUnits(loan.locked_xlm)} />
-          <R k="Collateral / maintenance" v={`${loan.collateral_bps / 100}% / ${loan.maintenance_bps / 100}%`} />
-          <R k="Booked value at opening" v={formatUsd(loan.booked_usd)} />
-          <R k="Opened" v={fmtDate(loan.opened_at)} />
-          <R k="Due" v={fmtDate(loan.due_at)} />
-          {row?.health && <R k="Health now" v={`${(Number(row.health.health_bps) / 100).toFixed(1)}%${row.health.liquidatable ? " (liquidatable)" : ""}${row.health.overdue ? " (overdue)" : ""}`} />}
-          {loan.settled_at > 0n && <R k="Closed" v={fmtDate(loan.settled_at)} />}
-          {recovery && <R k="Shortfall after sale" v={`${formatUnits(recovery.owed)} ${asset.symbol} still owed, ${formatUnits(recovery.paid)} paid`} />}
-        </dl>
-      )}
+          <Card span={4} title="Loan statement" side={<small>At origination</small>}>
+            <Kv k="Collateral tier" v={tier?.name ?? "?"} />
+            <Kv k="Term" v={`${days} days`} />
+            <Kv k="Received after reserve" v={`${formatUnits(loan.net_received)} ${sym}`} />
+            <Kv k="Interest (fixed)" v={`${formatUnits(loan.interest)} ${sym}`} />
+            <Kv k="Cover premium" v={`${formatUnits(loan.premium)} ${sym}`} />
+            <Kv k="Reserve" v={`${formatUnits(loan.reserve)} ${sym}`} />
+            <Kv k="Booked value at opening" v={formatUsd(loan.booked_usd)} />
+            {loan.settled_at > 0n && <Kv k="Closed" v={fmtDate(loan.settled_at)} />}
+          </Card>
 
-      {open && mine && manifest && row && (
-        <section className="rounded-2xl border border-line-strong p-5">
-          <LoanActions
-            manifest={manifest}
-            wallet={wallet!.address}
-            row={row}
-            balances={balances}
-            onDone={async (m) => {
-              setMsg(m);
-              await load();
-            }}
-          />
-        </section>
-      )}
-      {recovery && recovery.owed > 0n && wallet && manifest && (
-        <section className="rounded-2xl border border-warn-line p-5 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-ink">Pay the shortfall</h2>
-          <p className="text-xs text-ink-2">
-            The sale of the XLM did not cover this loan. Until the shortfall is paid, the passport cannot open new loans (unresolved
-            default). Anyone can pay; partial payments count.
-          </p>
-          <div className="flex gap-2">
-            <input
-              value={payInput}
-              onChange={(e) => setPayInput(e.target.value)}
-              inputMode="decimal"
-              aria-label={`Amount in ${asset.symbol}`}
-              placeholder={formatUnits(recovery.owed, 7, 7).replace(/,/g, "")}
-              className="flex-1 rounded-lg border border-line-strong bg-elevated px-3 py-2 font-mono text-ink"
-            />
-            <button onClick={payShortfall} disabled={paying} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-ink disabled:opacity-40">
-              {paying ? "Waiting for signature..." : "Pay"}
-            </button>
-          </div>
-        </section>
-      )}
-      {open && !mine && <p className="text-xs text-muted">Only the borrower wallet can repay or add collateral from here.</p>}
-      {manifest && (
-        <a className="text-xs text-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={explorerContract(manifest.contracts[asset.market].contractId)}>
-          Market contract on Stellar Expert
-        </a>
-      )}
-    </div>
-  );
-}
+          <Card span={4} title="Collateral position">
+            <div className="z-big">
+              {formatUnits(loan.locked_xlm)} <span>XLM</span>
+            </div>
+            <Kv k="Entry collateral ratio" v={`${loan.collateral_bps / 100}%`} />
+            <Kv k="Maintenance ratio" v={`${loan.maintenance_bps / 100}%`} />
+            {row.health && (
+              <Kv
+                k="Health now"
+                v={`${(Number(row.health.health_bps) / 100).toFixed(1)}%${row.health.liquidatable ? " (liquidatable)" : ""}${row.health.overdue ? " (overdue)" : ""}`}
+              />
+            )}
+            {manifest && (
+              <a className="v13-link" target="_blank" rel="noopener noreferrer" href={explorerContract(manifest.contracts[asset.market].contractId)}>
+                Market contract on Stellar Expert <Icon name="external" />
+              </a>
+            )}
+          </Card>
 
-function R({ k, v }: { k: string; v: string }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted">{k}</dt>
-      <dd className="font-mono text-right text-ink">{v}</dd>
-    </div>
+          <Card span={4} title="Repayment">
+            <small>Total due at term</small>
+            <div className="z-big">
+              {formatUnits(loanDue(row))} <span>{sym}</span>
+            </div>
+            <Kv k="Principal" v={formatUnits(loan.principal)} />
+            <Kv k="Interest and cover" v={formatUnits(loan.interest + loan.premium)} />
+            <Kv k="Collateral to return" v={`${formatUnits(loan.locked_xlm)} XLM`} />
+            {open && mine && manifest ? (
+              <LoanActions
+                manifest={manifest}
+                wallet={wallet!.address}
+                row={row}
+                balances={balances}
+                compact
+                onDone={async (m) => {
+                  setMsg(m);
+                  await load();
+                }}
+              />
+            ) : open ? (
+              <small>Only the borrower wallet can repay or add collateral from here.</small>
+            ) : (
+              <Tag tone={loan.state === LoanState.Repaid ? "green" : "amber"}>{STATE_LABEL[loan.state]}</Tag>
+            )}
+          </Card>
+
+          {recovery && recovery.owed > 0n && wallet && manifest && (
+            <Card span={12} title="Pay the shortfall">
+              <p>
+                The sale of the XLM did not cover this loan: {formatUnits(recovery.owed)} {sym} still owed, {formatUnits(recovery.paid)} paid.
+                Until the shortfall is paid, the passport cannot open new loans (unresolved default). Anyone can pay; partial payments count.
+              </p>
+              <div className="row">
+                <input
+                  value={payInput}
+                  onChange={(e) => setPayInput(e.target.value)}
+                  inputMode="decimal"
+                  aria-label={`Amount in ${sym}`}
+                  placeholder={formatUnits(recovery.owed, 7, 7).replace(/,/g, "")}
+                />
+                <button type="button" className="primary" onClick={payShortfall} disabled={paying}>
+                  {paying ? "Waiting for signature…" : "Pay"}
+                </button>
+              </div>
+            </Card>
+          )}
+
+          <Card span={12}>
+            <Notice tone="warning">
+              Loans can be liquidated when collateral falls below the maintenance ratio or the loan is past due. Repayment does not need a fresh
+              oracle price or a new proof.
+            </Notice>
+          </Card>
+        </Bento>
+      )}
+      {!loan && !err && <p className="empty">Reading the market contract…</p>}
+    </>
   );
 }

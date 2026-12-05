@@ -2,13 +2,33 @@
 
 import React, { useEffect, useState } from "react";
 import type { DeploymentManifest } from "../../lib/manifest";
-import { Blocks, CheckCircle2, ExternalLink, FileCode, GitBranch } from "lucide-react";
+import { Bento, BlockArt, Card, Icon, Kv, Mark, Notice, PageHeader, Tag } from "@/components/zui/ui";
 import { useAppContext } from "@/components/WalletContext";
 import { loadCaatingaArtifacts, loadDemoEvidence } from "@/lib/manifest";
 import { createProtocolClients } from "@/lib/rpc";
 import { shortenHash } from "@/lib/amounts";
 
 const STELLAR_EXPERT_TESTNET = "https://stellar.expert/explorer/testnet";
+const REPO = "https://github.com/integral-830/ZekCap";
+const GRAPH: [number, number, string][] = [
+  [280, 32, "Browser proof"],
+  [88, 132, "Credential registry"],
+  [280, 132, "ZK verifier"],
+  [472, 132, "Policy registry"],
+  [88, 235, "Credit controller"],
+  [280, 235, "Lending market"],
+  [472, 235, "Oracle router"],
+  [280, 312, "Asset vault"],
+];
+const REGISTRY: [string, string][] = [
+  ["Credential registry", "Issuer membership and credential roots"],
+  ["Policy registry", "Tier-specific eligibility rules"],
+  ["ZK verifier", "Groth16 proof validation"],
+  ["Credit controller", "Shared credit allowance and repayment history"],
+  ["Lending market", "Origination, collateral and repayment"],
+  ["Oracle router", "Price freshness and cross-asset valuation"],
+  ["Asset vault", "Senior and junior tranche accounting"],
+];
 
 export default function ProtocolPage() {
   const { manifest } = useAppContext();
@@ -36,179 +56,173 @@ export default function ProtocolPage() {
       .catch(() => {});
   }, [manifest]);
 
-  return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink flex items-center gap-2.5">
-          <Blocks className="h-6 w-6 text-brand" />
-          <span>Protocol Architecture &amp; Caatinga Registry</span>
-        </h1>
-        <p className="text-sm text-ink-2 mt-1">
-          Live Testnet contract graph resolved dynamically from `deployments/manifest.json` and
-          `caatinga.artifacts.json`. Zero contract addresses are hardcoded in UI code.
-        </p>
-      </div>
+  const steps = (evidence?.steps ?? {}) as Record<string, Record<string, unknown>>;
+  const invalidTx = String(steps.onChainInvalidProofRejected?.txHash ?? "");
+  const borrowTx = String(steps.borrow3000A?.txHash ?? "");
 
-      {manifest && (
-        <>
-          <div data-tour="protocol-contracts" className="rounded-xl border border-line bg-card/90 p-6 space-y-4">
-            <h2 className="font-display text-base font-semibold text-ink flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-brand" />
-              <span>Deployed Contracts &amp; Caatinga Dependency Graph</span>
-            </h2>
-            <div className="overflow-x-auto border border-line rounded-lg">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-canvas text-muted border-b border-line">
+  return (
+    <>
+      <PageHeader
+        page="protocol"
+        kicker="Protocol / V3"
+        title="Protocol architecture"
+        desc="System boundaries and source evidence. Every address below comes from the deployment manifest and the Caatinga artifacts, none is hardcoded in UI code."
+        actions={
+          <a className="v13-link" href={REPO} target="_blank" rel="noopener noreferrer">
+            Source repository <Icon name="external" />
+          </a>
+        }
+      />
+      <Bento>
+        <section className="z-card z-solid c4">
+          <BlockArt />
+          <small>System map · V3</small>
+          <div className="z-big">
+            One proof.
+            <br />
+            Coordinated contracts.
+          </div>
+          <p>Credential eligibility, shared exposure, market accounting and price data have distinct responsibilities.</p>
+        </section>
+
+        <Card span={8} title="Call graph" side={<small>Acyclic: the market calls vault and controller, neither calls back</small>}>
+          <svg viewBox="0 0 560 340" className="v13-topology z-topology" role="img" aria-label="Browser proof, registries, verifier, lending market, controller, oracle and vault">
+            <g className="z-wires" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="5 5">
+              <path d="M280 50V108M88 132H224M472 132H336M280 156V211M88 235H224M472 235H336M280 259V302" />
+            </g>
+            {GRAPH.map(([x, y, t], i) => (
+              <g key={t} transform={`translate(${x} ${y})`}>
+                <g className="z-node">
+                  <rect x="-83" y="-23" width="166" height="46" rx="5" fill={i === 2 || i === 5 ? "var(--accent)" : "var(--paper)"} stroke="var(--line)" />
+                  <text y="4" textAnchor="middle" fontSize="12" fill={i === 2 || i === 5 ? "var(--on-accent)" : "var(--text)"}>
+                    {t}
+                  </text>
+                </g>
+              </g>
+            ))}
+          </svg>
+          <Notice>Grouping is conceptual. The exact call and auth tree is listed further down.</Notice>
+        </Card>
+
+        {REGISTRY.map(([n, d], i) => (
+          <article className="z-card c3 z-reg" key={n}>
+            <span className="z-no">0{i + 1}</span>
+            <h3>{n}</h3>
+            <p>{d}</p>
+          </article>
+        ))}
+        <article className="z-card c3 z-reg z-fill" aria-hidden="true">
+          <Mark kind="identity" />
+        </article>
+
+        {manifest && (
+          <Card span={12} title="Deployed contracts and Caatinga dependency graph" side={<small>From deployments/manifest.json</small>} data-tour="protocol-contracts">
+            <div className="tablewrap">
+              <table>
+                <thead>
                   <tr>
-                    <th className="px-4 py-2.5">Contract Alias</th>
-                    <th className="px-4 py-2.5">Testnet Contract ID</th>
-                    <th className="px-4 py-2.5">WASM SHA-256</th>
-                    <th className="px-4 py-2.5">Caatinga `dependsOn`</th>
+                    <th>Contract alias</th>
+                    <th>Testnet contract ID</th>
+                    <th>WASM SHA-256</th>
+                    <th>Caatinga dependsOn</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody>
                   {Object.entries(manifest.contracts).map(([name, info]) => (
-                    <tr key={name} className="hover:bg-card transition-colors">
-                      <td className="px-4 py-2.5 text-ink font-semibold">{name}</td>
-                      <td className="px-4 py-2.5">
-                        <a
-                          href={`${STELLAR_EXPERT_TESTNET}/contract/${info.contractId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-brand hover:text-brand-hover underline underline-offset-2"
-                        >
-                          <span>{info.contractId}</span>
-                          <ExternalLink className="h-3 w-3 shrink-0" />
+                    <tr key={name}>
+                      <td>
+                        <strong>{name}</strong>
+                      </td>
+                      <td>
+                        <a className="mono z-mono-break" href={`${STELLAR_EXPERT_TESTNET}/contract/${info.contractId}`} target="_blank" rel="noopener noreferrer">
+                          {info.contractId}
                         </a>
                       </td>
-                      <td className="px-4 py-2.5 text-ink-2">
-                        {info.wasmHash ? shortenHash(info.wasmHash, 10, 6) : "Unavailable"}
-                      </td>
-                      <td className="px-4 py-2.5 text-ink/80">
-                        {info.dependsOn.length > 0 ? info.dependsOn.join(", ") : "— (base layer)"}
-                      </td>
+                      <td className="mono">{info.wasmHash ? shortenHash(info.wasmHash, 10, 6) : "Unavailable"}</td>
+                      <td>{info.dependsOn.length > 0 ? info.dependsOn.join(", ") : "Base layer"}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          </Card>
+        )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs font-mono">
-              <div className="rounded-lg border border-line bg-canvas p-3 space-y-1">
-                <div className="text-muted">Asset SAC &amp; Issuer</div>
-                <div>
-                  <a
-                    href={`${STELLAR_EXPERT_TESTNET}/contract/${manifest.asset.sacContractId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-ink hover:text-brand underline underline-offset-2 break-all"
-                  >
-                    <span>
-                      {manifest.asset.code} SAC: {manifest.asset.sacContractId}
-                    </span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
+        {manifest && (
+          <Card span={6} title="Asset SAC and issuer" side={<small>{manifest.asset.code}</small>}>
+            <Kv
+              k="SAC"
+              v={
+                <a className="mono z-mono-break" href={`${STELLAR_EXPERT_TESTNET}/contract/${manifest.asset.sacContractId}`} target="_blank" rel="noopener noreferrer">
+                  {manifest.asset.sacContractId}
+                </a>
+              }
+            />
+            <Kv
+              k="Issuer"
+              v={
+                <a className="mono z-mono-break" href={`${STELLAR_EXPERT_TESTNET}/account/${manifest.asset.issuer}`} target="_blank" rel="noopener noreferrer">
+                  {manifest.asset.issuer}
+                </a>
+              }
+            />
+          </Card>
+        )}
+
+        {manifest && (
+          <Card span={6} title="Live credit and proof domains" side={liveProofDomain ? <Tag tone="green">Read on-chain</Tag> : <small>From manifest</small>}>
+            <Kv k="creditDomain" v={<span className="mono">{shortenHash(liveCreditDomain || manifest.domains.creditDomainHex, 12, 8)}</span>} />
+            <Kv k="proofDomain" v={<span className="mono">{shortenHash(liveProofDomain || manifest.domains.proofDomainHex, 12, 8)}</span>} />
+            {(borrowTx || invalidTx) && (
+              <div className="row">
+                {borrowTx && (
+                  <a className="v13-link" href={`${STELLAR_EXPERT_TESTNET}/tx/${borrowTx}`} target="_blank" rel="noopener noreferrer">
+                    Demo borrow tx <Icon name="external" />
                   </a>
-                </div>
-                <div>
-                  <a
-                    href={`${STELLAR_EXPERT_TESTNET}/account/${manifest.asset.issuer}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-ink-2 hover:text-ink underline underline-offset-2 break-all"
-                  >
-                    <span>Issuer: {manifest.asset.issuer}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
+                )}
+                {invalidTx && (
+                  <a className="v13-link" href={`${STELLAR_EXPERT_TESTNET}/tx/${invalidTx}`} target="_blank" rel="noopener noreferrer">
+                    On-chain reject tx <Icon name="external" />
                   </a>
-                </div>
+                )}
               </div>
-              <div className="rounded-lg border border-line bg-canvas p-3 space-y-1">
-                <div className="text-muted">Live On-Chain Credit &amp; Proof Domains</div>
-                <div className="text-brand flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>creditDomain: {shortenHash(liveCreditDomain || manifest.domains.creditDomainHex, 12, 8)}</span>
-                </div>
-                <div className="text-ink">
-                  proofDomain: {shortenHash(liveProofDomain || manifest.domains.proofDomainHex, 12, 8)}
-                </div>
-                {(() => {
-                  const steps = (evidence?.steps ?? {}) as Record<string, Record<string, unknown>>;
-                  const invalidTx = String(steps.onChainInvalidProofRejected?.txHash ?? "");
-                  const borrowTx = String(steps.borrow3000A?.txHash ?? "");
-                  if (!invalidTx && !borrowTx) return null;
-                  return (
-                    <div className="flex flex-wrap gap-3 pt-1 text-[11px]">
-                      {borrowTx && (
-                        <a
-                          href={`${STELLAR_EXPERT_TESTNET}/tx/${borrowTx}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-brand hover:text-brand-hover underline"
-                        >
-                          <span>Demo Borrow Tx</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                      {invalidTx && (
-                        <a
-                          href={`${STELLAR_EXPERT_TESTNET}/tx/${invalidTx}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-danger hover:text-ink underline"
-                        >
-                          <span>On-Chain Reject Tx</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
+            )}
+          </Card>
+        )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
-              <div className="flex items-center gap-2 font-display text-sm font-semibold text-ink">
-                <FileCode className="h-4 w-4 text-brand" />
-                <span>Live `ctg status --network testnet --strict` Output</span>
-              </div>
-              <pre className="rounded-lg border border-line bg-canvas p-4 text-[11px] font-mono text-brand overflow-x-auto leading-relaxed">
-                {manifest.caatingaStatusRaw}
-              </pre>
-            </div>
+        {manifest && (
+          <Card span={7} title="Live ctg status --network testnet --strict" side={<small>Caatinga</small>}>
+            <pre className="z-pre">{manifest.caatingaStatusRaw}</pre>
+          </Card>
+        )}
 
-            <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-ink">
-                Verification &amp; Artifact Metadata
-              </h2>
-              {ctgArtifacts && (
-                <div className="text-xs font-mono text-muted">
-                  Loaded `caatinga.artifacts.json` schema v{String(ctgArtifacts.version ?? 2)} cleanly.
-                </div>
-              )}
-              {evidence && (
-                <div className="text-xs font-mono text-ink-2">
-                  Latest Testnet Demo Execution: {String(evidence.executedAt)} (Ledger {String(evidence.latestLedger)})
-                </div>
-              )}
-              {!ctgArtifacts && !evidence && (
-                <div className="text-xs text-ink-2">
-                  All contracts resolve dynamically from `deployments/manifest.json` with verified WASM SHA-256 checksums.
-                </div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+        {manifest && (
+          <Card span={5} title="Verification and artifact metadata">
+            {ctgArtifacts && <Kv k="caatinga.artifacts.json" v={`schema v${String(ctgArtifacts.version ?? 2)}`} />}
+            {evidence && (
+              <>
+                <Kv k="Latest testnet demo run" v={String(evidence.executedAt)} />
+                <Kv k="Ledger" v={String(evidence.latestLedger)} />
+              </>
+            )}
+            <small>All contracts resolve from deployments/manifest.json with verified WASM SHA-256 checksums.</small>
+          </Card>
+        )}
 
-      {manifest && <ProtocolV3 manifest={manifest} />}
+        {manifest && <ProtocolV3 manifest={manifest} />}
 
-      <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
-        <h2 className="font-display text-sm font-semibold text-ink">
-          V3 call graph (acyclic: market calls vault and controller; neither calls back)
-        </h2>
-        <pre className="rounded-lg border border-line bg-canvas p-4 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
-{`Borrower signature (root auth entry)
+        <Card span={6} title="V3 call and auth tree">
+          <pre className="z-pre">{V3_TREE}</pre>
+        </Card>
+        <Card span={6} title="V1 call and auth tree" side={<small>Repayment only after V3</small>}>
+          <pre className="z-pre">{V1_TREE}</pre>
+        </Card>
+      </Bento>
+    </>
+  );
+}
+
+const V3_TREE = `Borrower signature (root auth entry)
   └── LendingMarketV3.borrow(borrower, request, proof, signals)
         ├── OracleRouter.pair(XLM, debt) -> Reflector (age and skew checks)
         ├── TierPolicyRegistry.get_policy(market, tier)
@@ -220,16 +234,9 @@ export default function ProtocolPage() {
         │     ├── CreditController V1 (legacy exposure, credit domain)
         │     └── ZkVerifierV3.verify(proof, 18 signals) [BN254 pairing]
         ├── SAC(XLM).transfer(borrower -> market, required_xlm)
-        └── LendingVault.fund_loan(...) -> SAC(debt).transfer(vault -> borrower)`}
-        </pre>
-      </div>
+        └── LendingVault.fund_loan(...) -> SAC(debt).transfer(vault -> borrower)`;
 
-      <div className="rounded-xl border border-line bg-card/90 p-6 space-y-3">
-        <h2 className="font-display text-sm font-semibold text-ink">
-          V1 Cross-Contract Call &amp; Auth Tree (repayment only after V3)
-        </h2>
-        <pre className="rounded-lg border border-line bg-canvas p-4 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
-{`Borrower Signature (root SorobanAuthEntry)
+const V1_TREE = `Borrower Signature (root SorobanAuthEntry)
   └── LendingMarket.borrow(borrower, amount, max_col, max_int, proof, signals)
         ├── PolicyRegistry.get_active_policy(market)
         ├── CreditController.authorize_and_reserve(market, loan_id, borrower, amount, proof, signals)
@@ -237,12 +244,7 @@ export default function ProtocolPage() {
         │     ├── CredentialRegistry.is_active(root, epoch)
         │     ├── PolicyRegistry.get_active_policy(market)
         │     └── ZkVerifier.verify(proof, pub_signals) [CAP-0074 BN254 Pairing]
-        └── SAC.transfer(borrower -> market, collateral)`}
-        </pre>
-      </div>
-    </div>
-  );
-}
+        └── SAC.transfer(borrower -> market, collateral)`;
 
 function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
   const m = manifest as DeploymentManifest & {
@@ -252,55 +254,43 @@ function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
   };
   if (!m.circuitV3 && !m.v3Assets) return null;
   return (
-    <div className="rounded-xl border border-line bg-card/90 p-6 space-y-4">
-      <h2 className="font-display text-sm font-semibold text-ink">V3: assets, oracle feeds and circuit</h2>
+    <Card span={12} title="V3 assets, oracle feeds and circuit" side={<small>Reflector feeds</small>}>
       {m.v3Assets && (
-        <div className="overflow-x-auto border border-line rounded-lg">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-canvas text-muted border-b border-line">
+        <div className="tablewrap">
+          <table>
+            <thead>
               <tr>
-                <th className="px-4 py-2.5">Asset</th>
-                <th className="px-4 py-2.5">SAC</th>
-                <th className="px-4 py-2.5">Reflector feed</th>
-                <th className="px-4 py-2.5">Status</th>
+                <th>Asset</th>
+                <th>SAC</th>
+                <th>Reflector feed</th>
+                <th>Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody>
               <tr>
-                <td className="px-4 py-2.5 text-ink">TUSDC</td>
-                <td className="px-4 py-2.5 text-muted">see XLM slice manifest</td>
-                <td className="px-4 py-2.5">USDC</td>
-                <td className="px-4 py-2.5">synthetic test token</td>
+                <td>TUSDC</td>
+                <td>see XLM slice manifest</td>
+                <td>USDC</td>
+                <td>synthetic test token</td>
               </tr>
               {m.v3Assets.map((a) => (
                 <tr key={a.assetCode}>
-                  <td className="px-4 py-2.5 text-ink">{a.assetCode}</td>
-                  <td className="px-4 py-2.5">
-                    <a href={`${STELLAR_EXPERT_TESTNET}/contract/${a.sacContractId}`} target="_blank" rel="noopener noreferrer" className="text-brand underline underline-offset-2">
+                  <td>{a.assetCode}</td>
+                  <td>
+                    <a className="mono" href={`${STELLAR_EXPERT_TESTNET}/contract/${a.sacContractId}`} target="_blank" rel="noopener noreferrer">
                       {a.sacContractId.slice(0, 8)}...{a.sacContractId.slice(-6)}
                     </a>
                   </td>
-                  <td className="px-4 py-2.5">{a.oracleFeed}</td>
-                  <td className="px-4 py-2.5">{a.synthetic ? "synthetic test token" : "native"}</td>
+                  <td>{a.oracleFeed}</td>
+                  <td>{a.synthetic ? "synthetic test token" : "native"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <dl className="grid gap-2 text-xs font-mono sm:grid-cols-2">
-        {m.circuitV3 &&
-          Object.entries(m.circuitV3).map(([k, v]) => (
-            <div key={k} className="min-w-0">
-              <dt className="text-muted">circuitV3.{k}</dt>
-              <dd className="break-all text-ink">{String(v)}</dd>
-            </div>
-          ))}
-        <div className="min-w-0">
-          <dt className="text-muted">proofDomainV3</dt>
-          <dd className="break-all text-ink">{m.domains.proofDomainV3Hex ?? "Unavailable"}</dd>
-        </div>
-      </dl>
-    </div>
+      {m.circuitV3 && Object.entries(m.circuitV3).map(([k, v]) => <Kv key={k} k={`circuitV3.${k}`} v={<span className="mono z-mono-break">{String(v)}</span>} />)}
+      <Kv k="proofDomainV3" v={<span className="mono z-mono-break">{m.domains.proofDomainV3Hex ?? "Unavailable"}</span>} />
+    </Card>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import "./zekcap-ui.css";
 import { WalletProvider } from "../components/WalletContext";
 import { AppShell } from "../components/AppShell";
 import { buildPageMetadata, getSiteUrl } from "../lib/site";
@@ -115,7 +116,7 @@ const GLOBAL_GRAPH_JSON_LD = {
   ],
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k=localStorage.getItem("zekcap_theme_v1");var sys=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";var t=(k==="light"||k==="dark")?k:sys;var r=document.documentElement;r.classList.remove("light","dark");r.classList.add(t);r.setAttribute("data-theme",t);}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k=localStorage.getItem("zekcap_theme_v1");var sys=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";var t=(k==="light"||k==="dark")?k:sys;var r=document.documentElement;r.classList.remove("light","dark");r.classList.add(t);r.setAttribute("data-theme",t);r.setAttribute("data-palette",t==="dark"?"violet":"primary");}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

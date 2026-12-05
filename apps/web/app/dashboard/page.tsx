@@ -1,145 +1,211 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { SurplusClaims } from "@/components/v3/SurplusClaims";
+import React, { useMemo, useRef } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { SurplusClaims } from "@/components/v3/SurplusClaims";
 import { useAppContext } from "@/components/WalletContext";
-import { LoanActions, STATE_LABEL, TxNotice, loanDue } from "@/components/v3/LoanActions";
 import { usePassportV3 } from "@/lib/passport-v3";
-import { isOpen, useV3Account } from "@/lib/v3-account";
-import { TIERS, fmtDate, formatUnits, formatUsd, hasV3, tierGates, V3_ASSETS } from "@/lib/v3";
+import { isOpen, useV3Account, type LoanRow } from "@/lib/v3-account";
+import { TIERS, fmtDate, formatUnits, hasV3, tierGates } from "@/lib/v3";
+import { ArrowLink, Bar, BlockArt, Bento, Card, Coin, Gem, Icon, Kpi, Kv, Mark, Notice, PageHeader } from "@/components/zui/ui";
+import { usdWhole, utilizationPct, useVaultStates } from "@/components/zui/data";
+import { useCountUp } from "@/components/zui/useZuiMotion";
+import { LoanChart } from "@/components/zui/LoanChart";
+
+const loanHref = (r: LoanRow) => `/dashboard/loans/${r.asset.slug}-${r.loan.id}`;
 
 export default function DashboardPage() {
-  const { manifest, wallet, walletBusy, connectWallet, ledgerTimestampSec } = useAppContext();
+  const router = useRouter();
+  const { manifest, wallet, walletBusy, connectWallet } = useAppContext();
   const passport = usePassportV3();
   const account = useV3Account(manifest, wallet?.address ?? null, passport);
-  const [msg, setMsg] = useState<{ text: string; txHash: string } | null>(null);
+  const vaults = useVaultStates(manifest);
 
   const open = account.loans.filter((r) => isOpen(r.loan));
   const gates = useMemo(() => tierGates(account.history), [account.history]);
-  const best = [...gates].reverse().find((g) => g.unlocked);
-  const nextDue = open.length ? open.reduce((a, b) => (a.loan.due_at < b.loan.due_at ? a : b)) : null;
-  const lockedXlm = open.reduce((s, r) => s + r.loan.locked_xlm, 0n);
-  const alerts = open.filter((r) => r.health && (r.health.liquidatable || r.health.overdue));
   const allowance = passport ? BigInt(passport.envelope.attributes.allowance) : null;
+  const used = account.riskUsd ?? open.reduce((s, r) => s + r.loan.booked_usd, 0n);
+  const available = allowance !== null ? (allowance > used ? allowance - used : 0n) : null;
+  const usedPct = allowance && allowance > 0n ? Math.min(100, Number((used * 10_000n) / allowance) / 100) : 0;
+  const alerts = open.filter((r) => r.health && (r.health.liquidatable || r.health.overdue));
+  const h = account.history;
+  const qualifying = h ? h.qualifying_count : 0;
+  const qualifiedUsd = h ? h.qualified_principal_usd : 0n;
 
-  if (!wallet) {
-    return (
-      <div data-tour="dashboard-stats" className="max-w-xl mx-auto space-y-5 text-center rounded-2xl border border-line bg-card p-8">
-        <h1 className="font-display text-3xl font-semibold text-ink">Dashboard</h1>
-        <p className="text-sm text-ink-2">Connect a Varial wallet on Stellar Testnet to see your credit tier, shared USD limit, and open loans.</p>
-        <button onClick={connectWallet} disabled={walletBusy} className="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-brand-ink inline-flex items-center gap-2">
-          <Wallet aria-hidden="true" className="h-4 w-4" /> Connect Varial
-        </button>
-      </div>
-    );
-  }
+  const hugeRef = useRef<HTMLDivElement>(null);
+  const availableText = available !== null ? usdWhole(available) : "—";
+  useCountUp(hugeRef, available !== null ? Number(available / 1_000_000n) : 0, (v) => `$${Math.round(v).toLocaleString("en-US")}`, availableText);
+
+  const next = !wallet
+    ? {
+        title: "Connect your wallet",
+        text: "Use Varial on Stellar Testnet. ZekCap never asks for a seed phrase.",
+        label: walletBusy ? "Connecting…" : "Connect wallet",
+        mark: "wallet",
+        run: () => void connectWallet(),
+      }
+    : !passport
+      ? {
+          title: "Set up your passport",
+          text: "Load your credit passport, or a public demo one, to unlock borrowing.",
+          label: "Open Getting started",
+          mark: "identity",
+          run: () => router.push("/onboarding"),
+        }
+      : open.length === 0
+        ? {
+            title: "Take your first loan",
+            text: "Lock XLM, prove eligibility in this browser and borrow one of four test assets.",
+            label: "Borrow an asset",
+            mark: "proof",
+            run: () => router.push("/dashboard/borrow"),
+          }
+        : {
+            title: "Review your passport",
+            text: "See your tier progress and what the next tier needs.",
+            label: "Manage passport",
+            mark: "identity",
+            run: () => router.push("/profile"),
+          };
+
+  const chartLoans = [...account.loans].sort((a, b) => Number(a.loan.opened_at - b.loan.opened_at)).slice(-15);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand">Dashboard</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Your loans</h1>
-          <p className="mt-1 font-mono text-xs text-muted">{wallet.address}</p>
-        </div>
-        <Link href="/dashboard/borrow" className="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-brand-ink inline-flex items-center gap-2">
-          Borrow <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
-      </header>
-
-      {!hasV3(manifest) && <p className="text-sm text-ink-2">V3 markets are not in this deployment.</p>}
-      {account.error && <p role="alert" className="text-sm text-danger">Could not read the chain: {account.error}</p>}
-      <TxNotice msg={msg} />
-
-      <SurplusClaims />
-
+    <>
+      <PageHeader
+        page="dashboard"
+        kicker={`Workspace / ${wallet ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}` : "Not connected"}`}
+        title="Overview"
+        desc="Your credit, positions and next step in one view."
+        actions={<ArrowLink href="/dashboard/history">Account activity</ArrowLink>}
+      />
+      {!wallet && <Notice>Connect a Varial wallet on Stellar Testnet to see your credit tier, shared USD limit, and open loans.</Notice>}
+      {wallet && !hasV3(manifest) && <Notice tone="warning">V3 markets are not in this deployment.</Notice>}
+      {account.error && <Notice tone="danger">Could not read the chain: {account.error}</Notice>}
       {alerts.length > 0 && (
-        <div role="alert" className="flex gap-2 rounded-lg border border-warn-line bg-warn-bg p-3 text-sm text-warn">
-          <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5" />
-          {alerts.length} loan{alerts.length > 1 ? "s need" : " needs"} attention: past due or below the maintenance level.
-        </div>
+        <Notice tone="warning">
+          {alerts.length} loan{alerts.length > 1 ? "s need" : " needs"} attention: past due or below the maintenance level.{" "}
+          <Link href="/dashboard/loans">Open My loans</Link>
+        </Notice>
       )}
-
-      {!passport && (
-        <div className="rounded-xl border border-line-strong p-5 text-sm text-ink-2">
-          No passport loaded. You can still repay and manage open loans. To borrow,{" "}
-          <Link href="/onboarding?next=/dashboard/borrow" className="text-brand underline underline-offset-4">import a schema 3 passport</Link>.
-        </div>
-      )}
-
-      <section data-tour="dashboard-stats" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Tier unlocked by history" value={best ? best.tier.name : "-"} hint={passport ? undefined : "needs a passport"} />
-        <Stat label="Open loans" value={`${open.length} / 8`} />
-        <Stat
-          label="Credit used (booked USD)"
-          value={account.riskUsd !== null && allowance !== null ? `${formatUsd(account.riskUsd, 0)} / ${formatUsd(allowance, 0)}` : "-"}
-        />
-        <Stat label="Locked XLM" value={formatUnits(lockedXlm)} />
-        <Stat label="Next due" value={nextDue ? fmtDate(nextDue.loan.due_at) : "-"} hint={nextDue ? `${nextDue.asset.symbol} #${nextDue.loan.id}` : undefined} />
-        {V3_ASSETS.map((a) => {
-          const sum = open.filter((r) => r.asset.key === a.key).reduce((s, r) => s + r.loan.principal, 0n);
-          return <Stat key={a.key} label={`Borrowed ${a.symbol}`} value={formatUnits(sum)} />;
-        })}
-      </section>
-
-      <section aria-labelledby="open-title" className="space-y-3">
-        <h2 id="open-title" className="font-display text-xl font-semibold text-ink">Open loans</h2>
-        {account.loading && open.length === 0 ? (
-          <p className="text-sm text-muted">Reading four markets...</p>
-        ) : open.length === 0 ? (
-          <p className="text-sm text-muted">No open V3 loans for this wallet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {open.map((r) => (
-              <li key={`${r.asset.key}-${r.loan.id}`} className="rounded-xl border border-line-strong p-4 sm:p-5 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-ink">
-                    {r.asset.symbol} #{r.loan.id.toString()} · {TIERS[r.loan.tier_id]?.name} · {formatUnits(r.loan.principal)} {r.asset.symbol}
-                    <span className="ml-2 rounded border border-line-strong px-1.5 py-0.5 text-[10px] uppercase text-muted">test token</span>
-                  </span>
-                  <span className={`font-mono text-sm ${r.health && r.health.health_bps < BigInt(r.health.maintenance_bps + 1000) ? "text-warn" : "text-brand"}`}>
-                    {STATE_LABEL[r.loan.state]} · health {r.health ? `${(Number(r.health.health_bps) / 100).toFixed(1)}%` : "unavailable"}
-                  </span>
-                </div>
-                <p className="text-xs text-muted">
-                  Due {fmtDate(r.loan.due_at)} ({Math.max(0, Math.ceil((Number(r.loan.due_at) - ledgerTimestampSec) / 86400))} days) · total {formatUnits(loanDue(r))} {r.asset.symbol}
-                </p>
-                {manifest && (
-                  <LoanActions
-                    manifest={manifest}
-                    wallet={wallet.address}
-                    row={r}
-                    balances={account.balances}
-                    compact
-                    onDone={async (m) => {
-                      setMsg(m);
-                      await account.refresh();
-                    }}
+      {wallet && <SurplusClaims />}
+      <Bento>
+        <section className="z-card z-solid c8" data-tour="dash-credit">
+          <BlockArt />
+          <small>Available shared credit{allowance === null ? " · passport needed" : ""}</small>
+          <div className="z-huge" ref={hugeRef}>
+            {availableText}
+          </div>
+          <div className="z-meter" role="img" aria-label={`${usedPct.toFixed(1)} percent of shared credit used`}>
+            {allowance && allowance > 0n
+              ? open.map((r, i) => (
+                  <i
+                    key={`${r.asset.key}-${r.loan.id}`}
+                    className={`m${i % 3}`}
+                    style={{ width: `${Math.min(100, Number((r.loan.booked_usd * 10_000n) / allowance) / 100)}%` }}
+                    title={`${r.asset.symbol} #${r.loan.id}`}
                   />
-                )}
-              </li>
+                ))
+              : null}
+          </div>
+          <div className="row between z-meter-key">
+            <span>{usedPct.toFixed(1)}% used</span>
+            <span>{allowance !== null ? `${usdWhole(allowance)} allowance from your passport` : "Allowance comes from your passport"}</span>
+          </div>
+          <div className="row wrap z-actions">
+            <button type="button" className="z-invert" onClick={() => router.push("/dashboard/borrow")}>
+              Borrow an asset <Icon name="arrow" />
+            </button>
+            <Link className="z-onsolid" href="/dashboard/loans">
+              Manage loans <Icon name="arrow" />
+            </Link>
+          </div>
+        </section>
+        <Card span={4} title="Your next step">
+          <div className="z-next">
+            <Mark kind={next.mark} />
+            <h3>{next.title}</h3>
+            <p>{next.text}</p>
+            <button type="button" className="primary block" onClick={next.run} disabled={!wallet && walletBusy}>
+              {next.label}
+            </button>
+          </div>
+        </Card>
+        <Kpi span={4} label="Outstanding principal" value={usdWhole(open.reduce((s, r) => s + r.loan.booked_usd, 0n))} desc="USD booked at origination" shape="circle" />
+        <Kpi span={4} label="Active positions" value={String(open.length).padStart(2, "0")} desc="Across four lending markets, max 8" shape="square" />
+        <Kpi span={4} label="Qualifying repayments" value={String(qualifying).padStart(2, "0")} desc={h ? "From the controller ledger" : "Needs a passport"} shape="triangle" />
+        <Card span={7} title="Active positions" side={<ArrowLink href="/dashboard/loans">View all</ArrowLink>}>
+          {open.length ? (
+            <div className="v10-position-list">
+              {open.map((r) => (
+                <Link className="v10-position" key={`${r.asset.key}-${r.loan.id}`} href={loanHref(r)}>
+                  <span className="row">
+                    <Coin symbol={r.asset.symbol} big />
+                    <span>
+                      <strong>{r.asset.symbol}</strong>
+                      <small>
+                        #{r.loan.id.toString()} · {TIERS[r.loan.tier_id]?.name}
+                      </small>
+                    </span>
+                  </span>
+                  <span>
+                    <small>Principal</small>
+                    <strong>{formatUnits(r.loan.principal)}</strong>
+                  </span>
+                  <span>
+                    <small>Due date</small>
+                    <strong>{fmtDate(r.loan.due_at)}</strong>
+                  </span>
+                  <Icon name="arrow" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="empty">
+              {account.loading ? "Reading four markets…" : "No active positions."} {!account.loading && <Link href="/dashboard/borrow">Explore borrowing</Link>}
+            </p>
+          )}
+        </Card>
+        <Card span={5} title="Credit progression" side={<small>From your on-chain record</small>} className="z-progress">
+          <div className="tier-track">
+            {gates.map((g, i) => (
+              <div className={`tier-point ${g.unlocked ? "unlocked" : ""}`} key={g.tier.id} title={g.reason ?? undefined}>
+                <Gem i={i} />
+                <strong>{Number(g.tier.terms.collateralBps) / 100}%</strong>
+                <small>{g.tier.name}</small>
+                <small>{g.unlocked ? "Eligible" : "Locked"}</small>
+              </div>
             ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="flex flex-wrap gap-4 text-sm">
-        <Link href="/dashboard/history" className="text-brand underline underline-offset-4">Closed loans and repayment history</Link>
-        <Link href="/profile" className="text-brand underline underline-offset-4">Passport and tier progress</Link>
-        <Link href="/vaults" className="text-brand underline underline-offset-4">Fund a vault</Link>
-      </div>
-    </div>
-  );
-}
-
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-xl border border-line-strong p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="mt-1 font-mono text-lg text-ink">{value}</div>
-      {hint && <div className="text-xs text-muted">{hint}</div>}
-    </div>
+          </div>
+          <Kv k="Qualifying repayments" v={`${qualifying} / 10`} />
+          <Bar pct={(qualifying / 10) * 100} />
+          <Kv k="Qualifying USD volume" v={`${usdWhole(qualifiedUsd)} / >$1,000`} />
+          <Bar pct={Number(qualifiedUsd / 10_000n) / 10} />
+          <small>Sapphire needs 10 on-time loans and more than $1,000 repaid. Each loan still needs a valid proof and passport checks.</small>
+        </Card>
+        <Card span={8} title="Credit activity" side={<small>Your loans, USD booked</small>}>
+          <LoanChart rows={chartLoans} />
+        </Card>
+        <Card span={4} title="Market access" side={<ArrowLink href="/vaults">Vaults</ArrowLink>}>
+          <div className="z-list">
+            {vaults.map((v) => {
+              const u = utilizationPct(v.state);
+              return (
+                <Link key={v.asset.key} href={`/vaults/${v.asset.slug}`}>
+                  <Coin symbol={v.asset.symbol} />
+                  <span>
+                    <strong>{v.asset.symbol}</strong>
+                    <Bar pct={u ?? 0} />
+                  </span>
+                  <small>{u === null ? (v.error ? "n/a" : "…") : `${u.toFixed(0)}%`}</small>
+                </Link>
+              );
+            })}
+          </div>
+          <small>Senior vault utilization, live</small>
+        </Card>
+      </Bento>
+    </>
   );
 }
