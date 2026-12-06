@@ -5,11 +5,11 @@ ZekCap lets a borrower prove they qualify for a loan without putting their incom
 Runs on Stellar Testnet (Protocol 30). Not audited. Test tokens only.
 
 - **Live on Testnet:** https://zekcap.tech
-- **Demo video:** [V1 walkthrough, 1m59s](https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4). The V3 recording follows the script in [docs/DEMO.md](./docs/DEMO.md).
+- **Demo video:** [V3 walkthrough, 2m01s (1080p)](https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v3.0/zekcap-v3-demo-en.mp4) ([compact <10 MB](https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v3.0/zekcap-v3-demo-en-compact.mp4)). Recording script and screenshots: [docs/DEMO.md](./docs/DEMO.md).
 
 <p align="center">
-  <a href="https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4">
-    <img src="./docs/screenshots/zekcap-demo-preview.webp" alt="ZekCap demo video preview" width="100%" />
+  <a href="https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v3.0/zekcap-v3-demo-en.mp4">
+    <img src="./docs/screenshots/zekcap-demo-preview.webp" alt="ZekCap V3 demo video preview" width="100%" />
   </a>
 </p>
 
@@ -170,12 +170,12 @@ Layer-by-layer coverage: [docs/TESTING.md](./docs/TESTING.md). Tool results and 
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="./docs/screenshots/06-proof-workbench.png" alt="Proof workbench" /><br /><sub>Proof workbench: public signals and artifact hashes</sub></td>
-    <td width="50%" align="center"><img src="./docs/screenshots/07-security-lab.png" alt="Security Lab" /><br /><sub>Security Lab: on-chain FAILED attacks and live probes</sub></td>
+    <td width="50%" align="center"><img src="./docs/screenshots/06-proof-workbench.png" alt="Proof studio" /><br /><sub>Proof studio: CreditAuthorizationV3 (12,058 R1CS constraints, 18 signals) and SHA-256 hashes</sub></td>
+    <td width="50%" align="center"><img src="./docs/screenshots/07-security-lab.png" alt="Security Lab" /><br /><sub>Security Lab: 10/10 live V3 contract checks and on-chain FAILED probes</sub></td>
   </tr>
 </table>
 
-More screenshots (V1 interface) and the video script: [docs/DEMO.md](./docs/DEMO.md#screenshots).
+More V3 walkthrough screenshots and the script: [docs/DEMO.md](./docs/DEMO.md#screenshots).
 
 ---
 

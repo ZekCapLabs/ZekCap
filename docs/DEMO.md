@@ -39,24 +39,24 @@ One recording covers Track A (multi-contract, Caatinga) and Track B (zero knowle
 
 ## Screenshots
 
-Captured on 2026-12-02 from the V1 interface (ZUSD markets, 12-signal proof). The V3 dashboard, vaults and tier screens replace these pages in the current app; the video recording will show them.
+Captured on 2026-12-06 from the V3 interface (tUSDC, tEURC, tUSDT0 and tETH markets on Stellar Testnet, 18-signal BN254 Groth16 proof, Varial wallet confirmation popups).
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="./screenshots/01-hero.png" alt="Overview" /><br /><sub>Overview: entry page and live pool liquidity</sub></td>
-    <td width="50%" align="center"><img src="./screenshots/02-passport.png" alt="Passport" /><br /><sub>Passport held in browser memory and the shared credit gauge</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/01-hero.png" alt="Overview" /><br /><sub>Hero: V3 landing page on Stellar Testnet with interactive 3D point cloud</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/02-passport.png" alt="Credit passport" /><br /><sub>Credit passport: credential kept in browser memory without on-chain exposure</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="./screenshots/03-borrow-varial.png" alt="Borrow with Varial" /><br /><sub>Borrow: local proof and Varial signature</sub></td>
-    <td width="50%" align="center"><img src="./screenshots/04-borrow-tx-stellar-expert.png" alt="Borrow on Stellar Expert" /><br /><sub>Confirmed <code>borrow()</code> on Stellar Expert (ledger 6044050)</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/03-borrow-varial.png" alt="Borrow with Varial" /><br /><sub>Borrow V3: local BN254 Groth16 proving and Varial wallet signature</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/04-borrow-tx-stellar-expert.png" alt="Borrow on Stellar Expert" /><br /><sub>Confirmed V3 <code>borrow()</code> on Stellar Expert (ledger 6109006, tx <code>abb4763d...</code>)</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="./screenshots/05-portfolio-repay.png" alt="Portfolio and repay" /><br /><sub>Portfolio: shared exposure across markets and repay</sub></td>
-    <td width="50%" align="center"><img src="./screenshots/06-proof-workbench.png" alt="Proof workbench" /><br /><sub>Proof workbench: 9,387 constraints, 12 public signals, artifact hashes</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/05-portfolio-repay.png" alt="Repayment receipt and collateral return" /><br /><sub>Repay V3: principal + interest settled and 1,254.76 XLM collateral returned</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/06-proof-workbench.png" alt="Proof studio" /><br /><sub>Proof studio: 12,058 R1CS constraints, 18 public signals and WASM/ZKEY SHA-256 hashes</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="./screenshots/07-security-lab.png" alt="Security Lab" /><br /><sub>Security Lab: 7 FAILED attack transactions and live probes</sub></td>
-    <td width="50%" align="center"><img src="./screenshots/08-caatinga-protocol.png" alt="Caatinga protocol page" /><br /><sub>Protocol page: Caatinga-wired contracts read from the manifest</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/07-security-lab.png" alt="Security Lab" /><br /><sub>Security Lab: 10/10 live adversarial simulations refused by Testnet contracts</sub></td>
+    <td width="50%" align="center"><img src="./screenshots/08-caatinga-protocol.png" alt="Protocol architecture" /><br /><sub>Protocol architecture: Caatinga-wired V3 contract graph and live manifest bindings</sub></td>
   </tr>
 </table>
 

@@ -23,7 +23,7 @@ ZekCap is submitted to two Stellar Caatinga bounty tracks: Multi-Contract & Comp
 | caatinga.config.ts and generated deployment artifacts | [caatinga.config.ts](../caatinga.config.ts), [caatinga.artifacts.json](../caatinga.artifacts.json), [manifest.json](../deployments/testnet/manifest.json), `sdk/bindings/*` | Met |
 | Reproducible clean deployment procedure | [DEPLOYMENT.md](./DEPLOYMENT.md), `scripts/deploy.ts --clean` | Met |
 | Testnet demonstration with consistent ctg status output | [caatinga-status.md](./evidence/caatinga-status.md): `ctg status --strict` (21 instances, exit 0) and `ctg smoke` (exit 0), 2026-12-06; live run in [v3-evidence.json](../deployments/testnet/v3-evidence.json) | Met |
-| Demo video (maximum 3 minutes) | V1 walkthrough (1m59s) in the [demo-v1.0 release](https://github.com/Zerovant-Labs/ZekCap/releases/tag/demo-v1.0); V3 recording follows [DEMO.md](./DEMO.md) | Partial |
+| Demo video (maximum 3 minutes) | V3 walkthrough (2m01s, Varial wallet + 18-signal Groth16 + DEX swap + Repay + Vaults + Security Lab) in [demo-v3.0 release](https://github.com/Zerovant-Labs/ZekCap/releases/tag/demo-v3.0); script and screenshots in [DEMO.md](./DEMO.md) | Met |
 | Caatinga friction log | [CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md), 12 entries | Met |
 
 ## Zero-Knowledge & Privacy
@@ -38,7 +38,7 @@ ZekCap is submitted to two Stellar Caatinga bounty tracks: Multi-Contract & Comp
 | Public GitHub repository containing the circuit, verifier contract and proof generation scripts | [circuits](../circuits), [contracts/zk-verifier-v3](../contracts/zk-verifier-v3), [sdk/prover](../sdk/prover), [build-circuit-v3.mjs](../circuits/scripts/build-circuit-v3.mjs) | Met |
 | Reproducible deployment instructions | [DEPLOYMENT.md](./DEPLOYMENT.md) | Met |
 | Automated test demonstrating invalid-proof rejection | [zk-verifier-v3 tests](../contracts/zk-verifier-v3/src/tests.rs) (each of 18 signals mutated, swapped points, corrupted bytes, `n + r`, wrong count), [V3 circuit tests](../circuits/tests/credit_authorization_v3.test.ts), V1 equivalents; run in CI | Met |
-| Demo video (maximum 3 minutes) | See Track A row | Partial |
+| Demo video (maximum 3 minutes) | See Track A row | Met |
 | Caatinga friction log | [CAATINGA_FRICTION_LOG.md](./CAATINGA_FRICTION_LOG.md) | Met |
 
 ## Required Links
@@ -47,4 +47,4 @@ ZekCap is submitted to two Stellar Caatinga bounty tracks: Multi-Contract & Comp
 |---|---|
 | Repository | https://github.com/Zerovant-Labs/ZekCap |
 | Live app (Testnet) | https://zekcap.tech |
-| Video demo | V1: https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4 (V3 recording pending) |
+| Video demo | https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v3.0/zekcap-v3-demo-en.mp4 (compact <10 MB: https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v3.0/zekcap-v3-demo-en-compact.mp4) |
