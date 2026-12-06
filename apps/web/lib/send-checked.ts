@@ -11,7 +11,9 @@
  * parses an empty return value and throws "Cannot read properties of undefined
  * (reading 'type')". `signAndSendChecked` checks the status itself.
  */
-import { scValToNative, type contract } from "@stellar/stellar-sdk";
+import { Address, Asset, Networks, rpc as SorobanRpc, scValToNative, type contract, type xdr } from "@stellar/stellar-sdk";
+
+const XLM_TESTNET_SAC = Asset.native().contractId(Networks.TESTNET);
 
 type Assembled<T> = contract.AssembledTransaction<T>;
 type Sent<T> = contract.SentTransaction<T>;
@@ -75,14 +77,32 @@ function native(v: unknown): unknown {
   }
 }
 
-/** Amount of the `transfer(from, to, amount)` the signer authorized in this transaction, if any. */
-export function signedTransferAmount<T>(tx: Assembled<T>, from: string, to: string): bigint | null {
+function decodeContractId(addr: unknown): string | null {
+  if (typeof addr === "string") return addr;
+  if (addr && typeof addr === "object") {
+    try {
+      return Address.fromScAddress(addr as xdr.ScAddress).toString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Amount of the native XLM SAC `transfer(from, to, amount)` the signer authorized in this transaction, if any. */
+export function signedTransferAmount<T>(
+  tx: Assembled<T>,
+  from: string,
+  to: string,
+  expectedXlmContract = XLM_TESTNET_SAC
+): bigint | null {
   const op = tx.built?.operations[0] as { auth?: { rootInvocation: AuthInvocation }[] } | undefined;
   const stack = (op?.auth ?? []).map((a) => a.rootInvocation);
   while (stack.length > 0) {
     const inv = stack.pop()!;
     const f = inv.function.value;
-    if (String(f.functionName ?? "") === "transfer" && f.args?.length === 3) {
+    const contractId = decodeContractId(f.contractAddress);
+    if (contractId === expectedXlmContract && String(f.functionName ?? "") === "transfer" && f.args?.length === 3) {
       const [a, b, amount] = f.args.map(native);
       if (a === from && b === to && typeof amount === "bigint") return amount;
     }
@@ -119,6 +139,13 @@ export async function signAndSendChecked<T>(
   tx: Assembled<T>,
   beforeSend?: (tx: Assembled<T>) => Promise<void>
 ): Promise<Sent<T>> {
+  const sim = tx.simulation as SorobanRpc.Api.SimulateTransactionResponse | undefined;
+  if (sim && SorobanRpc.Api.isSimulationRestore(sim)) {
+    throw new TxFailedError(
+      "One or more on-chain Soroban entries are archived and require restoration before sending.",
+      ""
+    );
+  }
   await tx.sign();
   if (beforeSend) await beforeSend(tx);
   const sent = await tx.send();

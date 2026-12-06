@@ -25,10 +25,18 @@ export function usePassportStatus(): PassportStatus | null {
   useEffect(() => {
     setRootActive(null);
     if (!manifest || !passport) return;
+    let active = true;
     createProtocolClients(manifest)
       .credentialRegistry.is_active({ root: hexToBytes(passport.envelope.rootHex), epoch: ledgerEpoch })
-      .then((r) => setRootActive(Boolean(r.result)))
-      .catch(() => setRootActive(null));
+      .then((r) => {
+        if (active) setRootActive(Boolean(r.result));
+      })
+      .catch(() => {
+        if (active) setRootActive(null);
+      });
+    return () => {
+      active = false;
+    };
   }, [manifest, passport, ledgerEpoch]);
 
   const owner = passport?.envelope.owner;
@@ -36,10 +44,18 @@ export function usePassportStatus(): PassportStatus | null {
   useEffect(() => {
     setLinked(null);
     if (!hasV3(manifest) || !wallet || !owner?.address || owner.address === wallet.address || !bound) return;
+    let active = true;
     controllerClient(manifest)
       .is_wallet_linked({ owner: owner.address, wallet: wallet.address })
-      .then((r) => setLinked(Boolean(r.result)))
-      .catch(() => setLinked(null));
+      .then((r) => {
+        if (active) setLinked(Boolean(r.result));
+      })
+      .catch(() => {
+        if (active) setLinked(null);
+      });
+    return () => {
+      active = false;
+    };
   }, [manifest, wallet, owner?.address, bound]);
 
   if (!passport) return null;

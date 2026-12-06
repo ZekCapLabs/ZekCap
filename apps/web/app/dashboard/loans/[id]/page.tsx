@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { safeDecodeParam, sanitizeTxHash } from "@/lib/site";
 import { useAppContext } from "@/components/WalletContext";
 import { LoanActions, LoanTxLinks, STATE_LABEL, TxNotice, loanDue } from "@/components/v3/LoanActions";
 import { useTxFlow } from "@/components/v3/TxModals";
@@ -45,10 +46,10 @@ export default function LoanPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search);
-    setOpenedBanner({ opened: q.get("opened") === "1", txHash: q.get("tx") ?? "" });
+    setOpenedBanner({ opened: q.get("opened") === "1", txHash: sanitizeTxHash(q.get("tx")) });
   }, []);
 
-  const raw = decodeURIComponent(params.id ?? "");
+  const raw = safeDecodeParam(params.id);
   const dash = raw.lastIndexOf("-");
   const asset = dash > 0 ? assetBySlug(raw.slice(0, dash)) : null;
   const loanId = dash > 0 && /^\d+$/.test(raw.slice(dash + 1)) ? BigInt(raw.slice(dash + 1)) : null;

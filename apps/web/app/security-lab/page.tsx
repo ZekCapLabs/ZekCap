@@ -224,7 +224,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect a wallet on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -283,7 +283,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect a wallet on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -345,7 +345,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect a wallet on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -810,7 +810,7 @@ export default function SecurityLabPage() {
         <article className="z-card c4 z-probe">
           <h3>Inspect the actual evidence</h3>
           <p>Review contract tests and threat models in the source repository.</p>
-          <a className="v13-link" href="https://github.com/integral-830/ZekCap" target="_blank" rel="noopener noreferrer">
+          <a className="v13-link" href="https://github.com/Zerovant-Labs/ZekCap" target="_blank" rel="noopener noreferrer">
             Open repository <Icon name="external" />
           </a>
         </article>

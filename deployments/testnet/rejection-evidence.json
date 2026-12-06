@@ -1,13 +1,13 @@
 {
   "network": "testnet",
-  "executedAt": "2026-12-02T15:34:24.627Z",
-  "epoch": "20789",
+  "executedAt": "2026-12-06T09:11:59.352Z",
+  "epoch": "20793",
   "method": "Each case first simulates a legitimate borrow (control), then submits the same call with attack arguments, reusing the control footprint and auth tree. Every transaction below was executed by validators and has status FAILED.",
   "cases": {
     "corruptedProof": {
       "description": "Valid public signals with Groth16 points A and C swapped.",
       "market": "A",
-      "contractId": "CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO",
+      "contractId": "CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "InvalidProof",
       "controlSimulationAccepted": true,
@@ -17,10 +17,10 @@
         "raw": "HostError: Error(Contract, #5)"
       },
       "onChain": {
-        "txHash": "46e154f1e0a83476cc096ca489b237bc0d0adbda8c0a41f878064c144f5ac931",
-        "ledger": 6040406,
+        "txHash": "ed0a3288cc260b1539133227acf7da31248e55bf441c3bce2d3185daa53164a3",
+        "ledger": 6104937,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnnb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnnP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 5,
           "name": "InvalidProof"
@@ -40,7 +40,7 @@
     "nonCanonicalNullifier": {
       "description": "Nullifier replaced with nullifier + r, the same BN254 field element in different bytes.",
       "market": "A",
-      "contractId": "CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO",
+      "contractId": "CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "InvalidEncoding",
       "controlSimulationAccepted": true,
@@ -50,10 +50,10 @@
         "raw": "HostError: Error(Contract, #6)"
       },
       "onChain": {
-        "txHash": "b07593e6dd66f49bad95ca55eaeee0c45d48b089e3370290b54dec91cb38a0e4",
-        "ledger": 6040408,
+        "txHash": "3aa4603cce42876b52eac5a74f5d344e6bdb7ecc4f2ae41c40c4ab346ae3682a",
+        "ledger": 6104939,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnnb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnnP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 6,
           "name": "InvalidEncoding"
@@ -73,7 +73,7 @@
     "stolenProof": {
       "description": "Another account submits the borrower's valid, unused proof as its own.",
       "market": "A",
-      "contractId": "CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO",
+      "contractId": "CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS",
       "submitter": "GDGMJXUPJJYNU6PS6NLHRTT3VKEZSPWBNKA7R7CPU247CXTP2WWGSRKW",
       "expectedError": "InvalidProof",
       "controlSimulationAccepted": true,
@@ -83,10 +83,10 @@
         "raw": "HostError: Error(Contract, #5)"
       },
       "onChain": {
-        "txHash": "107f7c34f3929214c47b9fd43276513a3f0a898e2924501ef98cd547792a7d27",
-        "ledger": 6040411,
+        "txHash": "612d9394d11fb7ffb2b561c8627c31cec955e37fa7f9f853b3675b08ca5234d4",
+        "ledger": 6104941,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAn1H/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAn1D/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 5,
           "name": "InvalidProof"
@@ -106,7 +106,7 @@
     "stolenPassport": {
       "description": "Another account holds the borrower's passport file and proves for its own wallet. The proof is valid, but that wallet is neither the passport's owner nor linked to it.",
       "market": "A",
-      "contractId": "CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO",
+      "contractId": "CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS",
       "submitter": "GDGMJXUPJJYNU6PS6NLHRTT3VKEZSPWBNKA7R7CPU247CXTP2WWGSRKW",
       "expectedError": "WalletNotLinked",
       "controlSimulationAccepted": true,
@@ -116,10 +116,10 @@
         "raw": "HostError: Error(Contract, #23)"
       },
       "onChain": {
-        "txHash": "441b4f16f560571924a0ecee60b6c151d9302515fd41baac9ca0936a95975830",
-        "ledger": 6040414,
+        "txHash": "db6a2499217a506d01dddb7f934d7da1667c104a932711d0e19b8448751f448d",
+        "ledger": 6104944,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAoQ//////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAoQ7/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 23,
           "name": "WalletNotLinked"
@@ -139,7 +139,7 @@
     "replayedProof": {
       "description": "The proof that opened the 3,000 ZUSD loan on Market A is submitted again.",
       "market": "A",
-      "contractId": "CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO",
+      "contractId": "CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "Replay",
       "controlSimulationAccepted": true,
@@ -149,10 +149,10 @@
         "raw": "HostError: Error(Contract, #10)"
       },
       "onChain": {
-        "txHash": "eb8b89bfc7b6e16ad105867d76c72f65a6bebff80a058e88dea6f02a3b24d61c",
-        "ledger": 6040421,
+        "txHash": "e18bfe7fb0c12510008f3902c104845f4962b96f517db200b28111cbd09761e7",
+        "ledger": 6104953,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnnb/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnnP/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 10,
           "name": "Replay"
@@ -172,7 +172,7 @@
     "sharedAllowanceExceeded": {
       "description": "Valid 5,000 ZUSD proof on Market B while 3,000 (A) + 2,500 (B) of the 10,000 allowance is in use. The verifier accepts the proof, the controller rejects the loan.",
       "market": "B",
-      "contractId": "CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ",
+      "contractId": "CAPJCQW7ZYZ4FHOLLMFB3IS34F422LALMOPWGWVKFZA3YWVTSXX2IMHT",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "AllowanceExceeded",
       "controlSimulationAccepted": true,
@@ -182,10 +182,10 @@
         "raw": "HostError: Error(Contract, #11)"
       },
       "onChain": {
-        "txHash": "94108ea8713af957026c08953874a39f0eb83362e62cc511b4a0bf86fb150238",
-        "ledger": 6040426,
+        "txHash": "d4b08a28a6f7628b6d651d628d9c19d4ad96cf715a6db675305b8b513b59e6bf",
+        "ledger": 6104958,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnnH/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnnL/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 11,
           "name": "AllowanceExceeded"
@@ -205,7 +205,7 @@
     "staleProofAfterPolicyUpgrade": {
       "description": "Valid, unused proof for policy version 3 submitted after version 4 became active.",
       "market": "B",
-      "contractId": "CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ",
+      "contractId": "CAPJCQW7ZYZ4FHOLLMFB3IS34F422LALMOPWGWVKFZA3YWVTSXX2IMHT",
       "submitter": "GCJZBTIZUSGWNILYYULSZ76GPJYVS4INLOBH2HBKUHGV5JWKWRWMGGZK",
       "expectedError": "InactivePolicy",
       "controlSimulationAccepted": true,
@@ -215,10 +215,10 @@
         "raw": "HostError: Error(Contract, #9)"
       },
       "onChain": {
-        "txHash": "f2657f84fcc5775203b5b28007e044f46cf59f0fbd95d09cccc581b52ac90585",
-        "ledger": 6040431,
+        "txHash": "6870e35f4027a4238ebb819578c98aa68a05c818808b61e9042183f62dc3aa0e",
+        "ledger": 6104963,
         "status": "FAILED",
-        "resultXdr": "AAAAAAAAnnH/////AAAAAQAAAAAAAAAY/////gAAAAA=",
+        "resultXdr": "AAAAAAAAnnL/////AAAAAQAAAAAAAAAY/////gAAAAA=",
         "error": {
           "code": 9,
           "name": "InactivePolicy"
@@ -238,40 +238,40 @@
   },
   "supporting": {
     "linkLpToBorrowerPassport": {
-      "txHash": "0a887942c33dea1154f0b776b8049b20f46bf438e5c541077258a071506b3d51",
-      "ledger": 6040415
+      "txHash": "1f438aabac45594df0f66baf0014c31628cf6f988df1004cb3162e3a0064012d",
+      "ledger": 6104946
     },
     "linkedWalletBorrow300A": {
-      "txHash": "fb5124ae495e57d90dfbbba8b07b946e86a18073165a53ce568d12ae334d6d4c",
-      "ledger": 6040416
+      "txHash": "36434a8d716858a91003507bf282b481a59fad5900a3d13272c45cbf532a4eb9",
+      "ledger": 6104947
     },
     "linkedWalletRepay300A": {
-      "txHash": "d8b8b6a285de11b1a6ce455550187bb9ed2f63c897a0f93a5e3424207ad16316",
-      "ledger": 6040417
+      "txHash": "3636f7f9107d1959d115593ea8571541b5a680c119412a25cc6e3710ebeb76b4",
+      "ledger": 6104948
     },
     "unlinkLpFromBorrowerPassport": {
-      "txHash": "15510bc8ac51158dcd4c82cf1f2e2933357d3742f677244b6ef13fdb95f683a4",
-      "ledger": 6040418
+      "txHash": "2c63691314d45bc020087e4662743393a9123d0a5d16de36bff081d507b2f3a2",
+      "ledger": 6104949
     },
     "borrow3000A": {
-      "txHash": "310d1cb9661ad19f85bae919b7f8f45403bf48f22db7245be04227cf870a19fa",
-      "ledger": 6040419
+      "txHash": "c4b86f19ed7ecf97a017044f228111ab6192fd2d87f2e7bfc467af62d717323f",
+      "ledger": 6104951
     },
     "borrow2500B": {
-      "txHash": "f9aa52e9c1b98f83314abe86fb4c20ca98d250e050588631e7a205b4a21577e4",
-      "ledger": 6040423
+      "txHash": "f7ed0fe0acd19a664f4a5f1c28a3474d4b49d32e1fbf808921a1a16bf9891497",
+      "ledger": 6104955
     },
     "stricterPolicyBPublish": {
-      "txHash": "54c49ab4ceaeaa68bd864d44551d906b7ae389c26d3f786bae1aa0660d14b465",
-      "ledger": 6040428
+      "txHash": "4de0175a3a42397197b242ae1c55f9162f5a3d087a7f298d0dfc37ef453548c2",
+      "ledger": 6104960
     },
     "stricterPolicyBActivate": {
-      "txHash": "0a61eb7033406fbb5cc2c59b44e957ef13447a5cddea886fc10d22517ce37e28",
-      "ledger": 6040429
+      "txHash": "c52580c50dba5a0553ab511b0c3d7275837d606c72519f76acbbc002f936918c",
+      "ledger": 6104961
     },
     "repayLoanOpenedBeforePolicyUpgrade": {
-      "txHash": "b5c4bc45173788f405b408300a1cd00b039bbf91f883915628a8c6acb11d3e19",
-      "ledger": 6040432
+      "txHash": "72c072c7609dfa9e81e9ca39c419a5b50add6111967fe415d38302fa00635f29",
+      "ledger": 6104965
     },
     "loanPolicyVersionAtRepay": {
       "loanPolicyVersion": 3,
@@ -279,16 +279,16 @@
       "interest": "986301370"
     },
     "restoredPolicyBPublish": {
-      "txHash": "e5c9660d655d793dcb1ebdbd9604bca725858da7110c85d780ecf56f5a065d33",
-      "ledger": 6040433
+      "txHash": "ebdeeaac0ea633032e6ad121d1964e865b4fe52a4db96be2f133f5f04e47d33b",
+      "ledger": 6104966
     },
     "restoredPolicyBActivate": {
-      "txHash": "99453388709203830f2cf3c359a00cbf1a62949b0d189134aa7924266963a977",
-      "ledger": 6040434
+      "txHash": "59bd8626adc5e85b00cb6ddcde67bd9cacfc04babfd072af4386e4941a0101d0",
+      "ledger": 6104967
     },
     "repay3000A": {
-      "txHash": "bc2f030d94b55196e124074b8c56f537252aeca015887002f9c4c651fd358492",
-      "ledger": 6040435
+      "txHash": "bfcf4b4484f698d561f07f472ad8f724084b0018b147d7435f0dee8a219dc5fc",
+      "ledger": 6104968
     },
     "finalExposure": "0"
   }

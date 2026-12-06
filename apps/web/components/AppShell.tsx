@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { GuidedTour } from "./GuidedTour";
 import { SmoothScroll } from "./motion/SmoothScroll";
 import { BetaBanner, Shell } from "./zui/Shell";
+import { WalletPicker } from "./zui/WalletPicker";
 
 const MARKETING_PATHS = new Set(["/", "/how-it-works", "/roadmap", "/waitlist"]);
 
@@ -20,6 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <BetaBanner />
         {children}
         <SmoothScroll />
+        <WalletPicker />
       </>
     );
   }
@@ -28,6 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <BetaBanner />
       <Shell>{children}</Shell>
       <GuidedTour />
+      <WalletPicker />
     </>
   );
 }

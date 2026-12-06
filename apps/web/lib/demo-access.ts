@@ -103,7 +103,7 @@ export async function fetchAccountStatus(
   manifest: DeploymentManifest,
   address: string
 ): Promise<AccountStatus> {
-  const res = await fetch(`${HORIZON_TESTNET}/accounts/${address}`, { cache: "no-store" });
+  const res = await fetch(`${HORIZON_TESTNET}/accounts/${encodeURIComponent(address)}`, { cache: "no-store" });
   if (res.status === 404) return { exists: false, hasTrustline: false };
   if (!res.ok) throw new Error(`Horizon account lookup failed (HTTP ${res.status}).`);
   const account = (await res.json()) as {

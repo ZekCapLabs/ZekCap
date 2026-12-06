@@ -11,6 +11,7 @@ use zekcap_protocol_types::v3::{UsdPrice, V3Error};
 
 const TTL_THRESHOLD: u32 = 120_960;
 const TTL_EXTEND_TO: u32 = 518_400;
+const MAX_REFLECTOR_DECIMALS: u32 = 38;
 
 #[derive(Clone)]
 #[contracttype]
@@ -47,11 +48,15 @@ fn read(env: &Env, feed: Symbol, max_age: u64) -> Result<UsdPrice, V3Error> {
         return Err(V3Error::OracleStale);
     }
     let micros = if decimals >= 6 {
-        q.price / 10i128.pow(decimals - 6)
+        let scale = 10i128
+            .checked_pow(decimals - 6)
+            .ok_or(V3Error::InvalidEncoding)?;
+        q.price / scale
     } else {
-        q.price
-            .checked_mul(10i128.pow(6 - decimals))
-            .ok_or(V3Error::Overflow)?
+        let scale = 10i128
+            .checked_pow(6 - decimals)
+            .ok_or(V3Error::InvalidEncoding)?;
+        q.price.checked_mul(scale).ok_or(V3Error::Overflow)?
     };
     if micros <= 0 {
         return Err(V3Error::OracleUnavailable);
@@ -94,6 +99,9 @@ impl OracleRouter {
         xlm_max_age: u64,
         max_skew: u64,
     ) {
+        if reflector_decimals > MAX_REFLECTOR_DECIMALS {
+            panic!("reflector_decimals exceeds maximum");
+        }
         let s = env.storage().instance();
         s.set(&Key::Admin, &admin);
         s.set(&Key::Reflector, &reflector);
@@ -145,10 +153,16 @@ impl OracleRouter {
     pub fn set_reflector(env: Env, reflector: Address, decimals: u32) -> Result<(), V3Error> {
         let admin: Address = get(&env, Key::Admin)?;
         admin.require_auth();
+        if decimals > MAX_REFLECTOR_DECIMALS {
+            return Err(V3Error::InvalidEncoding);
+        }
         env.storage().instance().set(&Key::Reflector, &reflector);
         env.storage()
             .instance()
             .set(&Key::ReflectorDecimals, &decimals);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
         Ok(())
     }
 

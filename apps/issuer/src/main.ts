@@ -93,6 +93,7 @@ async function main() {
       allowance,
       expiryEpoch: expiry,
       ownerAddress: unbound ? null : owner,
+      allowUnbound: unbound,
       v3,
     });
     if (out) writeOut(out, envelope);

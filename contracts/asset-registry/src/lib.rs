@@ -117,6 +117,10 @@ impl AssetRegistry {
         cfg.deposit_enabled = deposit;
         let key = Key::Asset(cfg.token.clone());
         env.storage().persistent().set(&key, &cfg);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        bump(&env);
         env.events().publish_event(&AssetConfigured {
             token: cfg.token,
             borrow_enabled: borrow,
@@ -149,6 +153,18 @@ impl AssetRegistry {
 
     pub fn extend_ttl(env: Env) {
         bump(&env);
+    }
+
+    pub fn extend_asset_ttl(env: Env, token: Address) -> Result<(), V3Error> {
+        let key = Key::Asset(token);
+        if !env.storage().persistent().has(&key) {
+            return Err(V3Error::UnknownAsset);
+        }
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        bump(&env);
+        Ok(())
     }
 }
 
@@ -206,5 +222,27 @@ mod tests {
         let mut stale = cfg(&env, &token);
         stale.max_price_age = 0;
         assert_eq!(c.try_set_asset(&stale), Err(Ok(V3Error::InvalidTerms)));
+    }
+
+    #[test]
+    fn h11_persistent_asset_and_instance_ttls_extend_properly() {
+        use soroban_sdk::testutils::{
+            storage::{Instance as _, Persistent as _},
+            Ledger,
+        };
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_sequence_number(100);
+        let id = env.register(AssetRegistry, (Address::generate(&env),));
+        let c = AssetRegistryClient::new(&env, &id);
+        let token = Address::generate(&env);
+        c.set_asset(&cfg(&env, &token));
+
+        env.ledger().set_sequence_number(2_550_000);
+        c.extend_asset_ttl(&token);
+        env.as_contract(&id, || {
+            assert!(env.storage().persistent().get_ttl(&Key::Asset(token)) >= TTL_EXTEND_TO);
+            assert!(env.storage().instance().get_ttl() >= TTL_EXTEND_TO);
+        });
     }
 }

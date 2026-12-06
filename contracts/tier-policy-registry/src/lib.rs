@@ -163,6 +163,9 @@ impl TierPolicyRegistry {
         for k in [vk, Key::Latest(tk.clone()), Key::Active(tk)] {
             store.extend_ttl(&k, TTL_THRESHOLD, TTL_EXTEND_TO);
         }
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
         env.events().publish_event(&PolicyActivated {
             market,
             tier_id,
@@ -185,7 +188,14 @@ impl TierPolicyRegistry {
             market: market.clone(),
             tier_id,
         };
-        env.storage().persistent().set(&Key::Active(tk), &version);
+        let ak = Key::Active(tk);
+        env.storage().persistent().set(&ak, &version);
+        env.storage()
+            .persistent()
+            .extend_ttl(&ak, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
         env.events().publish_event(&PolicyActivated {
             market,
             tier_id,
@@ -244,6 +254,34 @@ impl TierPolicyRegistry {
         env.storage()
             .instance()
             .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+    }
+
+    pub fn extend_policy_ttl(
+        env: Env,
+        market: Address,
+        tier_id: u32,
+        version: u32,
+    ) -> Result<(), V3Error> {
+        let vk = Key::Policy(VersionKey {
+            market: market.clone(),
+            tier_id,
+            version,
+        });
+        if !env.storage().persistent().has(&vk) {
+            return Err(V3Error::InactivePolicy);
+        }
+        let tk = TierKey { market, tier_id };
+        let store = env.storage().persistent();
+        store.extend_ttl(&vk, TTL_THRESHOLD, TTL_EXTEND_TO);
+        for k in [Key::Latest(tk.clone()), Key::Active(tk)] {
+            if store.has(&k) {
+                store.extend_ttl(&k, TTL_THRESHOLD, TTL_EXTEND_TO);
+            }
+        }
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        Ok(())
     }
 }
 
@@ -317,5 +355,44 @@ mod tests {
             c.try_publish(&m, &5, &quartz()),
             Err(Ok(V3Error::InvalidTerms))
         );
+    }
+
+    #[test]
+    fn h11_activate_and_extend_policy_ttl_restore_persistent_and_instance() {
+        use soroban_sdk::testutils::{
+            storage::{Instance as _, Persistent as _},
+            Ledger,
+        };
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_sequence_number(100);
+        let id = env.register(TierPolicyRegistry, (Address::generate(&env),));
+        let c = TierPolicyRegistryClient::new(&env, &id);
+        let m = Address::generate(&env);
+        c.publish(&m, &0, &quartz());
+        let mut t2 = quartz();
+        t2.apr_bps = 900;
+        c.publish(&m, &0, &t2);
+
+        env.ledger().set_sequence_number(2_550_000);
+        c.activate(&m, &0, &1);
+        c.extend_policy_ttl(&m, &0, &1);
+        env.as_contract(&id, || {
+            let store = env.storage().persistent();
+            let tk = TierKey {
+                market: m.clone(),
+                tier_id: 0,
+            };
+            assert!(store.get_ttl(&Key::Active(tk.clone())) >= TTL_EXTEND_TO);
+            assert!(store.get_ttl(&Key::Latest(tk)) >= TTL_EXTEND_TO);
+            assert!(
+                store.get_ttl(&Key::Policy(VersionKey {
+                    market: m,
+                    tier_id: 0,
+                    version: 1,
+                })) >= TTL_EXTEND_TO
+            );
+            assert!(env.storage().instance().get_ttl() >= TTL_EXTEND_TO);
+        });
     }
 }

@@ -102,11 +102,11 @@ describe("waitlist backend helper", () => {
 
     process.env.TELEGRAM_BOT_TOKEN = "123:test-token";
     process.env.TELEGRAM_CHAT_ID = "999999";
-    const mockFetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const mockFetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     const sent = await sendTelegramWaitlistAlert(saved, mockFetch as unknown as typeof fetch);
     expect(sent).toBe(true);
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    const [url, init] = mockFetch.mock.calls[0];
     expect(url).toContain("123%3Atest-token/sendMessage");
     expect(JSON.parse(String(init.body))).toMatchObject({
       chat_id: "999999",

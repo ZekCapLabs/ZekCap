@@ -1,14 +1,21 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   loadDeploymentManifest,
   type DeploymentManifest,
 } from "../lib/manifest";
 import {
-  connectVarialTestnet,
-  readActiveWalletIfAuthorized,
+  applyWalletChange,
+  cancelPendingConnect,
+  connectWallet as connectWalletWith,
+  disconnectWallet as disconnectActiveWallet,
+  getActiveSession,
+  restoreWallet,
+  subscribeSession,
+  toConnection,
   type WalletConnection,
+  type WalletId,
 } from "../lib/wallet";
 import { fetchAuthoritativeLedgerEpoch, fetchZusdBalance } from "../lib/rpc";
 import { getEpochClockStatus } from "../lib/amounts";
@@ -64,7 +71,12 @@ interface AppContextValue {
   activeLoanCount: number;
   setActiveLoanCount: (count: number) => void;
   setSessionPersistEnabled: (enabled: boolean) => void;
+  /** Opens the wallet picker; resolves once the user connected or closed it. */
   connectWallet: () => Promise<void>;
+  /** Connects through one wallet from the picker. */
+  selectWallet: (id: WalletId) => Promise<boolean>;
+  walletPickerOpen: boolean;
+  closeWalletPicker: () => void;
   disconnectWallet: () => void;
   refreshWalletState: () => Promise<void>;
   setPassport: (cred: LocalBrowserCredential | null, persistSession?: boolean) => void;
@@ -93,6 +105,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
+  const [walletPickerOpen, setWalletPickerOpen] = useState(false);
+  const pickerWaiters = useRef<Array<() => void>>([]);
+  const pickSeq = useRef(0);
+  const balanceSeqRef = useRef(0);
 
   const applyThemeDom = useCallback((resolved: ThemeMode) => {
     setTheme(resolved);
@@ -208,11 +224,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const refreshBalance = useCallback(
     async (man: DeploymentManifest, addr: string) => {
+      const seq = ++balanceSeqRef.current;
       try {
         const bal = await fetchZusdBalance(man, addr);
-        setZusdBalance(bal);
+        if (seq === balanceSeqRef.current) setZusdBalance(bal);
       } catch {
-        setZusdBalance(null);
+        if (seq === balanceSeqRef.current) setZusdBalance(null);
       }
     },
     []
@@ -231,7 +248,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const man = await loadDeploymentManifest();
         if (!active) return;
         setManifest(man);
-        const existingWallet = await readActiveWalletIfAuthorized(man.networkPassphrase);
+        const existingWallet = await restoreWallet(man.networkPassphrase);
         if (!active) return;
         if (existingWallet) {
           setWallet(existingWallet);
@@ -255,27 +272,115 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshBalance, refreshClockAndEpoch]);
 
-  const connectWallet = useCallback(async () => {
-    if (!manifest) return;
-    setWalletBusy(true);
+  // The wallet store is the source of truth; React state mirrors it.
+  useEffect(
+    () =>
+      subscribeSession((session) => {
+        setWallet(session ? toConnection(session) : null);
+      }),
+    []
+  );
+
+  const resolvePicker = useCallback(() => {
+    const waiters = pickerWaiters.current;
+    pickerWaiters.current = [];
+    for (const fn of waiters) fn();
+  }, []);
+
+  const connectWallet = useCallback(() => {
+    if (!manifest) return Promise.resolve();
     setWalletError(null);
-    try {
-      const conn = await connectVarialTestnet(manifest.networkPassphrase);
-      setWallet(conn);
-      await refreshBalance(manifest, conn.address);
-    } catch (err: unknown) {
-      setWalletError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setWalletBusy(false);
-    }
-  }, [manifest, refreshBalance]);
+    setWalletPickerOpen(true);
+    return new Promise<void>((resolve) => {
+      pickerWaiters.current.push(resolve);
+    });
+  }, [manifest]);
+
+  const closeWalletPicker = useCallback(() => {
+    pickSeq.current += 1;
+    cancelPendingConnect();
+    setWalletBusy(false);
+    setWalletPickerOpen(false);
+    resolvePicker();
+  }, [resolvePicker]);
+
+  const selectWallet = useCallback(
+    async (id: WalletId) => {
+      if (!manifest) return false;
+      // A newer pick or closing the picker supersedes this one; its late result is ignored.
+      const seq = ++pickSeq.current;
+      setWalletBusy(true);
+      setWalletError(null);
+      try {
+        const conn = await connectWalletWith(id, manifest.networkPassphrase);
+        if (seq !== pickSeq.current) return false;
+        setZusdBalance(null);
+        setWalletPickerOpen(false);
+        resolvePicker();
+        await refreshBalance(manifest, conn.address);
+        return true;
+      } catch (err: unknown) {
+        if (seq !== pickSeq.current) return false;
+        const code = (err as { code?: string }).code;
+        if (code !== "stale") setWalletError(err instanceof Error ? err.message : String(err));
+        return false;
+      } finally {
+        if (seq === pickSeq.current) setWalletBusy(false);
+      }
+    },
+    [manifest, refreshBalance, resolvePicker]
+  );
 
   const disconnectWallet = useCallback(() => {
+    balanceSeqRef.current += 1;
+    void disconnectActiveWallet();
     setWallet(null);
     setZusdBalance(null);
     setActiveLoanCount(0);
     setWalletError(null);
+    // Disconnect clears sensitive session data: the passport secret leaves memory and sessionStorage.
+    saveSessionCredential(null, false);
+    setPassportState(null);
+    setSessionPersistEnabledState(false);
   }, []);
+
+  // Account, network and disconnect events from the active wallet.
+  const activeWalletId = wallet?.walletKind ?? null;
+  useEffect(() => {
+    if (!manifest || !activeWalletId) return;
+    const session = getActiveSession();
+    if (!session?.adapter.watch) return;
+    const passphrase = manifest.networkPassphrase;
+    return session.adapter.watch((change) => {
+      const result = applyWalletChange(change, passphrase);
+      if (result === "account") {
+        balanceSeqRef.current += 1;
+        const next = getActiveSession();
+        setZusdBalance(null);
+        setActiveLoanCount(0);
+        setWalletError(
+          "Wallet account changed. Pending proofs, quotes and unsigned transactions for the previous account were discarded."
+        );
+        if (next) void refreshBalance(manifest, next.address);
+      } else if (result === "network") {
+        balanceSeqRef.current += 1;
+        setZusdBalance(null);
+        setActiveLoanCount(0);
+        saveSessionCredential(null, false);
+        setPassportState(null);
+        setSessionPersistEnabledState(false);
+        setWalletError("Wallet left Stellar Testnet, so it was disconnected. Switch back to Testnet and connect again.");
+      } else if (result === "disconnected") {
+        balanceSeqRef.current += 1;
+        setZusdBalance(null);
+        setActiveLoanCount(0);
+        saveSessionCredential(null, false);
+        setPassportState(null);
+        setSessionPersistEnabledState(false);
+        setWalletError("Wallet session ended. Connect again to continue.");
+      }
+    });
+  }, [manifest, activeWalletId, refreshBalance]);
 
   const refreshWalletState = useCallback(async () => {
     if (!manifest || !wallet) return;
@@ -315,6 +420,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         activeLoanCount,
         setActiveLoanCount,
         connectWallet,
+        selectWallet,
+        walletPickerOpen,
+        closeWalletPicker,
         disconnectWallet,
         refreshWalletState,
         setPassport,

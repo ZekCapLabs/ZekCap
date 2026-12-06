@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 // The dev server needs eval for React Refresh; production builds do not get it.
 const DEV_EVAL = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
+// WalletConnect (Reown) relay, verify iframe, wallet registry images and fonts; wallet icons from the kit CDN.
+const WC_CONNECT =
+  " wss://relay.walletconnect.org wss://relay.walletconnect.com https://rpc.walletconnect.org https://pulse.walletconnect.org https://api.web3modal.org https://verify.walletconnect.org https://verify.walletconnect.com https://secure.walletconnect.org";
+const WALLET_IMG =
+  " https://stellar.creit.tech https://scopuly.com https://api.web3modal.org https://explorer-api.walletconnect.com https://registry.walletconnect.com https://cdn.walletconnect.com";
+
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -16,9 +22,10 @@ const SECURITY_HEADERS = [
       `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${DEV_EVAL}`,
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "font-src 'self' data:",
-      "connect-src 'self' https://soroban-testnet.stellar.org https://horizon-testnet.stellar.org https://friendbot.stellar.org",
+      `img-src 'self' data: blob:${WALLET_IMG}`,
+      "font-src 'self' data: https://fonts.reown.com",
+      `connect-src 'self' https://soroban-testnet.stellar.org https://horizon-testnet.stellar.org https://friendbot.stellar.org${WC_CONNECT}`,
+      "frame-src 'self' https://verify.walletconnect.org https://verify.walletconnect.com https://secure.walletconnect.org",
       "object-src 'none'",
       "frame-ancestors 'none'",
       "base-uri 'self'",

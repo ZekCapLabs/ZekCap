@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLink, Bento, BlockArt, Card, Coin, Gem, Icon, Kv, Notice, NumberControl, PageHeader, SmallCheck, Tag } from "@/components/zui/ui";
 import { BorrowProgressDialog, LoanReceiptDialog, type LoanReceiptData } from "@/components/v3/LoanReceiptDialog";
+import { usePassportStatus } from "@/components/v3/PassportImport";
 import { useTxFlow } from "@/components/v3/TxModals";
+import { buildBorrowProofKey } from "@/lib/site";
 import { zuiToast } from "@/components/zui/Dialog";
 import { useAppContext } from "@/components/WalletContext";
 import { usePassportV3, screenTier, SCREEN_LABELS } from "@/lib/passport-v3";
@@ -83,6 +85,7 @@ export default function BorrowV3Page() {
   const { manifest, wallet, walletBusy, connectWallet, ledgerEpoch, ledgerTimestampSec, tourOpen, closeTour } = useAppContext();
   const flow = useTxFlow();
   const passport = usePassportV3();
+  const passportStatus = usePassportStatus();
   const account = useV3Account(manifest, wallet?.address ?? null, passport);
   const [asset, setAsset] = useState<V3AssetInfo>(V3_ASSETS[0]);
   const [tierId, setTierId] = useState(0);
@@ -175,6 +178,9 @@ export default function BorrowV3Page() {
   const usdLimitLeft =
     passport && account.riskUsd !== null ? BigInt(passport.envelope.attributes.allowance) - account.riskUsd : null;
 
+  const passportReady = Boolean(
+    passportStatus && passportStatus.rootActive === true && !passportStatus.expired && passportStatus.ownerOk
+  );
   const proofKey = [
     asset.key,
     tierId,
@@ -186,12 +192,32 @@ export default function BorrowV3Page() {
     account.riskUsd?.toString(),
     ledgerEpoch.toString(),
     passport?.envelope.rootHex,
+    passport
+      ? buildBorrowProofKey({
+          leafHex: passport.envelope.leafHex,
+          ownerBindingHex: passport.envelope.owner.bindingHex,
+          requestUsd: quote ? withHeadroom(quote.request_usd).toString() : "",
+          priceTimestamp: quote ? quote.price_timestamp.toString() : "",
+        })
+      : "",
   ].join(":");
+  const latestProofKeyRef = useRef(proofKey);
+  latestProofKeyRef.current = proofKey;
+  const passportReadyRef = useRef(passportReady);
+  passportReadyRef.current = passportReady;
+  const proveAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => proveAbortRef.current?.abort(), []);
   const nowSec = BigInt(ledgerTimestampSec);
-  const validProof = proof && proof.key === proofKey && proof.expiry > nowSec + 60n ? proof : null;
+  const validProof = proof && proof.key === proofKey && passportReady && proof.expiry > nowSec + 60n ? proof : null;
 
   const prove = async () => {
-    if (!ready || !passport || !terms || !policy || !amount || !wallet || !quote || account.riskUsd === null) return;
+    if (!ready || !passport || !passportReady || !terms || !policy || !amount || !wallet || !quote || account.riskUsd === null) {
+      return;
+    }
+    proveAbortRef.current?.abort();
+    const ac = new AbortController();
+    proveAbortRef.current = ac;
+    const capturedKey = proofKey;
     setErr(null);
     setDone(null);
     setReceiptOpen(false);
@@ -217,21 +243,36 @@ export default function BorrowV3Page() {
         epoch: ledgerEpoch,
         historyVersion: BigInt(account.history?.version ?? 0),
       });
-      const res = await proveV3InWorker(witness as Record<string, string | string[] | number[]>, (msg, st) => {
-        setStage(msg);
-        if (st) setWorkerStage(st);
-      });
-      setProof({ ...res, key: proofKey, expiry });
+      if (ac.signal.aborted || latestProofKeyRef.current !== capturedKey) return;
+      const res = await proveV3InWorker(
+        witness as Record<string, string | string[] | number[]>,
+        (msg, st) => {
+          if (ac.signal.aborted || latestProofKeyRef.current !== capturedKey) return;
+          setStage(msg);
+          if (st) setWorkerStage(st);
+        },
+        ac.signal
+      );
+      if (ac.signal.aborted || latestProofKeyRef.current !== capturedKey || !passportReadyRef.current) {
+        return;
+      }
+      setProof({ ...res, key: capturedKey, expiry });
     } catch (e) {
+      if ((e as { name?: string })?.name === "AbortError") return;
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
-      setStage(null);
-      setWorkerStage(null);
+      if (proveAbortRef.current === ac) {
+        proveAbortRef.current = null;
+        setStage(null);
+        setWorkerStage(null);
+      }
     }
   };
 
   const borrow = async () => {
-    if (!ready || !wallet || !validProof || !amount || !quote) return;
+    if (!ready || !wallet || !validProof || !passportReady || !amount || !quote) return;
+    const capturedKey = proofKey;
+    const capturedWallet = wallet.address;
     setErr(null);
     setReceiptOpen(false);
     setBorrowDialogOpen(true);
@@ -244,10 +285,13 @@ export default function BorrowV3Page() {
       };
       setBusy("borrow");
       await waitForFreshOraclePrice(async () => (await readQuote()).price_timestamp, () => setBusy("price"));
+      if (latestProofKeyRef.current !== capturedKey || !passportReadyRef.current) {
+        throw new Error("Loan inputs, passport status, or wallet changed before signing. Prove again to continue.");
+      }
       setBusy("borrow");
-      const m = marketClient(manifest, asset, wallet.address);
+      const m = marketClient(manifest, asset, capturedWallet);
       const tx = await m.borrow({
-        borrower: wallet.address,
+        borrower: capturedWallet,
         request: {
           tier_id: tierId,
           principal: amount,
@@ -265,13 +309,13 @@ export default function BorrowV3Page() {
       // The market locks the XLM it computes at execution; abort before sending if the
       // oracle price moved since simulation and the signed amount no longer matches.
       const sent = await signAndSendChecked(tx, async (signed) => {
-        const signedXlm = signedTransferAmount(signed, wallet.address, marketId);
+        const signedXlm = signedTransferAmount(signed, capturedWallet, marketId);
         if (signedXlm !== null && (await readQuote()).required_xlm !== signedXlm) throw new PriceMovedError();
       });
       const loan = sent.result.unwrap();
       const txHash = extractSentTxHash(sent, tx);
       const slugId = loanSlugKey(asset.slug, loan.id);
-      recordLoanTx(wallet.address, slugId, "borrow", txHash);
+      recordLoanTx(capturedWallet, slugId, "borrow", txHash);
       const receipt: LoanReceiptData & { text: string } = {
         text: `You received ${formatUnits(loan.net_received)} ${asset.symbol} and locked ${formatUnits(loan.locked_xlm)} XLM`,
         txHash,
@@ -352,6 +396,7 @@ export default function BorrowV3Page() {
     busy !== null ||
     !quote ||
     stale ||
+    !passportReady ||
     !gate?.unlocked ||
     screen.length > 0 ||
     shortXlm ||

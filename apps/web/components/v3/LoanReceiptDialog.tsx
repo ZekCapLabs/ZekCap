@@ -65,8 +65,8 @@ export function BorrowProgressDialog({
     "Generate BN254 Groth16 proof in Web Worker",
     "Verify zero-knowledge proof locally (18 public signals)",
     busy === "price"
-      ? "Wait for fresh Reflector oracle price & Varial signature"
-      : "Simulate transaction & sign in Varial wallet",
+      ? "Wait for fresh Reflector oracle price & wallet signature"
+      : "Simulate transaction & sign in your wallet",
     "Confirm loan settlement on Stellar Testnet",
   ];
 
@@ -141,7 +141,7 @@ export function LoanReceiptDialog({
     completedSteps: [
       "Private witness built in browser",
       "Groth16 proof verified locally",
-      "Signed in Varial & submitted to Stellar",
+      "Signed in your wallet & submitted to Stellar",
       `Loan #${receipt.idNum} opened & collateral locked`,
     ],
     primaryLabel: `Open loan #${receipt.idNum}`,

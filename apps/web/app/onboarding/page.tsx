@@ -12,11 +12,7 @@ import { PassportLoader } from "@/components/zui/PassportLoader";
 import { useTourAdvance } from "@/components/zui/tour";
 import { zuiToast } from "@/components/zui/Dialog";
 
-/** Only same-site paths, never `//host` or a scheme. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || raw.includes(":")) return "/dashboard/borrow";
-  return raw;
-}
+import { safeNext } from "@/lib/site";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -65,7 +61,7 @@ export default function OnboardingPage() {
 
   const walletDone = Boolean(wallet);
   const funded = Boolean(balances?.exists && balances.xlm > 0n);
-  const passportReady = Boolean(passport && status && status.rootActive !== false && !status.expired && status.ownerOk);
+  const passportReady = Boolean(passport && status && status.rootActive === true && !status.expired && status.ownerOk);
   useTourAdvance("wallet", walletDone, walletChecked);
   useTourAdvance("faucet", funded, walletChecked && (!wallet || balances !== null));
   useTourAdvance("passport", Boolean(passport), walletChecked);
@@ -109,7 +105,7 @@ export default function OnboardingPage() {
           </div>
           <Mark kind="wallet" />
           <h2>Connect your wallet</h2>
-          <p>{wallet ? <span className="z-mono-break">{wallet.address}</span> : "Use Varial set to Stellar Testnet. Signing is blocked on any other network."}</p>
+          <p>{wallet ? <span className="z-mono-break">{wallet.address}</span> : "Use Varial, LOBSTR, xBull, Albedo, Hana or a phone wallet on Stellar Testnet. Signing is blocked on any other network."}</p>
           <button
             type="button"
             className={walletDone ? "small block" : "primary block"}

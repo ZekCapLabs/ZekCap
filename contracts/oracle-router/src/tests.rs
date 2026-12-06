@@ -131,3 +131,14 @@ fn rejects_stale_future_skewed_missing_and_unknown() {
         Err(Ok(V3Error::UnknownAsset))
     );
 }
+
+#[test]
+fn h04_red_rejects_excessive_reflector_decimals_without_panic() {
+    let t = setup();
+    let new_refl = Address::generate(&t.env);
+    // Setting reflector_decimals = 45 (> 38) currently succeeds and causes 10i128.pow(39) panic inside price().
+    assert_eq!(
+        t.router.try_set_reflector(&new_refl, &45),
+        Err(Ok(V3Error::InvalidEncoding))
+    );
+}

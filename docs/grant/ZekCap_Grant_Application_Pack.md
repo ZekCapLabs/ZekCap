@@ -8,7 +8,7 @@
 - Whitepaper PDF (v1.3): `ZekCap_Whitepaper.pdf`
 - 30-Day Project Plan PDF: `ZekCap_30_Day_Project_Plan.pdf`
 - Live demo: `https://zekcap.79-137-204-191.nip.io/`
-- Repository: `https://github.com/integral-830/ZekCap`
+- Repository: `https://github.com/Zerovant-Labs/ZekCap`
 
 ## 1. Field: Problem & objective
 

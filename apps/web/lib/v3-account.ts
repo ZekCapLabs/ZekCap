@@ -133,11 +133,11 @@ export async function loadLoansChunk(
   return { rows: rows.sort((a, b) => Number(b.loan.opened_at - a.loan.opened_at)), nextCursors };
 }
 
-/** Backwards-compatible helper loading paginated chunks up to 4 batches per market cleanly. */
+/** Backwards-compatible helper loading paginated chunks up to 8 batches (200 loans) per market cleanly. */
 export async function loadLoans(manifest: DeploymentManifest, borrower: string): Promise<LoanRow[]> {
   let cursors = emptyMarketCursors();
   let merged: LoanRow[] = [];
-  for (let i = 0; i < 4 && anyMarketHasMore(cursors); i++) {
+  for (let i = 0; i < 8 && anyMarketHasMore(cursors); i++) {
     const chunk = await loadLoansChunk(manifest, borrower, cursors, 25);
     merged = mergeSortedLoans(merged, chunk.rows);
     cursors = chunk.nextCursors;
@@ -186,10 +186,34 @@ export function useV3Account(
   const cursorsRef = useRef<MarketLoanCursors>(emptyMarketCursors());
   const txCursorRef = useRef<string | null>(null);
   const loansRef = useRef<LoanRow[]>([]);
+  const refreshSeqRef = useRef(0);
+  const moreLoansSeqRef = useRef(0);
+  const olderTxsSeqRef = useRef(0);
   loansRef.current = state.loans;
 
   const refresh = useCallback(async () => {
-    if (!hasV3(manifest) || !wallet) return;
+    const seq = ++refreshSeqRef.current;
+    moreLoansSeqRef.current += 1;
+    olderTxsSeqRef.current += 1;
+    if (!hasV3(manifest) || !wallet) {
+      cursorsRef.current = emptyMarketCursors();
+      txCursorRef.current = null;
+      setState({
+        loading: false,
+        loadingMore: false,
+        hasMoreLoans: false,
+        loadingOlderTxs: false,
+        hasMoreTxs: false,
+        error: null,
+        loans: [],
+        txMap: {},
+        history: null,
+        riskUsd: null,
+        creditIdHex: null,
+        balances: null,
+      });
+      return;
+    }
     const initCursors = emptyMarketCursors();
     cursorsRef.current = initCursors;
     txCursorRef.current = null;
@@ -201,6 +225,7 @@ export function useV3Account(
         fetchBalances(wallet, assetIssuer(manifest)),
         passport ? creditIdHexV3(passport, manifest.domains.creditDomainHex) : Promise.resolve(null),
       ]);
+      if (seq !== refreshSeqRef.current) return;
       cursorsRef.current = chunk.nextCursors;
 
       // Seed immediately with session-recorded tx hashes (zero Horizon latency for recent actions).
@@ -233,6 +258,7 @@ export function useV3Account(
           withTimeout(ctrl.get_history({ credit_id: id }), 10_000, "credit history"),
           withTimeout(ctrl.get_risk_usd({ credit_id: id }), 10_000, "risk exposure"),
         ]);
+        if (seq !== refreshSeqRef.current) return;
         if (histRes.status === "fulfilled") history = histRes.value.result;
         if (riskRes.status === "fulfilled") {
           riskUsd = riskRes.value.result.isOk() ? riskRes.value.result.unwrap() : null;
@@ -240,6 +266,7 @@ export function useV3Account(
       }
 
       const txPage = await txPagePromise;
+      if (seq !== refreshSeqRef.current) return;
       txCursorRef.current = txPage.nextCursor;
 
       setState({
@@ -257,6 +284,7 @@ export function useV3Account(
         balances,
       });
     } catch (e) {
+      if (seq !== refreshSeqRef.current) return;
       setState((s) => ({
         ...s,
         loading: false,
@@ -267,9 +295,12 @@ export function useV3Account(
 
   const loadMoreLoans = useCallback(async (): Promise<LoanRow[]> => {
     if (!hasV3(manifest) || !wallet || !anyMarketHasMore(cursorsRef.current)) return loansRef.current;
+    const seq = ++moreLoansSeqRef.current;
+    const refreshSeq = refreshSeqRef.current;
     setState((s) => ({ ...s, loadingMore: true }));
     try {
       const chunk = await loadLoansChunk(manifest, wallet, cursorsRef.current, loanChunkSize);
+      if (seq !== moreLoansSeqRef.current || refreshSeq !== refreshSeqRef.current) return loansRef.current;
       cursorsRef.current = chunk.nextCursors;
       const merged = mergeSortedLoans(loansRef.current, chunk.rows);
       setState((s) => ({
@@ -280,21 +311,27 @@ export function useV3Account(
       }));
       return merged;
     } catch {
-      setState((s) => ({ ...s, loadingMore: false }));
+      if (seq === moreLoansSeqRef.current && refreshSeq === refreshSeqRef.current) {
+        setState((s) => ({ ...s, loadingMore: false }));
+      }
       return loansRef.current;
     }
   }, [manifest, wallet, loanChunkSize]);
 
   const loadAllLoans = useCallback(async (): Promise<LoanRow[]> => {
     if (!hasV3(manifest) || !wallet) return loansRef.current;
+    const seq = ++moreLoansSeqRef.current;
+    const refreshSeq = refreshSeqRef.current;
     let current = loansRef.current;
     setState((s) => ({ ...s, loadingMore: true }));
     try {
       for (let i = 0; i < 12 && anyMarketHasMore(cursorsRef.current); i++) {
         const chunk = await loadLoansChunk(manifest, wallet, cursorsRef.current, loanChunkSize);
+        if (seq !== moreLoansSeqRef.current || refreshSeq !== refreshSeqRef.current) return loansRef.current;
         cursorsRef.current = chunk.nextCursors;
         current = mergeSortedLoans(current, chunk.rows);
       }
+      if (seq !== moreLoansSeqRef.current || refreshSeq !== refreshSeqRef.current) return loansRef.current;
       setState((s) => ({
         ...s,
         loadingMore: false,
@@ -303,19 +340,24 @@ export function useV3Account(
       }));
       return current;
     } catch {
-      setState((s) => ({ ...s, loadingMore: false }));
+      if (seq === moreLoansSeqRef.current && refreshSeq === refreshSeqRef.current) {
+        setState((s) => ({ ...s, loadingMore: false }));
+      }
       return current;
     }
   }, [manifest, wallet, loanChunkSize]);
 
   const loadOlderTxs = useCallback(async (): Promise<void> => {
     if (!hasV3(manifest) || !wallet || !txCursorRef.current) return;
+    const seq = ++olderTxsSeqRef.current;
+    const refreshSeq = refreshSeqRef.current;
     setState((s) => ({ ...s, loadingOlderTxs: true }));
     try {
       const page = await fetchV3LoanTxPage(manifest, wallet, loansRef.current, {
         limit: txPageSize,
         cursor: txCursorRef.current,
       });
+      if (seq !== olderTxsSeqRef.current || refreshSeq !== refreshSeqRef.current) return;
       txCursorRef.current = page.nextCursor;
       setState((s) => ({
         ...s,
@@ -324,7 +366,9 @@ export function useV3Account(
         txMap: mergeLoanTxMaps(s.txMap, page.map),
       }));
     } catch {
-      setState((s) => ({ ...s, loadingOlderTxs: false }));
+      if (seq === olderTxsSeqRef.current && refreshSeq === refreshSeqRef.current) {
+        setState((s) => ({ ...s, loadingOlderTxs: false }));
+      }
     }
   }, [manifest, wallet, txPageSize]);
 

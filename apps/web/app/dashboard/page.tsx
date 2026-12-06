@@ -40,7 +40,7 @@ export default function DashboardPage() {
   const next = !wallet
     ? {
         title: "Connect your wallet",
-        text: "Use Varial on Stellar Testnet. ZekCap never asks for a seed phrase.",
+        text: "Use any supported Stellar wallet on Testnet. ZekCap never asks for a seed phrase.",
         label: walletBusy ? "Connecting…" : "Connect wallet",
         mark: "wallet",
         run: () => void connectWallet(),
@@ -80,7 +80,7 @@ export default function DashboardPage() {
         desc="Your credit, positions and next step in one view."
         actions={<ArrowLink href="/dashboard/history">Account activity</ArrowLink>}
       />
-      {!wallet && <Notice>Connect a Varial wallet on Stellar Testnet to see your credit tier, shared USD limit, and open loans.</Notice>}
+      {!wallet && <Notice>Connect a Stellar wallet on Testnet to see your credit tier, shared USD limit, and open loans.</Notice>}
       {wallet && !hasV3(manifest) && <Notice tone="warning">V3 markets are not in this deployment.</Notice>}
       {account.error && <Notice tone="danger">Could not read the chain: {account.error}</Notice>}
       {alerts.length > 0 && (

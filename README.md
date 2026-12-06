@@ -5,11 +5,11 @@ ZekCap lets a borrower prove they qualify for a loan without putting their incom
 Runs on Stellar Testnet (Protocol 30). Not audited. Test tokens only.
 
 - **Live app:** https://zekcap.tech (Testnet, [Varial](https://varialwallet.com) wallet)
-- **Repository:** https://github.com/integral-830/ZekCap
-- **Demo video:** [V1 walkthrough, 1m59s](https://github.com/integral-830/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4). The V3 recording follows the script in [docs/DEMO.md](./docs/DEMO.md).
+- **Repository:** https://github.com/Zerovant-Labs/ZekCap
+- **Demo video:** [V1 walkthrough, 1m59s](https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4). The V3 recording follows the script in [docs/DEMO.md](./docs/DEMO.md).
 
 <p align="center">
-  <a href="https://github.com/integral-830/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4">
+  <a href="https://github.com/Zerovant-Labs/ZekCap/releases/download/demo-v1.0/zekcap-demo-en.mp4">
     <img src="./docs/screenshots/zekcap-demo-preview.webp" alt="ZekCap demo video preview" width="100%" />
   </a>
 </p>
@@ -73,8 +73,8 @@ Calls form an acyclic graph: markets call the controller and vaults, never the r
 
 | Core V3 contract | Testnet ID |
 |---|---|
-| `zkVerifierV3` | `CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ` |
-| `creditControllerV3` | `CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP` |
+| `zkVerifierV3` | `CD6V5JVTVBFWAW66FVV2J6443TT7ZZLM5HIQS354IIXJAKSRXXVMNG7X` |
+| `creditControllerV3` | `CB3RW7J5Y5BKENJMMUCN4Q4WHWKS4VAT4A6DNIQHOKQUXPEEOO5JJFDO` |
 
 All 21 IDs and WASM hashes: [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md#4-testnet-contract-ids). V1 diagram and auth tree: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/COMPOSABILITY.md](./docs/COMPOSABILITY.md).
 
@@ -120,11 +120,11 @@ From `scripts/demo-v3.ts`, recorded in [v3-evidence.json](./deployments/testnet/
 
 | Step | Result | Transaction |
 |---|---|---|
-| V3 verifier, valid 18-signal proof | returned `true` | [`a91f919e`](https://stellar.expert/explorer/testnet/tx/a91f919e2fd0a86b5d3ad9d18a09efad9d4cc172d65b53a49981af7e1efd4c21) |
-| Same proof, principal + 1 | returned `false` | [`f909846a`](https://stellar.expert/explorer/testnet/tx/f909846ad9599d0d9e9c40023b046c931feeca705bda280c652ea9abd0a4ef5f) |
-| Borrow 300 tUSDC, Quartz 150%, 30 days | loan opened | [`38aab8e5`](https://stellar.expert/explorer/testnet/tx/38aab8e5a37dc73912219d8f8eea25582c2af143a0cd15a0fb1d897728a0d379) |
-| Borrow 200 tEURC, Onyx 130%, prior risk includes the tUSDC loan | loan opened | [`a28a421f`](https://stellar.expert/explorer/testnet/tx/a28a421f763297b1164ff6757c2f65b335ed9b4c2e962608fa40d1a46558e939) |
-| Repay both loans, XLM returned | repaid | [`8cc9ecef`](https://stellar.expert/explorer/testnet/tx/8cc9ecef00bfa827c1fe38a9eed6158a78b79ae94a75eb5896aef260f1a22db4), [`87420722`](https://stellar.expert/explorer/testnet/tx/8742072295ed9f3c58517488bce7df86d951920813a0a3fcffd3a1f5268033c6) |
+| V3 verifier, valid 18-signal proof | returned `true` | [`a83f9842`](https://stellar.expert/explorer/testnet/tx/a83f98423c9cd32b465d6863a4c8c8277d8486332b50d0c78259b96dc6c39e9c) |
+| Same proof, principal + 1 | returned `false` | [`9c24383b`](https://stellar.expert/explorer/testnet/tx/9c24383b1ebdf8272d2ccc65b4c9f7b21f5dc0d995a3a4b97a9ca516614e01ca) |
+| Borrow 300 tUSDC, Quartz 150%, 30 days | loan opened | [`bc34832a`](https://stellar.expert/explorer/testnet/tx/bc34832a53e1e7ffbb59d3289d1e42021bfb1c50fd6294f863943b52df32ccea) |
+| Borrow 200 tEURC, Onyx 130%, prior risk includes the tUSDC loan | loan opened | [`eb85d9e2`](https://stellar.expert/explorer/testnet/tx/eb85d9e2c793903ca0ba57c8682074b8ad22ae24917a65aca9a1298a4bb9337d) |
+| Repay both loans, XLM returned | repaid | [`651aba5d`](https://stellar.expert/explorer/testnet/tx/651aba5d90fdaaf9929649ede5d837cee94b049ad49a05fe647238b59b19aa42), [`819fa430`](https://stellar.expert/explorer/testnet/tx/819fa430bf5ea34bc87e1cf4b5e229d07a19d30ce4fad4311be43391cb7228cc) |
 | Valid proof that understates existing risk | `#69 RiskBoundExceeded` | simulation |
 | Replay of a used proof | `#50 Replay` | simulation |
 | Sapphire 100% without repayment history | `#64 TierLocked` | simulation |
@@ -142,13 +142,13 @@ These are not simulations. `scripts/demo-rejections.ts` reuses the footprint and
 
 | Attack | Contract error | Ledger | Transaction |
 |---|---|---|---|
-| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6040406 | [`46e154f1`](https://stellar.expert/explorer/testnet/tx/46e154f1e0a83476cc096ca489b237bc0d0adbda8c0a41f878064c144f5ac931) |
-| Nullifier replaced with nullifier + r (same field element, different bytes) | `#6 InvalidEncoding` | 6040408 | [`b07593e6`](https://stellar.expert/explorer/testnet/tx/b07593e6dd66f49bad95ca55eaeee0c45d48b089e3370290b54dec91cb38a0e4) |
-| Another account submits the borrower's valid, unused proof | `#5 InvalidProof` | 6040411 | [`107f7c34`](https://stellar.expert/explorer/testnet/tx/107f7c34f3929214c47b9fd43276513a3f0a898e2924501ef98cd547792a7d27) |
-| Stolen passport file used from an unlinked wallet | `#23 WalletNotLinked` | 6040414 | [`441b4f16`](https://stellar.expert/explorer/testnet/tx/441b4f16f560571924a0ecee60b6c151d9302515fd41baac9ca0936a95975830) |
-| The proof that opened a 3,000 ZUSD loan submitted again | `#10 Replay` | 6040421 | [`eb8b89bf`](https://stellar.expert/explorer/testnet/tx/eb8b89bfc7b6e16ad105867d76c72f65a6bebff80a058e88dea6f02a3b24d61c) |
-| Valid 5,000 ZUSD proof while 5,500 of a 10,000 allowance is in use across two markets | `#11 AllowanceExceeded` | 6040426 | [`94108ea8`](https://stellar.expert/explorer/testnet/tx/94108ea8713af957026c08953874a39f0eb83362e62cc511b4a0bf86fb150238) |
-| Valid proof for policy version 3 after version 4 became active | `#9 InactivePolicy` | 6040431 | [`f2657f84`](https://stellar.expert/explorer/testnet/tx/f2657f84fcc5775203b5b28007e044f46cf59f0fbd95d09cccc581b52ac90585) |
+| Valid public signals with Groth16 points A and C swapped | `#5 InvalidProof` | 6104937 | [`ed0a3288`](https://stellar.expert/explorer/testnet/tx/ed0a3288cc260b1539133227acf7da31248e55bf441c3bce2d3185daa53164a3) |
+| Nullifier replaced with nullifier + r (same field element, different bytes) | `#6 InvalidEncoding` | 6104939 | [`3aa4603c`](https://stellar.expert/explorer/testnet/tx/3aa4603cce42876b52eac5a74f5d344e6bdb7ecc4f2ae41c40c4ab346ae3682a) |
+| Another account submits the borrower's valid, unused proof | `#5 InvalidProof` | 6104941 | [`612d9394`](https://stellar.expert/explorer/testnet/tx/612d9394d11fb7ffb2b561c8627c31cec955e37fa7f9f853b3675b08ca5234d4) |
+| Stolen passport file used from an unlinked wallet | `#23 WalletNotLinked` | 6104944 | [`db6a2499`](https://stellar.expert/explorer/testnet/tx/db6a2499217a506d01dddb7f934d7da1667c104a932711d0e19b8448751f448d) |
+| The proof that opened a 3,000 ZUSD loan submitted again | `#10 Replay` | 6104953 | [`e18bfe7f`](https://stellar.expert/explorer/testnet/tx/e18bfe7fb0c12510008f3902c104845f4962b96f517db200b28111cbd09761e7) |
+| Valid 5,000 ZUSD proof while 5,500 of a 10,000 allowance is in use across two markets | `#11 AllowanceExceeded` | 6104958 | [`d4b08a28`](https://stellar.expert/explorer/testnet/tx/d4b08a28a6f7628b6d651d628d9c19d4ad96cf715a6db675305b8b513b59e6bf) |
+| Valid proof for policy version 3 after version 4 became active | `#9 InactivePolicy` | 6104963 | [`6870e35f`](https://stellar.expert/explorer/testnet/tx/6870e35f4027a4238ebb819578c98aa68a05c818808b61e9042183f62dc3aa0e) |
 
 State snapshots: [rejection-evidence.json](./deployments/testnet/rejection-evidence.json). The `/security-lab` page in the app links these transactions and runs live V3 verifier probes.
 
@@ -164,7 +164,7 @@ Layer-by-layer coverage: [docs/TESTING.md](./docs/TESTING.md). Tool results and 
 
 ## Application Walkthrough
 
-1. Install [Varial](https://varialwallet.com) and switch it to Testnet.
+1. Install a Stellar wallet and switch it to Testnet. [Varial](https://varialwallet.com) is the tested one; LOBSTR, xBull, Albedo, Hana and phone wallets over WalletConnect go through the same signing checks. Status per wallet: [docs/WALLETS.md](./docs/WALLETS.md).
 2. Open [/onboarding](https://zekcap.tech/onboarding): connect, get test XLM, load a public demo passport ([ADR 0002](./docs/adr/0002-public-demo-passports.md): synthetic data, no privacy).
 3. **Borrow:** pick tUSDC, tEURC, tUSDT0 or tETH, a tier and a term, press "Prove that I qualify", sign once. Repay from the dashboard; the XLM comes back in the same transaction.
 4. **Lend:** open Vaults and deposit into the Lend or Cover tranche of any asset. No passport needed.

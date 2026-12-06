@@ -9,7 +9,7 @@ import { createProtocolClients } from "@/lib/rpc";
 import { shortenHash } from "@/lib/amounts";
 
 const STELLAR_EXPERT_TESTNET = "https://stellar.expert/explorer/testnet";
-const REPO = "https://github.com/integral-830/ZekCap";
+const REPO = "https://github.com/Zerovant-Labs/ZekCap";
 const GRAPH: [number, number, string][] = [
   [280, 32, "Browser proof"],
   [88, 132, "Credential registry"],

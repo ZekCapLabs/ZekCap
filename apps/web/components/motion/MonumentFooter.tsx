@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useInView } from "../../lib/motion";
 
-const REPO = "https://github.com/integral-830/ZekCap";
+const REPO = "https://github.com/Zerovant-Labs/ZekCap";
 
 const COLUMNS: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
   {

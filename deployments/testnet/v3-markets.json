@@ -2,321 +2,321 @@
   "Usdc": {
     "symbol": "tUSDC",
     "token": "CBSYP5KJCWTHBG2CC2DFJUTMGEWULUPFNX5AC4ZMEASDF4URFDZCTJVI",
-    "market": "CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D",
-    "vault": "CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD",
+    "market": "CAIHSE7NFKFLWAICUUIXL5SME6X4DYDX5R3R5UGCDIOHWPPQFBDTI5BK",
+    "vault": "CDNURG3CHG4JOVYMWWQDI4EEJSR4AZ5HONCVWURV7OL4LN2PEYLSONK3",
     "policies": {
       "Quartz": {
         "version": 1,
-        "hash": "08c5d10e196440266695d15c4899bc30026a638ed34861b4935c0ca476524733"
+        "hash": "1a607e48959be2af1f92667b613b1b866866c94642a55f52005b298254b3f333"
       },
       "Onyx": {
         "version": 1,
-        "hash": "1f649270c9b8ba6102be85caf0129e9a499f35eb095c4a4e9c254855b919477d"
+        "hash": "0240a1e77e7143aea4caa07920687c61c8074fa25ee5582f4792ae5ff7c02cb8"
       },
       "Sapphire": {
         "version": 1,
-        "hash": "2a835339bdf12ada76c96f9184dbe68f6ff6ee3bd402799126210f15a674a574"
+        "hash": "2251115f6ed0b9750faed592218bede2ce4a7384fec532126a0181e62a7bd1a3"
       },
       "Emerald": {
         "version": 1,
-        "hash": "0914612041676a75fdf3044f17e8d3cba3ecc122465e566aa073061b0846efd0"
+        "hash": "20f51ef560eba82f252d15690dcad1cfe885c4f1d2d1c8c6b2aa5a7cd5df7e51"
       },
       "Diamond": {
         "version": 1,
-        "hash": "2c76200a7433157d68c50f606894d11ba9180deb96a735aa19a1de253cd38895"
+        "hash": "085b4e6d3b2c5dfc7e9ebe909753d020583e01a66f258894a3b2789ff3c74896"
       }
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "1001345",
+      "debt_price": "1000820",
       "duration": "2592000",
       "interest": "6575343",
       "maintenance_bps": 12000,
       "net": "1000000000",
       "policy_hash": {
-        "0": 8,
-        "1": 197,
-        "2": 209,
-        "3": 14,
-        "4": 25,
-        "5": 100,
-        "6": 64,
-        "7": 38,
-        "8": 102,
-        "9": 149,
-        "10": 209,
-        "11": 92,
-        "12": 72,
-        "13": 153,
-        "14": 188,
-        "15": 48,
-        "16": 2,
-        "17": 106,
-        "18": 99,
-        "19": 142,
-        "20": 211,
-        "21": 72,
-        "22": 97,
-        "23": 180,
-        "24": 147,
-        "25": 92,
-        "26": 12,
-        "27": 164,
-        "28": 118,
-        "29": 82,
-        "30": 71,
+        "0": 26,
+        "1": 96,
+        "2": 126,
+        "3": 72,
+        "4": 149,
+        "5": 155,
+        "6": 226,
+        "7": 175,
+        "8": 31,
+        "9": 146,
+        "10": 102,
+        "11": 123,
+        "12": 97,
+        "13": 59,
+        "14": 27,
+        "15": 134,
+        "16": 104,
+        "17": 102,
+        "18": 201,
+        "19": 70,
+        "20": 66,
+        "21": 165,
+        "22": 95,
+        "23": 82,
+        "24": 0,
+        "25": 91,
+        "26": 41,
+        "27": 130,
+        "28": 84,
+        "29": 179,
+        "30": 243,
         "31": 51
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796310300",
+      "price_timestamp": "1796548500",
       "principal": "1000000000",
-      "request_usd": "100792919",
-      "required_xlm": "12857867434",
+      "request_usd": "100740074",
+      "required_xlm": "13186034256",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "1006575343",
-      "xlm_price": "116817"
+      "xlm_price": "113850"
     }
   },
   "Eurc": {
     "symbol": "tEURC",
     "token": "CD7ILCAV274FDQ52DZNK5KMOR7WKL73DOQOYOMTJ4NKPQFZR3LG4MNQ7",
-    "market": "CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX",
-    "vault": "CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT",
+    "market": "CBBE2AMYOFDKQNY2LDMOIMFVN6LNYWU2E3WYDCCVHP5PT7XD4F56GXUT",
+    "vault": "CA4DC3J2JX4HRN52Z65UBJRGOGBB7MMVDQKWOA4DVGYCV25FAPWOEC3L",
     "policies": {
       "Quartz": {
         "version": 1,
-        "hash": "0fd950118c8f7a04ba5386258773bc037c31626beb8e54f1028e6f95d699415b"
+        "hash": "1f5affb31effca8e3fbbf666181e7f27859de7345af13090d02c1605e9be2ec4"
       },
       "Onyx": {
         "version": 1,
-        "hash": "263b16d33a00d947a6724ef35bf08f5772ed3022cb404a0e6b2254b05cc8eed2"
+        "hash": "061c4f56b13cedc002930504ada019e428094cc4c1a03ca9df0e05663323109b"
       },
       "Sapphire": {
         "version": 1,
-        "hash": "1c6fa9fbf75aeee4c94fc8ffebc533192713d8ef789a269d93328a80e35575b7"
+        "hash": "06850fd0d430ad7821263898e7fba87f5a2f0d01f2e6ac682c398e45331d4392"
       },
       "Emerald": {
         "version": 1,
-        "hash": "0cd0f679ef50da014a05e9ffceb2029ec07423111d4bb6e6f034eee2da2d23e3"
+        "hash": "27f8d41b5f1e1a8881137d308624dddb348299932bb753c3db1015c2d3d3f631"
       },
       "Diamond": {
         "version": 1,
-        "hash": "00274e093880808ad0e799a8ffe93a844583acd540970261eb94c0a8f1fe892c"
+        "hash": "304bf03ad6e6ef67887ea6f355806fcfbedf838b70ef5736da193dc9eaca473b"
       }
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "1082782",
+      "debt_price": "1079246",
       "duration": "2592000",
       "interest": "6575343",
       "maintenance_bps": 12000,
       "net": "1000000000",
       "policy_hash": {
-        "0": 15,
-        "1": 217,
-        "2": 80,
-        "3": 17,
-        "4": 140,
-        "5": 143,
-        "6": 122,
-        "7": 4,
-        "8": 186,
-        "9": 83,
-        "10": 134,
-        "11": 37,
-        "12": 135,
-        "13": 115,
-        "14": 188,
-        "15": 3,
-        "16": 124,
-        "17": 49,
-        "18": 98,
-        "19": 107,
-        "20": 235,
-        "21": 142,
-        "22": 84,
-        "23": 241,
-        "24": 2,
-        "25": 142,
-        "26": 111,
-        "27": 149,
-        "28": 214,
-        "29": 153,
-        "30": 65,
-        "31": 91
+        "0": 31,
+        "1": 90,
+        "2": 255,
+        "3": 179,
+        "4": 30,
+        "5": 255,
+        "6": 202,
+        "7": 142,
+        "8": 63,
+        "9": 187,
+        "10": 246,
+        "11": 102,
+        "12": 24,
+        "13": 30,
+        "14": 127,
+        "15": 39,
+        "16": 133,
+        "17": 157,
+        "18": 231,
+        "19": 52,
+        "20": 90,
+        "21": 241,
+        "22": 48,
+        "23": 144,
+        "24": 208,
+        "25": 44,
+        "26": 22,
+        "27": 5,
+        "28": 233,
+        "29": 190,
+        "30": 46,
+        "31": 196
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796310300",
+      "price_timestamp": "1796548500",
       "principal": "1000000000",
-      "request_usd": "108990167",
-      "required_xlm": "13903567118",
+      "request_usd": "108634242",
+      "required_xlm": "14219314889",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "1006575343",
-      "xlm_price": "116817"
+      "xlm_price": "113850"
     }
   },
   "Usdt0": {
     "symbol": "tUSDT0",
     "token": "CDKIVP7HLKWLWIKVOXKMITIVRX3WCFSYNTILINWVLOPA5XYHJX7KK5JG",
-    "market": "CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4",
-    "vault": "CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR",
+    "market": "CB5CGR52ZJQJNZOB7AIC7SPLO6C3KPPKZQDYD2L6LRBK6DS7LA2LPHNH",
+    "vault": "CB5FAZJI7AV4XSJOFHMWTN5K5JRETKK6WWLMTQRDGCGKF3EWZKE66EP7",
     "policies": {
       "Quartz": {
         "version": 1,
-        "hash": "23bb9343dfc8db9e36c3ee90bcf77b986226e303538db605e042bfd87ad5e0d0"
+        "hash": "0c66573106d6c0a2a1731050d47d8c2e66920f25c25f45f040ee627f1d46b9e6"
       },
       "Onyx": {
         "version": 1,
-        "hash": "0437a433da366c778c1dc36272217184f4a53405bb448f6303e38257f9ce8f0c"
+        "hash": "0a489668b42ec956fd84e6cc1bda7d029155d8eadc7d0733b8c15691276f7e86"
       },
       "Sapphire": {
         "version": 1,
-        "hash": "2e7818900d55f6e7337d48efb61d705d2442db7dd601b68b4be13715b8696361"
+        "hash": "06ef09681418923f92f37bc98f99aad2a7f43a8af06b336c80839d365ad34a99"
       },
       "Emerald": {
         "version": 1,
-        "hash": "01bf0e3fe429b784a8f34b62c8b4474f3435b374e14519727e9c1df32279361a"
+        "hash": "0184ea3b149a3dce69379b4cd4dcfea25202b34cc394e8f8462d3a31d301595b"
       },
       "Diamond": {
         "version": 1,
-        "hash": "002098c3cbfb4336fe60fe28a575ebe4b18f5cc70e051b78a8b0d81336fd3469"
+        "hash": "03f24773ae1442b1d6a17af89fb06081a7c3e021cfcf1206f5e6a60029c5bf2c"
       }
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "998636",
+      "debt_price": "999136",
       "duration": "2592000",
       "interest": "6575343",
       "maintenance_bps": 12000,
       "net": "1000000000",
       "policy_hash": {
-        "0": 35,
-        "1": 187,
-        "2": 147,
-        "3": 67,
-        "4": 223,
-        "5": 200,
-        "6": 219,
-        "7": 158,
-        "8": 54,
-        "9": 195,
-        "10": 238,
-        "11": 144,
-        "12": 188,
-        "13": 247,
-        "14": 123,
-        "15": 152,
-        "16": 98,
-        "17": 38,
-        "18": 227,
-        "19": 3,
-        "20": 83,
-        "21": 141,
-        "22": 182,
-        "23": 5,
-        "24": 224,
-        "25": 66,
-        "26": 191,
-        "27": 216,
-        "28": 122,
-        "29": 213,
-        "30": 224,
-        "31": 208
+        "0": 12,
+        "1": 102,
+        "2": 87,
+        "3": 49,
+        "4": 6,
+        "5": 214,
+        "6": 192,
+        "7": 162,
+        "8": 161,
+        "9": 115,
+        "10": 16,
+        "11": 80,
+        "12": 212,
+        "13": 125,
+        "14": 140,
+        "15": 46,
+        "16": 102,
+        "17": 146,
+        "18": 15,
+        "19": 37,
+        "20": 194,
+        "21": 95,
+        "22": 69,
+        "23": 240,
+        "24": 64,
+        "25": 238,
+        "26": 98,
+        "27": 127,
+        "28": 29,
+        "29": 70,
+        "30": 185,
+        "31": 230
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796310300",
+      "price_timestamp": "1796548500",
       "principal": "1000000000",
-      "request_usd": "100520238",
-      "required_xlm": "12823082257",
+      "request_usd": "100570567",
+      "required_xlm": "13163847168",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "1006575343",
-      "xlm_price": "116817"
+      "xlm_price": "113850"
     }
   },
   "Eth": {
     "symbol": "tETH",
     "token": "CCIA7NJ34ZRZF54H6VS6U6RTH34RG4YW4OH6VPRGHLGQ2KGN4RM375O5",
-    "market": "CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4",
-    "vault": "CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T",
+    "market": "CCFVPITFYGFNJYR2FV6YLATML6WC5ZXRRUYHVG47BNSACZFB65BICNJ4",
+    "vault": "CBEVYHCZYDZRYL7FLJ6M7WLEMDBEIVRCYPP36ENL6P4PKRBEKRNTQIQC",
     "policies": {
       "Quartz": {
         "version": 1,
-        "hash": "027df2a5fe9570e9e9f14187e96c0cc15ff44ccbbdf713fdf83a8312023ef218"
+        "hash": "0f92660e02520d0dd843e84db7e0b575d31e41bfb6208fd72e6e5fc2068f4f3f"
       },
       "Onyx": {
         "version": 1,
-        "hash": "0a3e14098e1fc2b641f90819290b955e5da21e0bf9e0a8d6802e5ef7c03935d3"
+        "hash": "24ac72911fe00074ea065ea234efc00834384d7e179e9291adb371462a7227b5"
       },
       "Sapphire": {
         "version": 1,
-        "hash": "2653345225459ece073b3492ad2f152091dafa99e78f36d339498a482da32e72"
+        "hash": "19b15747f9f1875811e765dd9214e7a8273722c758cd16dc6110990dbd8a830f"
       },
       "Emerald": {
         "version": 1,
-        "hash": "3004b687cb2bc4e66d794210438a5eb513590edd41d47d448c350e8eba568474"
+        "hash": "1ce18c1295d22b47c09972724cdc24a7a438d27563cca1ffd9f8df480e52ce77"
       },
       "Diamond": {
         "version": 1,
-        "hash": "24e6d59f89cffabf8943e3825e6e728b7384604b360ccf59e795b4caf9545a24"
+        "hash": "2dca4e8f8e1c88fd1675df980b33a64bbc376487642b1a667e120ad7396afde3"
       }
     },
     "quote": {
       "collateral_bps": 15000,
-      "debt_price": "1565784431",
+      "debt_price": "1395470983",
       "duration": "2592000",
       "interest": "3288",
       "maintenance_bps": 12000,
       "net": "500000",
       "policy_hash": {
-        "0": 2,
-        "1": 125,
-        "2": 242,
-        "3": 165,
-        "4": 254,
-        "5": 149,
-        "6": 112,
-        "7": 233,
-        "8": 233,
-        "9": 241,
-        "10": 65,
-        "11": 135,
-        "12": 233,
-        "13": 108,
-        "14": 12,
-        "15": 193,
-        "16": 95,
-        "17": 244,
-        "18": 76,
-        "19": 203,
-        "20": 189,
-        "21": 247,
-        "22": 19,
-        "23": 253,
-        "24": 248,
-        "25": 58,
-        "26": 131,
-        "27": 18,
-        "28": 2,
-        "29": 62,
-        "30": 242,
-        "31": 24
+        "0": 15,
+        "1": 146,
+        "2": 102,
+        "3": 14,
+        "4": 2,
+        "5": 82,
+        "6": 13,
+        "7": 13,
+        "8": 216,
+        "9": 67,
+        "10": 232,
+        "11": 77,
+        "12": 183,
+        "13": 224,
+        "14": 181,
+        "15": 117,
+        "16": 211,
+        "17": 30,
+        "18": 65,
+        "19": 191,
+        "20": 182,
+        "21": 32,
+        "22": 143,
+        "23": 215,
+        "24": 46,
+        "25": 110,
+        "26": 95,
+        "27": 194,
+        "28": 6,
+        "29": 143,
+        "30": 79,
+        "31": 63
       },
       "policy_version": 1,
       "premium": "0",
-      "price_timestamp": "1796310300",
+      "price_timestamp": "1796548500",
       "principal": "500000",
-      "request_usd": "78804052",
-      "required_xlm": "10052803302",
+      "request_usd": "70232381",
+      "required_xlm": "9192825975",
       "reserve": "0",
       "tier_id": 0,
       "total_due": "503288",
-      "xlm_price": "116817"
+      "xlm_price": "113850"
     }
   }
 }

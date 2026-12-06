@@ -196,4 +196,39 @@ describe("Local Borrower-Commitment Issuer CLI & Sparse Merkle Tree", () => {
       recombineEnvelopeWithSecret(envelope, wrong.localSecret.subjectSecretHex)
     ).rejects.toThrow(/does not match envelope secretCommitmentHex/i);
   });
+
+  it("enforces issuerAddress on revocation and blocks silent un-revocation without reinstate flag", async () => {
+    const dir = makeTempDir();
+    const rosterPath = join(dir, "roster.json");
+    const otherIssuer = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+    const borrower = await createBorrowerCommitmentPayload("alice-sec");
+
+    await issueOrRenewCredential(rosterPath, ISSUER_ADDR, {
+      subjectRef: "alice-sec",
+      secretCommitmentHex: borrower.issuerRequest.secretCommitmentHex,
+      income: "80000000000",
+      monthlyDebt: "9600000000",
+      assets: "500000000000",
+      allowance: "100000000000",
+      expiryEpoch: "21000",
+    });
+
+    await expect(
+      revokeMemberAndRebuildRoot(rosterPath, otherIssuer, "alice-sec")
+    ).rejects.toThrow(/issuer mismatch/i);
+
+    await revokeMemberAndRebuildRoot(rosterPath, ISSUER_ADDR, "alice-sec");
+
+    await expect(
+      issueOrRenewCredential(rosterPath, ISSUER_ADDR, {
+        subjectRef: "alice-sec",
+        secretCommitmentHex: borrower.issuerRequest.secretCommitmentHex,
+        income: "80000000000",
+        monthlyDebt: "9600000000",
+        assets: "500000000000",
+        allowance: "100000000000",
+        expiryEpoch: "22000",
+      })
+    ).rejects.toThrow(/revoked/i);
+  });
 });
