@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseTrustedHost } from "@/lib/site";
-import { recordWaitlistSubmission, sendTelegramWaitlistAlert, validateWaitlistPayload } from "@/lib/waitlist";
+import { recordWaitlistSubmission, sendResendWelcomeEmail, sendTelegramWaitlistAlert, validateWaitlistPayload } from "@/lib/waitlist";
 import { clientIp, createRateLimiter, isLoopbackIp, isSameOrigin, readLimitedBody } from "@/lib/waitlist-guard";
 
 const WINDOW_MS = 10 * 60 * 1000;
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   const host = parseTrustedHost(req.headers.get("host")) || "zekcap.tech";
   try {
     const record = await recordWaitlistSubmission(parsed.data, host);
-    await sendTelegramWaitlistAlert(record);
+    await Promise.allSettled([sendTelegramWaitlistAlert(record), sendResendWelcomeEmail(record)]);
     return NextResponse.json({ ok: true, id: record.id, role: record.role }, { status: 201 });
   } catch {
     return NextResponse.json(

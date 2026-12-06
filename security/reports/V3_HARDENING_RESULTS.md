@@ -13,7 +13,7 @@
 | `cargo fmt --all -- --check` | `0` | **PASS** | Clean formatting across all workspace crates |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | `0` | **PASS** | Zero errors/warnings across contracts, crates, and security tests |
 | `cargo test --workspace --locked` | `0` | **121 passed, 0 failed, 0 ignored** | Baseline `92` + `3` merged (`credit_controller_v3`, `lending_vault`, `ttl_persistence`) + `26` security audit tests |
-| `npx vitest run` | `0` | **18 files, 189 passed, 0 failed** | Merged `multi-wallet` (`wallet-provider` 37, `tx-policy` 22, `security-hardening` 15, `middleware` 7, `waitlist-guard` 12), `web-utils` 12, `keeper-v3` 8, `issuer-security` 5, circuits 34, etc. |
+| `npx vitest run` | `0` | **18 files, 191 passed, 0 failed** | Merged `multi-wallet` (`wallet-provider` 37, `tx-policy` 22, `security-hardening` 16, `middleware` 7, `waitlist-guard` 12), `web-utils` 12, `keeper-v3` 8, `issuer-security` 5, `waitlist-api` 4, circuits 34, etc. |
 | `npm --prefix apps/web run typecheck` | `0` | **PASS** | Clean TS check against regenerated `sdk/bindings` and merged web files |
 | `npm --prefix apps/web run lint` | `0` | **PASS** | Clean ESLint |
 | `npm --prefix apps/web run build` | `0` | **PASS** | All `31` Next.js static/dynamic routes compiled |
@@ -49,8 +49,8 @@
 | `zekcap-protocol-suite` (`v3_security_p0`) | 11 | 0 | +11 (`h01_*`, `h02_*`, `h04_*`) |
 | `zekcap-protocol-suite` (`v3_security_p1`) | 7 | 0 | +7 (`h07_*`, `h08_*`, `h09_*`, `h10_*`, `h11_*`) |
 
-### Vitest Breakdown (`18 files, 189 passed`)
-- `tests/frontend/wallet-provider.test.ts` (`37`), `circuits/tests/credit_authorization.test.ts` (`25`), `circuits/tests/credit_authorization_v3.test.ts` (`9`), `tests/frontend/tx-policy.test.ts` (`22`), `tests/frontend/security-hardening.test.ts` (`15`), `tests/frontend/web-utils.test.ts` (`12`), `tests/frontend/waitlist-guard.test.ts` (`12`), `tests/frontend/wallet-signer.test.ts` (`8`), `tests/scripts/keeper-v3.test.ts` (`8`), `tests/frontend/middleware.test.ts` (`7`), `tests/frontend/demo-access.test.ts` (`6`), `apps/issuer/src/issuer.test.ts` (`5`), `apps/issuer/src/issuer-security.test.ts` (`5`), `tests/frontend/v3-tx.test.ts` (`4`), `tests/encoding/golden-vectors.test.ts` (`4`), `tests/encoding/rejections.test.ts` (`4`), `tests/frontend/waitlist-api.test.ts` (`3`), `tests/frontend/funnel.test.ts` (`3`).
+### Vitest Breakdown (`18 files, 191 passed`)
+- `tests/frontend/wallet-provider.test.ts` (`37`), `circuits/tests/credit_authorization.test.ts` (`25`), `circuits/tests/credit_authorization_v3.test.ts` (`9`), `tests/frontend/tx-policy.test.ts` (`22`), `tests/frontend/security-hardening.test.ts` (`16`), `tests/frontend/web-utils.test.ts` (`12`), `tests/frontend/waitlist-guard.test.ts` (`12`), `tests/frontend/wallet-signer.test.ts` (`8`), `tests/scripts/keeper-v3.test.ts` (`8`), `tests/frontend/middleware.test.ts` (`7`), `tests/frontend/demo-access.test.ts` (`6`), `apps/issuer/src/issuer.test.ts` (`5`), `apps/issuer/src/issuer-security.test.ts` (`5`), `tests/frontend/v3-tx.test.ts` (`4`), `tests/encoding/golden-vectors.test.ts` (`4`), `tests/encoding/rejections.test.ts` (`4`), `tests/frontend/waitlist-api.test.ts` (`4`), `tests/frontend/funnel.test.ts` (`3`).
 
 ---
 

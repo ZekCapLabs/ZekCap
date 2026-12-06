@@ -778,8 +778,11 @@ export default function SecurityLabPage() {
         <Card span={4} title="Audit status">
           <Mark kind="cover" />
           <Notice tone="warning">
-            ZekCap has not undergone an independent audit. Simulation rows are RPC simulations, on-chain rows are submitted transactions.
+            Internal V3 hardening (H00-H12, W1-W4; 121 Rust and 191 Vitest checks passing) has completed on Testnet, though ZekCap has not undergone an independent third-party audit. Simulation rows are RPC simulations; on-chain rows are submitted transactions.
           </Notice>
+          <a className="v13-link" href="/protocol#verification" style={{ marginTop: 10 }}>
+            Inspect protocol verification matrix
+          </a>
         </Card>
 
         {allChecks.map(({ group, check }, i) => {

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import type { DeploymentManifest } from "../../lib/manifest";
-import { Bento, BlockArt, Card, Icon, Kv, Mark, Notice, PageHeader, Tag } from "@/components/zui/ui";
+import { Bento, BlockArt, Card, Icon, Kpi, Kv, Mark, Notice, PageHeader, Tag } from "@/components/zui/ui";
 import { useAppContext } from "@/components/WalletContext";
 import { loadCaatingaArtifacts, loadDemoEvidence } from "@/lib/manifest";
 import { createProtocolClients } from "@/lib/rpc";
@@ -211,6 +211,8 @@ export default function ProtocolPage() {
 
         {manifest && <ProtocolV3 manifest={manifest} />}
 
+        <ProtocolVerification />
+
         <Card span={6} title="V3 call and auth tree">
           <pre className="z-pre">{V3_TREE}</pre>
         </Card>
@@ -291,6 +293,100 @@ function ProtocolV3({ manifest }: { manifest: DeploymentManifest }) {
       )}
       {m.circuitV3 && Object.entries(m.circuitV3).map(([k, v]) => <Kv key={k} k={`circuitV3.${k}`} v={<span className="mono z-mono-break">{String(v)}</span>} />)}
       <Kv k="proofDomainV3" v={<span className="mono z-mono-break">{m.domains.proofDomainV3Hex ?? "Unavailable"}</span>} />
+    </Card>
+  );
+}
+
+const VERIFICATION_ROWS: [string, string, string, string][] = [
+  [
+    "H01 / H02",
+    "Credential binding & 1-wallet uniqueness",
+    "Issuer retention, revocation locks, byOwner uniqueness, WalletNotLinked #23",
+    "issuer-security (5), v3_security_p0 (11)",
+  ],
+  [
+    "H03 / H06",
+    "Circuit & BN254 verifier bounds",
+    "12,058 constraints, 18 canonical Fr signals (< r), G2 curve and subgroup checks",
+    "zk-verifier-v3 (3), circuit tests (34)",
+  ],
+  [
+    "H04 / H07",
+    "Precision, Reflector & 200-loan cap",
+    "U512 18-decimal math, oracle decimals <= 38, AssetRegistry bounds, TooManyLoans #68",
+    "fixed-point (8), v3_security_p1 (7)",
+  ],
+  [
+    "H10",
+    "Vault share pricing & insolvency guard",
+    "Proportional floor when supply > 0, Insolvent #77 on zero NAV, surplus try_transfer check",
+    "lending-vault (10), web-utils (12)",
+  ],
+  [
+    "H11 / H12",
+    "Soroban TTL helpers & keeper reliability",
+    "Permissionless extend_*_ttl across 5 V3 contracts, 13/13 live Testnet TTL tx, keeper dry-run isolation",
+    "keeper-v3 (8), ttl_persistence (2)",
+  ],
+  [
+    "W1 - W4",
+    "Multi-wallet signing & web API hardening",
+    "Pre-sign tx policy, Host-only redirects, signature + Testnet ID guards, waitlist rate/CSRF & Resend checks",
+    "wallet-provider (37), tx-policy (22), hardening (16)",
+  ],
+];
+
+function ProtocolVerification() {
+  return (
+    <Card
+      id="verification"
+      span={12}
+      title="V3 security hardening and verification"
+      side={<Tag tone="green">CI passing</Tag>}
+    >
+      <div className="bento" style={{ marginBottom: 16 }}>
+        <Kpi span={3} label="Rust workspace" value="121 / 121" desc="cargo fmt + clippy clean" shape="circle" />
+        <Kpi span={3} label="TS & circuits" value="191 / 191" desc="18 Vitest suites + root tsc" shape="square" />
+        <Kpi span={3} label="Testnet deploy" value="21 / 21" desc="ctg status --strict fresh" shape="triangle" />
+        <Kpi span={3} label="Web & Chromium" value="31 / 31" desc="14-route DOM smoke pass" shape="circle" />
+      </div>
+      <div className="tablewrap">
+        <table className="z-wrap-table">
+          <thead>
+            <tr>
+              <th>Track</th>
+              <th>Hardening scope</th>
+              <th>Verified controls</th>
+              <th>Automated coverage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {VERIFICATION_ROWS.map(([id, scope, controls, tests]) => (
+              <tr key={id}>
+                <td>
+                  <strong>{id}</strong>
+                </td>
+                <td>{scope}</td>
+                <td>{controls}</td>
+                <td className="mono">{tests}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="row wrap between" style={{ marginTop: 14, gap: 12 }}>
+        <Notice tone="warning">
+          Internal security hardening and automated CI verification pass (Testnet only, not an independent third-party audit).
+        </Notice>
+        <div className="row wrap" style={{ gap: 16 }}>
+          <a className="v13-link" href="/security-lab">
+            Run live Security Lab probes <Icon name="external" />
+          </a>
+          <a className="v13-link" href={`${REPO}/tree/main/security/reports`} target="_blank" rel="noopener noreferrer">
+            Inspect security reports <Icon name="external" />
+          </a>
+        </div>
+      </div>
     </Card>
   );
 }

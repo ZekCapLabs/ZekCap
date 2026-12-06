@@ -957,6 +957,26 @@ body.hz-active .landingnav{translate:0 -140%;visibility:hidden}
 .wl-ref{display:inline-flex;align-items:center;gap:8px;width:max-content;padding:5px 10px;border:1px solid var(--line);border-radius:6px;font:11px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);background:var(--paper)}
 @media(max-width:920px){.wl-shell{grid-template-columns:1fr}}
 @media(max-width:520px){.wl-roles{grid-template-columns:1fr}}
+.folio .stellar-stage{position:relative;z-index:2;width:min(100%,350px);aspect-ratio:1/1;margin:auto;display:grid;place-items:center}
+.stellar-particles-wrap{position:relative;width:100%;height:100%;display:grid;place-items:center}
+.stellar-particles-canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+.v13-shell .tablewrap .z-wrap-table,
+.v13-shell .tablewrap .z-wrap-table th,
+.v13-shell .tablewrap .z-wrap-table td{white-space:normal;overflow-wrap:break-word;vertical-align:top}
+.v13-shell .tablewrap .z-wrap-table td:last-child,
+.v13-shell .tablewrap .z-wrap-table th:last-child{padding-right:0}
+.v13-shell .tablewrap .z-wrap-table th:first-child,
+.v13-shell .tablewrap .z-wrap-table td:first-child{white-space:nowrap;padding-left:2px}
+@media(max-width:700px){
+  .v13-shell .tablewrap .z-wrap-table{display:block;width:100%}
+  .v13-shell .tablewrap .z-wrap-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .v13-shell .tablewrap .z-wrap-table tbody,
+  .v13-shell .tablewrap .z-wrap-table tr{display:grid;width:100%;gap:4px}
+  .v13-shell .tablewrap .z-wrap-table tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  .v13-shell .tablewrap .z-wrap-table tr:last-child{border-bottom:0}
+  .v13-shell .tablewrap .z-wrap-table td{display:block;width:100%;padding:0;border:0;font-size:12px;white-space:normal;overflow-wrap:break-word}
+  .v13-shell .tablewrap .z-wrap-table td:first-child{white-space:normal;padding-left:0;font-weight:700;color:var(--accent)}
+}
 }
 
 @property --mk-c{syntax:'<color>';inherits:true;initial-value:#377cc3}

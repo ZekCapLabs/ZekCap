@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatTelegramNotification,
   recordWaitlistSubmission,
+  sendResendWelcomeEmail,
   sendTelegramWaitlistAlert,
   validateWaitlistPayload,
 } from "../../apps/web/lib/waitlist";
@@ -14,6 +15,11 @@ const tempDirs: string[] = [];
 afterEach(() => {
   delete process.env.TELEGRAM_BOT_TOKEN;
   delete process.env.TELEGRAM_CHAT_ID;
+  delete process.env.RESEND_API_KEY;
+  delete process.env.RESEND_TEMPLATE_WAITLIST_WELCOME;
+  delete process.env.EMAIL_FROM;
+  delete process.env.EMAIL_REPLY_TO;
+  delete process.env.APP_URL;
   while (tempDirs.length) {
     const dir = tempDirs.pop();
     if (dir) rmSync(dir, { recursive: true, force: true });
@@ -112,5 +118,51 @@ describe("waitlist backend helper", () => {
       chat_id: "999999",
       disable_web_page_preview: true,
     });
+  });
+
+  it("sends Resend welcome email via template when configured and skips safely when unset", async () => {
+    const saved = {
+      id: "WL-DEADBEEF",
+      createdAt: "2026-12-06T12:00:00.000Z",
+      sourceHost: "zekcap.space",
+      role: "borrower" as const,
+      email: "borrower@example.com",
+      telegram: "",
+      tier: "",
+      stellarAddress: "",
+      note: "",
+    };
+
+    const skippedFetch = vi.fn(async () => new Response("{}", { status: 200 }));
+    expect(await sendResendWelcomeEmail(saved, skippedFetch as unknown as typeof fetch)).toBe(false);
+    expect(skippedFetch).not.toHaveBeenCalled();
+
+    process.env.RESEND_API_KEY = "re_test_key_123";
+    process.env.RESEND_TEMPLATE_WAITLIST_WELCOME = "waitlist-welcome";
+    process.env.EMAIL_FROM = "ZekCap <welcome@zekcap.space>";
+    process.env.EMAIL_REPLY_TO = "support@zekcap.space";
+    process.env.APP_URL = "https://zekcap.space/";
+
+    const okFetch = vi.fn(async (_url: string, _init: RequestInit) => new Response('{"id":"email_1"}', { status: 200 }));
+    expect(await sendResendWelcomeEmail(saved, okFetch as unknown as typeof fetch)).toBe(true);
+    expect(okFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = okFetch.mock.calls[0];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer re_test_key_123");
+    const parsed = JSON.parse(String(init.body));
+    expect(parsed).toEqual({
+      from: "ZekCap <welcome@zekcap.space>",
+      to: ["borrower@example.com"],
+      reply_to: "support@zekcap.space",
+      template: {
+        id: "waitlist-welcome",
+        variables: { APP_URL: "https://zekcap.space/", ROLE: "borrower" },
+      },
+    });
+    expect(parsed).not.toHaveProperty("html");
+    expect(parsed).not.toHaveProperty("text");
+
+    const errFetch = vi.fn(async () => new Response('{"statusCode":429}', { status: 429 }));
+    expect(await sendResendWelcomeEmail(saved, errFetch as unknown as typeof fetch)).toBe(false);
   });
 });

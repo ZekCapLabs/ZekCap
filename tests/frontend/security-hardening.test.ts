@@ -427,4 +427,52 @@ describe("Security Hardening (Wallet, Varial, Kit, Passport V3, Storage)", () =>
     expect(typeof applyWalletChange).toBe("function");
     expect(typeof clearRecordedLoanTxs).toBe("function");
   });
+
+  it("waitlist POST invokes Resend API with template config when configured", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "zekcap-wl-resend-"));
+    tempDirs.push(dir);
+    process.env.WAITLIST_STORAGE_PATH = path.join(dir, "wl.jsonl");
+    process.env.RESEND_API_KEY = "re_route_test_key";
+    process.env.RESEND_TEMPLATE_WAITLIST_WELCOME = "waitlist-welcome";
+    process.env.EMAIL_FROM = "ZekCap <welcome@zekcap.space>";
+    process.env.EMAIL_REPLY_TO = "support@zekcap.space";
+    process.env.APP_URL = "https://zekcap.space/";
+
+    const calls: Array<{ url: string; body: string }> = [];
+    vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), body: String(init?.body ?? "") });
+      return new Response('{"id":"email_route_1"}', { status: 200 });
+    });
+
+    try {
+      const res = await waitlistPost(
+        new NextRequest("https://zekcap.space/api/waitlist", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "sec-fetch-site": "same-origin",
+            host: "zekcap.space",
+            "x-real-ip": "198.51.100.42",
+          },
+          body: JSON.stringify({ role: "explorer", email: "user@example.com", consent: true }),
+        })
+      );
+      expect(res.status).toBe(201);
+      const resendCall = calls.find((c) => c.url === "https://api.resend.com/emails");
+      expect(resendCall).toBeDefined();
+      expect(JSON.parse(resendCall!.body)).toMatchObject({
+        from: "ZekCap <welcome@zekcap.space>",
+        to: ["user@example.com"],
+        reply_to: "support@zekcap.space",
+        template: { id: "waitlist-welcome", variables: { APP_URL: "https://zekcap.space/", ROLE: "explorer" } },
+      });
+    } finally {
+      delete process.env.RESEND_API_KEY;
+      delete process.env.RESEND_TEMPLATE_WAITLIST_WELCOME;
+      delete process.env.EMAIL_FROM;
+      delete process.env.EMAIL_REPLY_TO;
+      delete process.env.APP_URL;
+      delete process.env.WAITLIST_STORAGE_PATH;
+    }
+  });
 });

@@ -92,3 +92,44 @@ export async function sendTelegramWaitlistAlert(
     return false;
   }
 }
+
+export async function sendResendWelcomeEmail(
+  record: WaitlistRecord,
+  fetchImpl: typeof fetch = fetch
+): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const templateId = process.env.RESEND_TEMPLATE_WAITLIST_WELCOME?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim();
+  const appUrl = process.env.APP_URL?.trim();
+  if (!apiKey || !templateId || !from) return false;
+
+  const template: { id: string; variables?: Record<string, string> } = { id: templateId };
+  if (appUrl) {
+    template.variables = { APP_URL: appUrl, ROLE: record.role };
+  }
+
+  const payload: Record<string, unknown> = {
+    from,
+    to: [record.email],
+    template,
+  };
+  if (replyTo) {
+    payload.reply_to = replyTo;
+  }
+
+  try {
+    const res = await fetchImpl("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(4500),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
