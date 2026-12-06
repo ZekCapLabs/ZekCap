@@ -155,7 +155,7 @@ export function TestnetQuickstart() {
 
   const nextActionText =
     current === "wallet"
-      ? "Connect your Varial Testnet wallet first."
+      ? "Connect your Testnet wallet first."
       : current === "fund"
         ? "Click Get test XLM so your wallet can pay Stellar fees."
         : "Click Get 10,000 ZUSD to receive test collateral.";
@@ -169,7 +169,7 @@ export function TestnetQuickstart() {
         Wallet &amp; test collateral
       </h2>
       <p className="text-xs text-ink-2 mt-1">
-        Free test money on Stellar Testnet for signing and collateralizing your loan (requires Varial set to Testnet).
+        Free test money on Stellar Testnet for signing and collateralizing your loan (requires a wallet on Testnet).
       </p>
 
       <div className="mt-3 rounded-lg border border-brand/35 bg-canvas px-3 py-2 text-xs text-ink flex items-center gap-2">
@@ -185,7 +185,7 @@ export function TestnetQuickstart() {
           stepNum={1}
           done={Boolean(wallet)}
           title="Connect wallet"
-          detail={wallet ? shortenHash(wallet.address, 6, 6) : "Varial, network Testnet"}
+          detail={wallet ? shortenHash(wallet.address, 6, 6) : "Any supported wallet, network Testnet"}
         >
           {current === "wallet" && (
             <button onClick={connectWallet} disabled={walletBusy || !manifest} className={BUTTON}>

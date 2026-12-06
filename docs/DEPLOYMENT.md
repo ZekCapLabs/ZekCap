@@ -100,27 +100,27 @@ Source: [caatinga.artifacts.json](../caatinga.artifacts.json), written by `ctg d
 
 | Instance | Codebase | Contract ID | WASM SHA-256 (prefix) |
 |---|---|---|---|
-| `credentialRegistry` | `credential-registry` | `CCNHBB4HIG76FGETHNP7Z7CJS7DWABFIU7S3TQPB5DGXJRTHPGF65FNI` | `f17d3bebf09b974e` |
-| `policyRegistry` | `policy-registry` | `CBJD3WDVTWECG5PLGS4MOATHZ4KWR4JJEK5UUGRENPFX7BMVYUBLI35U` | `0f6916333455f130` |
-| `zkVerifier` | `zk-verifier` | `CAPITEYDPZ5BQW2KB2XPAT462UDTGAO37YGLOZXXTEUWAM53XO3R2OMD` | `86ccefe3165a1b35` |
-| `creditController` | `credit-controller` | `CCXETRIZBG5CQ5TV23ZEQQGJG6E2QXWBWSA7XFM2KQKLRN2N7TJBDPUS` | `3773f325a518f9b8` |
-| `marketA` | `lending-market` | `CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO` | `f4a1d5554c1d0d47` |
-| `marketB` | `lending-market` | `CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ` | `f4a1d5554c1d0d47` |
-| `xlmMarketQ` | `xlm-market` | `CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7` | `cb3eff308ef86c19` |
-| `xlmMarketO` | `xlm-market` | `CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ` | `cb3eff308ef86c19` |
-| `assetRegistry` | `asset-registry` | `CAAZ4VAODRMMXDFIYB7PF4MSU5GGSFDMLJLA7WFBJVZTYTAWL4A27MHF` | `f230eff0093620ed` |
-| `oracleRouter` | `oracle-router` | `CATMVVTBHPEJB2E7ROGLJQIWYHMSU63GTXKKGJS3IWYYFFV7SHBEKDFP` | `55579870e1a491cf` |
-| `tierPolicyRegistry` | `tier-policy-registry` | `CAA5PLRGUH5XYPV3TLLKCBH5QOQT5QINNGZUBS7IOVPLHF2LAEXR4BT5` | `70c36b7bcd6c26d3` |
-| `zkVerifierV3` | `zk-verifier-v3` | `CANEGFTR72P7YDZ5GD3FWRARNY6HT6ZZJ42DROI6LYNTBLVMRCT5BSYZ` | `3458633103e00ba5` |
-| `creditControllerV3` | `credit-controller-v3` | `CD4RVM6QXNIUORKMPQR3WLQ3AEWWWB4C5CYNQJNTUE67QFHIWS4TIBQP` | `4b63b3dd4df8c87c` |
-| `vaultUsdc` | `lending-vault` | `CD5JWBNJRKSHVDMX6V4YQL2AXA3VOXZTIBLO4TSWWQOJ7X5TABHR76UD` | `a6771fb382be9909` |
-| `vaultEurc` | `lending-vault` | `CAIWOSI57WS5PB6C24X3CEV533RFUM6GLUSIO2GMOLD57FPND2RVRBXT` | `a6771fb382be9909` |
-| `vaultUsdt0` | `lending-vault` | `CAKIXBSZW5GGC5GFJFVL7KNTRL2JQTAYEYOIBSQB4VKWYOXLJYWBTBPR` | `a6771fb382be9909` |
-| `vaultEth` | `lending-vault` | `CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T` | `a6771fb382be9909` |
-| `marketV3Usdc` | `lending-market-v3` | `CAOUVT75YMORV33B2OSBIEGSJK2JCZWFQL36P2IKQKICFT4VP7SAGU5D` | `abd06259d37d1476` |
-| `marketV3Eurc` | `lending-market-v3` | `CBKCXOUUFVLI6MFAYDZUBK2UNJOL4WX6CWIBC4ZBVQHLXFFU43JGV6QX` | `abd06259d37d1476` |
-| `marketV3Usdt0` | `lending-market-v3` | `CD7S5EM4SKGXH6XAZS3JFND7UAXYWLHWUYAZ424HWS6VR5SPCP3MEGJ4` | `abd06259d37d1476` |
-| `marketV3Eth` | `lending-market-v3` | `CA52RE6QIDCKSAG6HAPGYW4OOFGE3OBVVTJB65X6H4WG7CEQUZQN4YA4` | `abd06259d37d1476` |
+| `credentialRegistry` | `credential-registry` | `CCSB3TKQKBRO6S3AIXPZGMY4EG6KS2WPFAJZOFEWJIEI42ZXB3XLPOUJ` | `e6995a48bc0284cf` |
+| `policyRegistry` | `policy-registry` | `CDUXJDBSE4CW6JGR22OO7PYCH3G73TR4PTE4MTQDFCOYDIWSVVR4DUB7` | `cd66f9599fa6dfb1` |
+| `zkVerifier` | `zk-verifier` | `CC5CSTFLHXCTOGTAYFIEPXZGLQBQJEHWUOYGIVTNFCF6RJSCMPLQF6VF` | `86ccefe3165a1b35` |
+| `creditController` | `credit-controller` | `CAHXZRCXURDDZPZNPRMFLFH6C7MBXW3IX56PWG7I6P2QRTJBDKQ7WYSU` | `a9d324b6d80adcbb` |
+| `marketA` | `lending-market` | `CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS` | `7f10571397ddf783` |
+| `marketB` | `lending-market` | `CAPJCQW7ZYZ4FHOLLMFB3IS34F422LALMOPWGWVKFZA3YWVTSXX2IMHT` | `7f10571397ddf783` |
+| `xlmMarketQ` | `xlm-market` | `CAPG7ZCAHORTTJVM7NE6IH7LN3GH2KM7HGOAWJGRH5DB7WJOKJ5D34PZ` | `2952fd9332dc10ed` |
+| `xlmMarketO` | `xlm-market` | `CBM7ZBYBCROGRS37475BOJVMY3H3NDAJ2TJULODG34WEN62I4JGDL27M` | `2952fd9332dc10ed` |
+| `assetRegistry` | `asset-registry` | `CD37RKV52XEFQUZG5ELQLZAWCUCH5RCRLY4RY3ET4H5HI4YXG44R7XQG` | `744b8cfe852b4f3b` |
+| `oracleRouter` | `oracle-router` | `CDZFPVLB6UB5ZA56T5UQIPA3MW3WCDD52O35UQAKMXZRLMVJXD6TXKCV` | `ebad51824aa106f9` |
+| `tierPolicyRegistry` | `tier-policy-registry` | `CB32RJVZA7ORTU3OP7HIGZ4TTORV6SQXJFZST2RHEMJNUX3H2452LK66` | `926a05b9d1382601` |
+| `zkVerifierV3` | `zk-verifier-v3` | `CD6V5JVTVBFWAW66FVV2J6443TT7ZZLM5HIQS354IIXJAKSRXXVMNG7X` | `3458633103e00ba5` |
+| `creditControllerV3` | `credit-controller-v3` | `CB3RW7J5Y5BKENJMMUCN4Q4WHWKS4VAT4A6DNIQHOKQUXPEEOO5JJFDO` | `30492f727b97aa24` |
+| `vaultUsdc` | `lending-vault` | `CDNURG3CHG4JOVYMWWQDI4EEJSR4AZ5HONCVWURV7OL4LN2PEYLSONK3` | `e21c36d6bcd40c0c` |
+| `vaultEurc` | `lending-vault` | `CA4DC3J2JX4HRN52Z65UBJRGOGBB7MMVDQKWOA4DVGYCV25FAPWOEC3L` | `e21c36d6bcd40c0c` |
+| `vaultUsdt0` | `lending-vault` | `CB5FAZJI7AV4XSJOFHMWTN5K5JRETKK6WWLMTQRDGCGKF3EWZKE66EP7` | `e21c36d6bcd40c0c` |
+| `vaultEth` | `lending-vault` | `CBEVYHCZYDZRYL7FLJ6M7WLEMDBEIVRCYPP36ENL6P4PKRBEKRNTQIQC` | `e21c36d6bcd40c0c` |
+| `marketV3Usdc` | `lending-market-v3` | `CAIHSE7NFKFLWAICUUIXL5SME6X4DYDX5R3R5UGCDIOHWPPQFBDTI5BK` | `7564f87050a87ddb` |
+| `marketV3Eurc` | `lending-market-v3` | `CBBE2AMYOFDKQNY2LDMOIMFVN6LNYWU2E3WYDCCVHP5PT7XD4F56GXUT` | `7564f87050a87ddb` |
+| `marketV3Usdt0` | `lending-market-v3` | `CB5CGR52ZJQJNZOB7AIC7SPLO6C3KPPKZQDYD2L6LRBK6DS7LA2LPHNH` | `7564f87050a87ddb` |
+| `marketV3Eth` | `lending-market-v3` | `CCFVPITFYGFNJYR2FV6YLATML6WC5ZXRRUYHVG47BNSACZFB65BICNJ4` | `7564f87050a87ddb` |
 
 Instances that share a codebase share one WASM hash: `marketA`/`marketB`, `xlmMarketQ`/`xlmMarketO`, the four vaults and the four V3 markets.
 
@@ -143,3 +143,37 @@ External: Reflector oracle `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJ
 ## 5. Re-running on an existing deployment
 
 `ctg deploy` skips instances that are already deployed. No ZekCap contract has an upgrade entry point, so a changed proving key or contract needs a new deployment (`scripts/deploy.ts --clean`), and a new verifier needs a new controller pinned to it (see [COMPOSABILITY.md section 6](./COMPOSABILITY.md#6-v3-call-graph-and-upgrade-notes-adr-0005)). `scripts/verify-artifacts.ts` fails if a deployed verifier does not match the committed keys.
+
+---
+
+## 6. V3 Keeper Operations and Runbook (`scripts/keeper-v3.ts`)
+
+`scripts/keeper-v3.ts` runs liquidation monitoring (`start_liquidation`, `cancel_liquidation`, opt-in `--settle`) and `extend_ttl` maintenance across the four V3 Testnet markets (`marketV3Usdc`, `marketV3Eurc`, `marketV3Usdt0`, `marketV3Eth`) and 13 V3 contracts. It rejects Mainnet or non-HTTPS RPC configurations before touching keys or state.
+
+1. **Safe dry run (read-only, no secret key access):**
+
+   ```powershell
+   npx tsx scripts/keeper-v3.ts
+   ```
+
+   Dry-run mode uses a read-only synthetic source account (`SIMULATION_SOURCE_PUBLIC_KEY`), never reads `stellar keys secret`, and simulates every eligible call without signing or submitting.
+
+2. **Live Testnet execution and required funding:**
+
+   - **Liquidations and TTL only (XLM fee budget only, no debt token spent):**
+     `npx tsx scripts/keeper-v3.ts --execute --interval 300`
+   - **Including lot settlements (`--settle`):**
+     `npx tsx scripts/keeper-v3.ts --execute --settle --max-actions 25 --max-settle-spend 10000000000`
+     Requires `zekcap-buyer` (or `--keeper <alias>`) to exist in the local Stellar CLI keystore with Testnet XLM for fees plus non-zero debt-token balances (`tUSDC`, `tEURC`, `tUSDT0`, `tETH`) sufficient for simulated bid settlement costs. Secrets stay in Stellar CLI and are redacted (`[REDACTED_SECRET]`) in all error logs.
+
+3. **Safety caps and graceful stop:**
+
+   - `--max-actions N` (default `25`) and `--max-loans N` (default `500`) bound work and loan-index scans per tick.
+   - `--max-settle-spend <units>` caps cumulative debt-token settlement outlay in a single pass.
+   - Send `SIGINT` (`Ctrl+C`) or `SIGTERM` for graceful shutdown between interval ticks; active transactions finish or reconcile cleanly before exit.
+
+4. **Failure handling and recovery:**
+
+   - Overdue loans (`now > loan.due_at`) trigger `start_liquidation` even if oracle `health()` fails (`#59` stale price), matching on-chain rules.
+   - Before retrying a timed-out or failed transaction submission (`--max-retries`, default `2`), the keeper re-queries `get_loan` on-chain so already-settled or already-liquidated loans are reconciled rather than double-submitted.
+   - Zero/insufficient buyer debt-token balance skips `--settle` before signing and increments `insufficientBalance`; per-loan and per-market errors increment `failed` without aborting `extend_ttl` upkeep or terminating `--interval` mode.

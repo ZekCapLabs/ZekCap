@@ -42,7 +42,7 @@ export function formatProtocolError(err: unknown): string {
     return "Transaction signature cancelled in wallet.";
   }
   if (/network|WrongNetwork|passphrase/i.test(msg)) {
-    return "Wallet network mismatch: switch Varial to Stellar Testnet.";
+    return "Wallet network mismatch: switch your wallet to Stellar Testnet.";
   }
   return msg;
 }

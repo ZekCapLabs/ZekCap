@@ -94,42 +94,55 @@ async function fetchVerifiedBytes(
   return bytes;
 }
 
+const SAFE_ARTIFACT_PATH = /^[a-zA-Z0-9._/-]+$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/i;
+
+function assertSafeArtifactEntry(entry: unknown, label: string): { path: string; sha256: string } {
+  if (!entry || typeof entry !== "object") {
+    throw new Error(`Invalid circuit manifest entry for ${label}.`);
+  }
+  const { path, sha256 } = entry as { path?: unknown; sha256?: unknown };
+  if (
+    typeof path !== "string" ||
+    path.length === 0 ||
+    path.length > 160 ||
+    path.startsWith("/") ||
+    path.includes("..") ||
+    !SAFE_ARTIFACT_PATH.test(path)
+  ) {
+    throw new Error(`Unsafe circuit artifact path for ${label}.`);
+  }
+  if (typeof sha256 !== "string" || !SHA256_HEX.test(sha256)) {
+    throw new Error(`Invalid SHA-256 digest in circuit manifest for ${label}.`);
+  }
+  return { path, sha256: sha256.toLowerCase() };
+}
+
 async function loadVerifiedArtifacts(circuit: CircuitId) {
   const cached = cachedVerifiedArtifacts[circuit];
   if (cached) return cached;
   const base = ARTIFACT_BASE[circuit];
+  if (!base) throw new Error("Unsupported circuit identifier.");
 
   const manRes = await fetch(`${base}/manifest.json`, { cache: "no-store" });
   if (!manRes.ok) {
     throw new Error(`Failed to fetch circuit manifest (${base}/manifest.json): HTTP ${manRes.status}`);
   }
   const manifest = (await manRes.json()) as {
-    artifacts: {
-      wasm: { path: string; sha256: string };
-      zkey: { path: string; sha256: string };
-      verificationKey: { path: string; sha256: string };
+    artifacts?: {
+      wasm?: unknown;
+      zkey?: unknown;
+      verificationKey?: unknown;
     };
   };
+  const wasmMeta = assertSafeArtifactEntry(manifest?.artifacts?.wasm, "wasm");
+  const zkeyMeta = assertSafeArtifactEntry(manifest?.artifacts?.zkey, "zkey");
+  const vkMeta = assertSafeArtifactEntry(manifest?.artifacts?.verificationKey, "verificationKey");
 
   const [wasmBytes, zkeyBytes, vkBytes] = await Promise.all([
-    fetchVerifiedBytes(
-      `${base}/${manifest.artifacts.wasm.path}`,
-      manifest.artifacts.wasm.sha256,
-      "circuit WASM",
-      true
-    ),
-    fetchVerifiedBytes(
-      `${base}/${manifest.artifacts.zkey.path}`,
-      manifest.artifacts.zkey.sha256,
-      "circuit ZKEY",
-      false
-    ),
-    fetchVerifiedBytes(
-      `${base}/${manifest.artifacts.verificationKey.path}`,
-      manifest.artifacts.verificationKey.sha256,
-      "verification_key.json",
-      false
-    ),
+    fetchVerifiedBytes(`${base}/${wasmMeta.path}`, wasmMeta.sha256, "circuit WASM", true),
+    fetchVerifiedBytes(`${base}/${zkeyMeta.path}`, zkeyMeta.sha256, "circuit ZKEY", false),
+    fetchVerifiedBytes(`${base}/${vkMeta.path}`, vkMeta.sha256, "verification_key.json", false),
   ]);
 
   const vkey = JSON.parse(new TextDecoder().decode(vkBytes));
@@ -138,9 +151,9 @@ async function loadVerifiedArtifacts(circuit: CircuitId) {
     zkeyBytes,
     vkey,
     hashes: {
-      wasmSha256: manifest.artifacts.wasm.sha256,
-      zkeySha256: manifest.artifacts.zkey.sha256,
-      vkSha256: manifest.artifacts.verificationKey.sha256,
+      wasmSha256: wasmMeta.sha256,
+      zkeySha256: zkeyMeta.sha256,
+      vkSha256: vkMeta.sha256,
     },
   };
   cachedVerifiedArtifacts[circuit] = verified;

@@ -65,6 +65,10 @@ Thumbs.db
 !apps/web/public/artifacts/*.zkey
 circuits/build-v3/
 
-# Agent specifications (kept locally, not published)
+# Agent specifications & scratch reports (kept locally, not published)
 AGENTS.md
 docs/specs/V3-MIGRATION.md
+docs/specs/V3-GAP-REPORT-RU.md
+
+# Auto-generated Soroban SDK test ledger snapshots
+**/test_snapshots/

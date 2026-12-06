@@ -1,17 +1,17 @@
 {
-  "seededAt": "2026-12-02T15:25:48.552Z",
-  "epoch": "20789",
+  "seededAt": "2026-12-06T09:08:16.167Z",
+  "epoch": "20793",
   "activeRoot": {
     "issuer": "GDG5KGISDQJBU7EJ2VFEP4GODRAIM73AJDJKK2IQOZGYQLCSMS4CASP3",
-    "root": "023d1691505713e67a2871a9b6e686cef52ad20b3031c47709d947ca66c9ae91",
+    "root": "26e50f77a1eab6d0987eb521e7b724a01b18fdaac1429c2e8e63e01e2ce29f56",
     "version": 1,
-    "valid_from": "20789",
+    "valid_from": "20793",
     "valid_until": "21154",
     "status": 0
   },
   "policies": {
     "Market A (Conservative V1)": {
-      "market": "CDS4PMMVB4ZEPY7OMLOZLFF6K3I5BXOTHMB566ZOGZ3VDB3LQGZ2GWSO",
+      "market": "CBQI2CIAFBPE6Q6TO4NLWI2IRKD4SS7MKITQAPGQBRZMISSAH7DCDFCS",
       "version": 1,
       "min_income": "50000000000",
       "max_dti_bps": 2000,
@@ -20,11 +20,11 @@
       "apr_bps": 500,
       "duration_seconds": "7776000",
       "max_principal": "100000000000",
-      "hash": "037dae45fb040734f9c42bb8f56955325360e4cb07e43c71cb544404e0c958db",
+      "hash": "2299d44c84bce19e743d58432c9ad3f71e69135f08d06aeb418d260e1e58d005",
       "active": true
     },
     "Market B (Flexible V1)": {
-      "market": "CBRTLA4XW4IPAN6MP6H3HSKTS6ELL3YAZLHWA66ZOLSHCLDIGPM2TYNZ",
+      "market": "CAPJCQW7ZYZ4FHOLLMFB3IS34F422LALMOPWGWVKFZA3YWVTSXX2IMHT",
       "version": 1,
       "min_income": "25000000000",
       "max_dti_bps": 3500,
@@ -33,7 +33,7 @@
       "apr_bps": 800,
       "duration_seconds": "15552000",
       "max_principal": "100000000000",
-      "hash": "0d35c14f4ae41e0abb2526f77d65052e1db9d490f84f4ce07cffea663efeb979",
+      "hash": "080040398f33f8cf67b3fbcf7fc5d5a8909285060e39b2d614affe2b25741876",
       "active": true
     }
   }

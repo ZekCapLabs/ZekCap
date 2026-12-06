@@ -1,6 +1,6 @@
 "use client";
 
-import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
 import type { DeploymentManifest } from "./manifest";
 import { HORIZON, V3_ASSETS, type LoanV3, type V3AssetInfo } from "./v3";
 
@@ -68,12 +68,44 @@ export function loanSlugKey(assetSlug: string, loanId: bigint | number | string)
   return `${assetSlug}-${loanId.toString()}`;
 }
 
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isSafeStorageKey(key: string): boolean {
+  return Boolean(key) && !FORBIDDEN_KEYS.has(key);
+}
+
+function parseSafeStore(raw: string | null): Record<string, Record<string, LoanTxEntry[]>> {
+  const cleanStore: Record<string, Record<string, LoanTxEntry[]>> = Object.create(null);
+  if (!raw) return cleanStore;
+  const parsed = JSON.parse(raw) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return cleanStore;
+  for (const [walletKey, byLoan] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!StrKey.isValidEd25519PublicKey(walletKey) || !byLoan || typeof byLoan !== "object" || Array.isArray(byLoan)) {
+      continue;
+    }
+    const cleanByLoan: Record<string, LoanTxEntry[]> = Object.create(null);
+    for (const [loanKey, list] of Object.entries(byLoan as Record<string, unknown>)) {
+      if (!isSafeStorageKey(loanKey) || !Array.isArray(list)) continue;
+      cleanByLoan[loanKey] = list.filter(
+        (e): e is LoanTxEntry =>
+          Boolean(e) &&
+          typeof e === "object" &&
+          typeof (e as LoanTxEntry).txHash === "string" &&
+          typeof (e as LoanTxEntry).action === "string"
+      );
+    }
+    cleanStore[walletKey] = cleanByLoan;
+  }
+  return cleanStore;
+}
+
 export function recordLoanTx(wallet: string, loanKey: string, action: LoanTxAction, txHash: string) {
   if (!txHash || typeof window === "undefined") return;
+  if (!StrKey.isValidEd25519PublicKey(wallet) || !isSafeStorageKey(loanKey)) return;
   try {
     const raw = window.sessionStorage.getItem(SESSION_TX_KEY);
-    const store: Record<string, Record<string, LoanTxEntry[]>> = raw ? JSON.parse(raw) : {};
-    const byWallet = store[wallet] ?? {};
+    const store = parseSafeStore(raw);
+    const byWallet = store[wallet] ?? Object.create(null);
     const list = byWallet[loanKey] ?? [];
     if (!list.some((e) => e.txHash === txHash && e.action === action)) {
       byWallet[loanKey] = [{ action, txHash, createdAt: new Date().toISOString() }, ...list];
@@ -86,14 +118,27 @@ export function recordLoanTx(wallet: string, loanKey: string, action: LoanTxActi
 }
 
 export function readRecordedLoanTxs(wallet: string): Record<string, LoanTxEntry[]> {
-  if (typeof window === "undefined" || !wallet) return {};
+  if (typeof window === "undefined" || !StrKey.isValidEd25519PublicKey(wallet)) return {};
   try {
     const raw = window.sessionStorage.getItem(SESSION_TX_KEY);
     if (!raw) return {};
-    const store = JSON.parse(raw) as Record<string, Record<string, LoanTxEntry[]>>;
-    return store[wallet] ?? {};
+    const store = parseSafeStore(raw);
+    const byWallet = store[wallet];
+    if (!byWallet) return {};
+    const out: Record<string, LoanTxEntry[]> = {};
+    for (const [k, v] of Object.entries(byWallet)) out[k] = v;
+    return out;
   } catch {
     return {};
+  }
+}
+
+export function clearRecordedLoanTxs(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(SESSION_TX_KEY);
+  } catch {
+    /* ignore storage errors */
   }
 }
 

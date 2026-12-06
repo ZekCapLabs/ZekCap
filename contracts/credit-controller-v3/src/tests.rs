@@ -120,10 +120,12 @@ pub fn terms(tier: u32) -> TierTerms {
 struct T {
     env: Env,
     c: CreditControllerV3Client<'static>,
+    reg: RegClient<'static>,
     tiers: TierClient<'static>,
     reflector: MockReflectorClient<'static>,
     verifier: MockVerifierClient<'static>,
     legacy: MockLegacyClient<'static>,
+    usdc: Address,
     market_a: Address,
     market_b: Address,
     borrower: Address,
@@ -224,7 +226,9 @@ fn setup() -> T {
         credit_id: fr(&env, 5, 2),
         root,
         c,
+        reg,
         tiers,
+        usdc,
         market_a,
         market_b,
         env,
@@ -688,4 +692,35 @@ fn init_domains_checks_network_and_reuses_credit_domain() {
         Err(Ok(V3Error::InvalidEncoding))
     );
     let _ = Bytes::new(&t.env);
+}
+
+#[test]
+fn asset_registry_disabled_and_loan_bounds_enforced() {
+    let t = setup();
+    // Set min_loan = 10 * UNIT and max_loan = 1_000 * UNIT
+    t.reg.set_asset(&AssetConfig {
+        token: t.usdc.clone(),
+        symbol: String::from_str(&t.env, "tUSDC"),
+        decimals: 7,
+        oracle_symbol: Symbol::new(&t.env, "USDC"),
+        max_price_age: 900,
+        min_loan: 10 * UNIT,
+        max_loan: 1_000 * UNIT,
+        borrow_enabled: true,
+        deposit_enabled: true,
+        synthetic: true,
+    });
+    assert_eq!(
+        t.borrow(&t.market_a, 1, 0, 1, 30 * DAY),
+        Err(V3Error::InvalidAmount)
+    );
+    assert_eq!(
+        t.borrow(&t.market_a, 2, 0, 1_500, 30 * DAY),
+        Err(V3Error::InvalidAmount)
+    );
+    t.reg.set_enabled(&t.usdc, &false, &true);
+    assert_eq!(
+        t.borrow(&t.market_a, 3, 0, 100, 30 * DAY),
+        Err(V3Error::AssetDisabled)
+    );
 }

@@ -209,6 +209,7 @@ impl LendingVault {
             Some(_) => Err(V3Error::AlreadyInitialized),
             None => {
                 env.storage().instance().set(&Key::Market, &market);
+                Self::extend_ttl(env.clone());
                 Ok(())
             }
         }
@@ -218,6 +219,7 @@ impl LendingVault {
         let admin: Address = inst(&env, &Key::Admin)?;
         admin.require_auth();
         env.storage().instance().set(&Key::DepositsPaused, &paused);
+        Self::extend_ttl(env);
         Ok(())
     }
 
@@ -492,9 +494,9 @@ impl LendingVault {
 
         if surplus > 0 {
             // A borrower without a trustline must not block the sale: the surplus waits for them.
-            if tok
+            if !tok
                 .try_transfer(&env.current_contract_address(), &borrower, &surplus)
-                .is_err()
+                .is_ok_and(|r| r.is_ok())
             {
                 let ck = Key::Claimable(borrower.clone());
                 let c: i128 = pget(&env, &ck).unwrap_or(0);
@@ -583,6 +585,7 @@ impl LendingVault {
             .set(&Key::ClaimableTotal, &sub(t, c)?);
         let asset: Address = inst(&env, &Key::Asset)?;
         token::Client::new(&env, &asset).transfer(&env.current_contract_address(), &borrower, &c);
+        Self::extend_ttl(env);
         Ok(c)
     }
 
@@ -645,6 +648,36 @@ impl LendingVault {
         env.storage()
             .instance()
             .extend_ttl(TTL_THRESHOLD, INSTANCE_EXTEND_TO);
+    }
+
+    pub fn extend_position_ttl(env: Env, owner: Address, tranche: Tranche) {
+        let pk = Key::Position(PositionKey { owner, tranche });
+        if env.storage().persistent().has(&pk) {
+            env.storage()
+                .persistent()
+                .extend_ttl(&pk, TTL_THRESHOLD, PERSISTENT_EXTEND_TO);
+        }
+        Self::extend_ttl(env);
+    }
+
+    pub fn extend_funding_ttl(env: Env, loan_id: u64) {
+        let fk = Key::Funding(loan_id);
+        if env.storage().persistent().has(&fk) {
+            env.storage()
+                .persistent()
+                .extend_ttl(&fk, TTL_THRESHOLD, PERSISTENT_EXTEND_TO);
+        }
+        Self::extend_ttl(env);
+    }
+
+    pub fn extend_claimable_ttl(env: Env, borrower: Address) {
+        let ck = Key::Claimable(borrower);
+        if env.storage().persistent().has(&ck) {
+            env.storage()
+                .persistent()
+                .extend_ttl(&ck, TTL_THRESHOLD, PERSISTENT_EXTEND_TO);
+        }
+        Self::extend_ttl(env);
     }
 }
 

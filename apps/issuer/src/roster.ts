@@ -224,6 +224,8 @@ export interface IssueCredentialInput {
   expiryEpoch: string;
   /** Main wallet address. Omit only for public demo passports, which stay unbound. */
   ownerAddress?: string | null;
+  /** Must be true to intentionally issue an unbound schema-3 non-demo credential or unbind an existing owner. */
+  allowUnbound?: boolean;
   /** Present for a schema 3 passport (USD micros, day epochs); `assets` is then liquid assets. */
   v3?: PassportV3Fields;
 }
@@ -393,9 +395,45 @@ export async function issueOrRenewCredential(
       );
     }
 
-    const ownerAddress = input.ownerAddress ?? null;
+    if (bySubject && bySubject.revoked) {
+      throw new Error(
+        `Subject "${input.subjectRef}" is revoked and cannot be renewed under the same commitment.`
+      );
+    }
+
+    let ownerAddress: string | null;
+    if (bySubject) {
+      if (input.ownerAddress === undefined) {
+        ownerAddress = bySubject.ownerAddress;
+      } else if (input.ownerAddress === null && bySubject.ownerAddress !== null && !input.allowUnbound) {
+        throw new Error(
+          `Refusing to strip owner binding from "${input.subjectRef}" without allowUnbound: true.`
+        );
+      } else {
+        ownerAddress = input.ownerAddress;
+      }
+    } else {
+      ownerAddress = input.ownerAddress ?? null;
+      if (input.v3 && !ownerAddress && !input.allowUnbound && !input.subjectRef.startsWith("public-")) {
+        throw new Error(
+          `Refusing to issue unbound schema 3 credential for "${input.subjectRef}" without ownerAddress or allowUnbound: true.`
+        );
+      }
+    }
     const ownerBinding = await ownerBindingOf(ownerAddress);
     const ownerHex = hex32FromScalar(ownerBinding);
+    if (ownerAddress !== null) {
+      const byOwner = state.members.find(
+        (m) =>
+          m.subjectRef !== input.subjectRef &&
+          (m.ownerAddress === ownerAddress || m.ownerHex === ownerHex)
+      );
+      if (byOwner) {
+        throw new Error(
+          `Owner wallet already bound under a different synthetic subject "${byOwner.subjectRef}".`
+        );
+      }
+    }
     const salt = generateCanonicalNonZeroSecret();
     let v3: PassportV3Fields | undefined;
     if (input.v3) {
@@ -537,7 +575,15 @@ export async function revokeMemberAndRebuildRoot(
   const lockPath = `${resolve(rosterPath)}.lock`;
   const unlock = acquireRosterLock(lockPath);
   try {
+    if (!existsSync(resolve(rosterPath))) {
+      throw new Error(`Roster not found: ${rosterPath}`);
+    }
     const state = loadOrInitRoster(rosterPath, issuerAddress);
+    if (state.issuerAddress !== issuerAddress) {
+      throw new Error(
+        `Issuer mismatch on roster: expected ${state.issuerAddress}, got ${issuerAddress}`
+      );
+    }
     const target = state.members.find((m) => m.subjectRef === subjectRef);
     if (!target) {
       throw new Error(`Unknown subjectRef "${subjectRef}"`);

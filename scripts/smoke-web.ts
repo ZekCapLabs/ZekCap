@@ -13,21 +13,32 @@ import {
   waitForHttpReady,
 } from "./lib/cdp-browser.js";
 
+// V3 pages. Texts are chosen so they render without a wallet or live RPC data.
 const ROUTES_TO_CHECK = [
-  { path: "/", mustMatch: "ZekCap" },
-  { path: "/passport", mustMatch: "Step 1 · Your ZK Passport" },
-  { path: "/markets", mustMatch: "Pool of lender A" },
-  { path: "/markets/A", mustMatch: "Pool of lender A" },
-  { path: "/markets/B", mustMatch: "Pool of lender B" },
-  { path: "/borrow", mustMatch: "Prove that I qualify" },
+  { path: "/", mustMatch: "Build credit" },
+  { path: "/onboarding", mustMatch: "Set up borrowing" },
+  { path: "/dashboard", mustMatch: "Overview" },
+  { path: "/dashboard/borrow", mustMatch: "Take a loan" },
+  { path: "/dashboard/history", mustMatch: "Activity" },
+  { path: "/vaults", mustMatch: "Fund a vault" },
+  { path: "/vaults/tusdc", mustMatch: "tUSDC vault" },
+  { path: "/profile", mustMatch: "Passport and credit history" },
   { path: "/borrow/xlm", mustMatch: "Keep your XLM. Borrow tUSDC." },
   { path: "/portfolio", mustMatch: "My loans" },
-  { path: "/loans", mustMatch: "Repay a loan" },
-  { path: "/proof", mustMatch: "ZK Proof Workbench" },
   { path: "/security-lab", mustMatch: "Security Lab" },
   { path: "/demo", mustMatch: "Security Lab" },
   { path: "/protocol", mustMatch: "Caatinga" },
   { path: "/explorer", mustMatch: "Caatinga" },
+];
+
+// V1 routes kept as redirects in apps/web/next.config.ts.
+const LEGACY_REDIRECTS = [
+  { path: "/passport", to: "/profile" },
+  { path: "/proof", to: "/profile#proof" },
+  { path: "/loans", to: "/dashboard" },
+  { path: "/borrow", to: "/dashboard/borrow" },
+  { path: "/markets", to: "/vaults" },
+  { path: "/markets/A", to: "/vaults" },
 ];
 
 async function main() {
@@ -58,6 +69,13 @@ async function main() {
         throw new Error(`Route ${r.path} rendered without ZekCap shell.`);
       }
     }
+    for (const r of LEGACY_REDIRECTS) {
+      const res = await fetch(`${baseUrl}${r.path}`, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+      const location = res.headers.get("location") ?? "";
+      if (res.status < 300 || res.status >= 400 || new URL(location, baseUrl).href !== `${baseUrl}${r.to}`) {
+        throw new Error(`Legacy route ${r.path} should redirect to ${r.to}, got HTTP ${res.status} -> "${location}"`);
+      }
+    }
     for (const asset of [
       "/deployments/manifest.json",
       "/deployments/demo-evidence.json",
@@ -72,7 +90,7 @@ async function main() {
       if (!res.ok) throw new Error(`Missing static asset ${asset} (HTTP ${res.status})`);
     }
     console.log(
-      `[smoke-web] Verified HTTP 200 across all ${ROUTES_TO_CHECK.length} routes and static JSON/3D artifacts.`
+      `[smoke-web] Verified HTTP 200 across all ${ROUTES_TO_CHECK.length} routes, ${LEGACY_REDIRECTS.length} legacy redirects and static JSON/3D artifacts.`
     );
 
     const browserExe = findBrowserExecutable();
@@ -85,6 +103,9 @@ async function main() {
     const pageWsUrl = await waitForCdpPageWsUrl(cdpPort, 15_000);
 
     cdp = await CdpSession.connect(pageWsUrl);
+    await cdp.send("Page.navigate", { url: `${baseUrl}/` });
+    await new Promise((res) => setTimeout(res, 500));
+    await cdp.evaluate(`window.localStorage.setItem("zekcap_guide_seen_v1", "1")`);
     for (const r of ROUTES_TO_CHECK) {
       await cdp.send("Page.navigate", { url: `${baseUrl}${r.path}` });
       let bodyText = "";
@@ -99,7 +120,7 @@ async function main() {
       }
     }
 
-    // Phone layout: the page must not be wider than the screen and the menu must be reachable.
+    // Phone layout: the page must not overflow 375 px and navigation remains visible/within viewport.
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
     for (const r of ROUTES_TO_CHECK) {
       await cdp.send("Page.navigate", { url: `${baseUrl}${r.path}` });
@@ -108,18 +129,21 @@ async function main() {
         box = await cdp.evaluate<{ right: number; scroll: number } | null>(
           `(() => {
             if (location.pathname !== ${JSON.stringify(r.path)} || document.readyState !== "complete") return null;
-            const b = document.querySelector('button[aria-label="Toggle navigation"]');
-            if (!b || !document.body.innerText.includes(${JSON.stringify(r.mustMatch)})) return null;
-            const rBox = b.getBoundingClientRect();
-            const hdr = b.closest("header");
-            if (rBox.width === 0 || !hdr || getComputedStyle(hdr).position !== "sticky") return null;
+            if (!document.body.innerText.includes(${JSON.stringify(r.mustMatch)})) return null;
+            const nav = [...document.querySelectorAll('nav.v10-mobile-dock, select#mobileNav, header.topbar, header.landingnav')]
+              .find((el) => el.getBoundingClientRect().width > 0);
+            if (!nav) return null;
+            const rBox = nav.getBoundingClientRect();
             return { right: rBox.right, scroll: document.documentElement.scrollWidth };
           })()`
         );
         if (!box) await new Promise((res) => setTimeout(res, 250));
       }
       if (!box || box.right > 375 || box.scroll > 375) {
-        throw new Error(`Phone layout broken on ${r.path}: ${JSON.stringify(box)}`);
+        const diag = await cdp.evaluate<string>(
+          `JSON.stringify({ path: location.pathname, ready: document.readyState, text: (document.body?.innerText || "").slice(0, 120), scroll: document.documentElement.scrollWidth, navs: [...document.querySelectorAll('nav.v10-mobile-dock, select#mobileNav, header.topbar, header.landingnav')].map(e => ({ tag: e.tagName, cls: e.className, w: e.getBoundingClientRect().width, r: e.getBoundingClientRect().right })) })`
+        );
+        throw new Error(`Phone layout broken on ${r.path}: ${JSON.stringify(box)} diag=${diag}`);
       }
     }
     console.log("[smoke-web] Phone layout (375 px) fits on all routes.");

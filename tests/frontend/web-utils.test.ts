@@ -11,6 +11,7 @@ import {
   shortenHash,
 } from "../../apps/web/lib/amounts";
 import { formatProtocolError, ZEKCAP_ERROR_MESSAGES } from "../../apps/web/lib/errors";
+import { maxRedeemableShares } from "../../apps/web/lib/v3";
 import { safeRandomId, sha256HexSafe } from "../../apps/web/lib/crypto-safe";
 import { createHash } from "crypto";
 import {
@@ -457,5 +458,16 @@ describe("Frontend Amount, Error, Clock, and Passport Utilities", () => {
       actionCode: "buy_zusd",
       actionLabel: "Buy collateral ZUSD",
     });
+  });
+
+  it("computes maxRedeemableShares proportionally so full impaired-NAV exit is never blocked", () => {
+    // 50% loss (nav=50_000, supply=100_000), 100% liquid (free=50_000): user holding all shares must redeem all!
+    expect(maxRedeemableShares(100_000n, 100_000n, 50_000n, 50_000n)).toBe(100_000n);
+    // Partial liquidity (free=20_000 of nav=50_000): exact floor cap = ((20_001 * 100_000 - 1) / 50_000) = 40_001 shares
+    // since floor(40_001 * 50_000 / 100_000) = 20_000 <= free and 40_002 yields 20_001 > free.
+    expect(maxRedeemableShares(100_000n, 100_000n, 50_000n, 20_000n)).toBe(40_001n);
+    // Zero NAV or empty supply -> 0 redeemable shares.
+    expect(maxRedeemableShares(100_000n, 100_000n, 0n, 1_000n)).toBe(0n);
+    expect(maxRedeemableShares(100_000n, 0n, 0n, 1_000n)).toBe(0n);
   });
 });

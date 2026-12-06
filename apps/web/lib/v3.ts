@@ -173,6 +173,8 @@ export interface WalletBalances {
   assets: Record<AssetKey, AssetBalance>;
 }
 
+import { sanitizeTxHash } from "./site";
+
 const toUnits = (s: string) => {
   const [w, f = ""] = s.split(".");
   return BigInt(w) * UNIT + BigInt((f + "0000000").slice(0, 7));
@@ -180,7 +182,7 @@ const toUnits = (s: string) => {
 
 export async function fetchBalances(account: string, issuer: string | null): Promise<WalletBalances> {
   const empty = Object.fromEntries(V3_ASSETS.map((a) => [a.key, { trustline: false, balance: 0n }])) as Record<AssetKey, AssetBalance>;
-  const res = await fetch(`${HORIZON}/accounts/${account}`, {
+  const res = await fetch(`${HORIZON}/accounts/${encodeURIComponent(account)}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
@@ -255,7 +257,8 @@ export function explainV3Error(err: unknown): string {
 }
 
 export function explorerTx(hash: string): string {
-  return `https://stellar.expert/explorer/testnet/tx/${hash}`;
+  const clean = sanitizeTxHash(hash);
+  return clean ? `https://stellar.expert/explorer/testnet/tx/${clean}` : "https://stellar.expert/explorer/testnet";
 }
 
 export function explorerContract(id: string): string {
@@ -324,12 +327,11 @@ export const fmtDate = (sec: number | bigint) =>
   new Date(Number(sec) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 const YEAR = 31_536_000n;
-const VIRTUAL_SHARES = 10_000n;
 
-/** Largest share count whose redemption the vault can pay from free cash now (contract rounding). */
+/** Largest share count whose redemption the vault can pay from free cash now (proportional floor math). */
 export function maxRedeemableShares(held: bigint, supply: bigint, nav: bigint, free: bigint): bigint {
-  if (held <= 0n || free <= 0n) return 0n;
-  const cap = ((free + 1n) * (supply + VIRTUAL_SHARES) - 1n) / (nav + VIRTUAL_SHARES);
+  if (held <= 0n || free <= 0n || supply <= 0n || nav <= 0n) return 0n;
+  const cap = ((free + 1n) * supply - 1n) / nav;
   return cap < held ? cap : held;
 }
 

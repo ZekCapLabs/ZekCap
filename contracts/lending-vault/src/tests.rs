@@ -233,3 +233,68 @@ fn only_the_bound_market_can_fund() {
         Err(Ok(V3Error::AlreadyInitialized))
     );
 }
+
+#[test]
+fn full_redemption_after_loss_succeeds_fairly_and_does_not_brick_vault() {
+    let t = setup();
+    let (_, cover) = funded(&t, 10_000 * U, 1_000 * U);
+    let b = Address::generate(&t.env);
+    t.vault.fund_loan(&1, &b, &(5_000 * U), &(500 * U), &0);
+    let buyer = Address::generate(&t.env);
+    t.sac.mint(&buyer, &(4_500 * U));
+    // Junior loses 500 * U -> nav = 500 * U < supply = 1,000 * U
+    t.vault
+        .settle_sale(&1, &buyer, &(4_500 * U), &(5_000 * U), &0, &b);
+
+    let held = t.vault.get_position(&cover, &Tranche::Junior);
+    let withdrawn = t.vault.redeem(&cover, &Tranche::Junior, &held, &0);
+    assert_eq!(withdrawn, 500 * U);
+    let s = t.vault.get_state();
+    assert_eq!((s.junior_shares, s.junior_cash), (0, 0));
+
+    let cover2 = Address::generate(&t.env);
+    t.sac.mint(&cover2, &(500 * U));
+    assert!(t
+        .vault
+        .try_deposit(&cover2, &Tranche::Junior, &(500 * U), &0)
+        .is_ok());
+}
+
+#[test]
+fn h11_persistent_position_and_funding_ttls_extend_properly() {
+    use soroban_sdk::testutils::{
+        storage::{Instance as _, Persistent as _},
+        Ledger,
+    };
+    let t = setup();
+    t.env.ledger().set_sequence_number(100);
+    let lp = Address::generate(&t.env);
+    let b = Address::generate(&t.env);
+    t.sac.mint(&lp, &(100 * U));
+    t.vault.deposit(&lp, &Tranche::Senior, &(50 * U), &0);
+    t.vault.deposit(&lp, &Tranche::Junior, &(20 * U), &0);
+    t.vault.fund_loan(&1, &b, &(10 * U), &(3 * U), &(U / 2));
+
+    t.env.ledger().set_sequence_number(2_550_000);
+    t.vault.extend_position_ttl(&lp, &Tranche::Senior);
+    t.vault.extend_position_ttl(&lp, &Tranche::Junior);
+    t.vault.extend_funding_ttl(&1);
+
+    t.env.as_contract(&t.vault_id, || {
+        let store = t.env.storage().persistent();
+        assert!(
+            store.get_ttl(&Key::Position(PositionKey {
+                owner: lp.clone(),
+                tranche: Tranche::Senior,
+            })) >= PERSISTENT_EXTEND_TO
+        );
+        assert!(
+            store.get_ttl(&Key::Position(PositionKey {
+                owner: lp,
+                tranche: Tranche::Junior,
+            })) >= PERSISTENT_EXTEND_TO
+        );
+        assert!(store.get_ttl(&Key::Funding(1)) >= PERSISTENT_EXTEND_TO);
+        assert!(t.env.storage().instance().get_ttl() >= INSTANCE_EXTEND_TO);
+    });
+}

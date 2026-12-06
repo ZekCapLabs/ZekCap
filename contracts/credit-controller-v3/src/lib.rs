@@ -235,6 +235,7 @@ impl CreditControllerV3 {
                 enabled: true,
             },
         );
+        bump_instance(&env);
         Ok(())
     }
 
@@ -244,12 +245,14 @@ impl CreditControllerV3 {
         let mut info = market_info(&env, &market)?;
         info.enabled = enabled;
         pset(&env, &Key::Market(market), &info);
+        bump_instance(&env);
         Ok(())
     }
 
     pub fn set_paused(env: Env, paused: bool) -> Result<(), V3Error> {
         admin(&env)?.require_auth();
         env.storage().instance().set(&Key::Paused, &paused);
+        bump_instance(&env);
         Ok(())
     }
 
@@ -265,6 +268,7 @@ impl CreditControllerV3 {
             wallet: wallet.clone(),
         });
         pset(&env, &k, &true);
+        bump_instance(&env);
         env.events().publish_event(&WalletLinkChangedV3 {
             owner,
             wallet,
@@ -291,6 +295,7 @@ impl CreditControllerV3 {
             return Err(V3Error::InvalidState);
         }
         premove(&env, &k);
+        bump_instance(&env);
         env.events().publish_event(&WalletLinkChangedV3 {
             owner,
             wallet,
@@ -336,6 +341,20 @@ impl CreditControllerV3 {
         let info = market_info(&env, &market)?;
         if !info.enabled {
             return Err(V3Error::UnknownMarket);
+        }
+        let reg = AssetRegistryClient::new(&env, &inst::<Address>(&env, &Key::AssetRegistry)?);
+        let cfg = reg
+            .try_get_asset(&info.asset)
+            .map_err(|_| V3Error::UnknownAsset)?
+            .map_err(|_| V3Error::UnknownAsset)?;
+        if !cfg.borrow_enabled {
+            return Err(V3Error::AssetDisabled);
+        }
+        if cfg.decimals != info.decimals {
+            return Err(V3Error::InvalidTerms);
+        }
+        if request.principal < cfg.min_loan || request.principal > cfg.max_loan {
+            return Err(V3Error::InvalidAmount);
         }
         signals.validate_canonical()?;
         let lk = Key::Reservation(LoanKey {
@@ -631,6 +650,7 @@ impl CreditControllerV3 {
         } else {
             premove(&env, &k);
         }
+        bump_instance(&env);
         Ok(())
     }
 
@@ -660,6 +680,7 @@ impl CreditControllerV3 {
             pset(&env, &Key::History(r.credit_id.clone()), &h);
             emit_history(&env, &r.credit_id, &h);
         }
+        bump_instance(&env);
         Ok(r)
     }
 
@@ -730,6 +751,70 @@ impl CreditControllerV3 {
     }
 
     pub fn extend_ttl(env: Env) {
+        bump_instance(&env);
+    }
+
+    pub fn extend_credit_ttl(env: Env, credit_id: BytesN<32>) {
+        let store = env.storage().persistent();
+        for k in [
+            Key::History(credit_id.clone()),
+            Key::Active(credit_id.clone()),
+            Key::Allowance(credit_id),
+        ] {
+            if store.has(&k) {
+                store.extend_ttl(&k, storage::TTL_THRESHOLD, storage::PERSISTENT_EXTEND_TO);
+            }
+        }
+        bump_instance(&env);
+    }
+
+    pub fn extend_reservation_ttl(env: Env, market: Address, loan_id: u64) {
+        let store = env.storage().persistent();
+        let lk = LoanKey { market, loan_id };
+        for k in [Key::Reservation(lk.clone()), Key::Liquidating(lk)] {
+            if store.has(&k) {
+                store.extend_ttl(&k, storage::TTL_THRESHOLD, storage::PERSISTENT_EXTEND_TO);
+            }
+        }
+        bump_instance(&env);
+    }
+
+    pub fn extend_market_ttl(env: Env, market: Address) {
+        let k = Key::Market(market);
+        if env.storage().persistent().has(&k) {
+            env.storage().persistent().extend_ttl(
+                &k,
+                storage::TTL_THRESHOLD,
+                storage::PERSISTENT_EXTEND_TO,
+            );
+        }
+        bump_instance(&env);
+    }
+
+    pub fn extend_nullifier_ttl(env: Env, nullifier: BytesN<32>) {
+        let k = Key::Nullifier(nullifier);
+        if env.storage().persistent().has(&k) {
+            env.storage().persistent().extend_ttl(
+                &k,
+                storage::TTL_THRESHOLD,
+                storage::PERSISTENT_EXTEND_TO,
+            );
+        }
+        bump_instance(&env);
+    }
+
+    pub fn extend_link_ttl(env: Env, owner: Address, wallet: Address) {
+        let k = Key::Link(LinkKey {
+            owner: address_binding(&env, &owner),
+            wallet,
+        });
+        if env.storage().persistent().has(&k) {
+            env.storage().persistent().extend_ttl(
+                &k,
+                storage::TTL_THRESHOLD,
+                storage::PERSISTENT_EXTEND_TO,
+            );
+        }
         bump_instance(&env);
     }
 }

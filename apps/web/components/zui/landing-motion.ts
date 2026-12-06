@@ -288,7 +288,7 @@ export function installLandingMotion(root: HTMLElement, deckApi: MarketDeckApi):
     });
     (
       [
-        [".folio .passport", 70],
+        [".folio .stellar-stage", 40],
         [".v7-capital .v13-mark", 40],
         [".z-verify>div:last-child", -50],
         [".v10-calc", 24],

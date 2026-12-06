@@ -27,12 +27,44 @@ function emit() {
   for (const l of listeners) l();
 }
 
+function isValidPassportShape(v: unknown): v is PassportV3 {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const o = v as Record<string, unknown>;
+  if (o.schema !== "zekcap.local-credential.v1") return false;
+  if (typeof o.subjectSecretHex !== "string" || !/^[0-9a-f]{64}$/i.test(o.subjectSecretHex)) return false;
+  const env = o.envelope as Record<string, unknown> | undefined;
+  if (!env || typeof env !== "object" || Array.isArray(env)) return false;
+  if (String(env.schemaVersion) !== "3") return false;
+  if (typeof env.subjectRef !== "string" || !env.subjectRef.trim()) return false;
+  if (typeof env.saltHex !== "string" || !/^[0-9a-f]{64}$/i.test(env.saltHex)) return false;
+  if (typeof env.rootHex !== "string" || !/^[0-9a-f]{64}$/i.test(env.rootHex)) return false;
+  const merkle = env.merkle as { siblingsHex?: unknown; pathIndices?: unknown } | undefined;
+  if (!merkle || !Array.isArray(merkle.siblingsHex) || !Array.isArray(merkle.pathIndices)) return false;
+  if (merkle.siblingsHex.length !== MERKLE_DEPTH || merkle.pathIndices.length !== MERKLE_DEPTH) return false;
+  const attrs = env.attributes as Record<string, unknown> | undefined;
+  if (!attrs || typeof attrs !== "object" || Array.isArray(attrs)) return false;
+  return (
+    typeof attrs.income === "string" &&
+    typeof attrs.monthlyDebt === "string" &&
+    typeof attrs.assets === "string" &&
+    typeof attrs.allowance === "string" &&
+    typeof attrs.expiryEpoch === "string"
+  );
+}
+
 function loadOnce() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
     const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (raw) current = JSON.parse(raw) as PassportV3;
+    if (!raw) return;
+    const parsed: unknown = JSON.parse(raw);
+    if (isValidPassportShape(parsed)) {
+      current = parsed;
+    } else {
+      current = null;
+      window.sessionStorage.removeItem(SESSION_KEY);
+    }
   } catch {
     current = null;
   }
@@ -98,18 +130,25 @@ export function attributesV3(p: PassportV3): PassportV3Attributes {
 
 /** Parses and checks an imported passport. Throws a message fit for the user. */
 export async function validatePassportV3(raw: unknown): Promise<PassportV3> {
-  if (!raw || typeof raw !== "object") throw new Error("Not a passport file");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Not a passport file");
   const o = raw as Record<string, unknown>;
   const env = o.envelope as Record<string, unknown> | undefined;
-  if (!env) throw new Error("Missing envelope. Import the file that holds both the envelope and your secret.");
+  if (!env || typeof env !== "object" || Array.isArray(env)) {
+    throw new Error("Missing envelope. Import the file that holds both the envelope and your secret.");
+  }
   if (String(env.schemaVersion) !== "3") {
     throw new Error(
       `This is a schema ${String(env.schemaVersion ?? "1")} passport. V3 loans need a schema 3 passport with assets, liabilities and relationship dates.`
     );
   }
+  if (typeof env.subjectRef !== "string" || env.subjectRef.trim().length === 0 || env.subjectRef.length > 256) {
+    throw new Error("Invalid passport subjectRef");
+  }
   const secret = hex(o.subjectSecretHex, "subjectSecretHex");
   if (BigInt("0x" + secret) === 0n) throw new Error("Empty secret");
-  const a = (env.attributes ?? {}) as Record<string, unknown>;
+  const a = (env.attributes && typeof env.attributes === "object" && !Array.isArray(env.attributes)
+    ? env.attributes
+    : {}) as Record<string, unknown>;
   const attributes = {
     income: dec(a.income, "income"),
     monthlyDebt: dec(a.monthlyDebt, "monthlyDebt"),
@@ -124,7 +163,13 @@ export async function validatePassportV3(raw: unknown): Promise<PassportV3> {
     riskFlags: dec(a.riskFlags, "riskFlags", 8),
   };
   const merkle = env.merkle as { siblingsHex?: unknown[]; pathIndices?: unknown[] } | undefined;
-  if (!merkle || merkle.siblingsHex?.length !== MERKLE_DEPTH || merkle.pathIndices?.length !== MERKLE_DEPTH) {
+  if (
+    !merkle ||
+    !Array.isArray(merkle.siblingsHex) ||
+    !Array.isArray(merkle.pathIndices) ||
+    merkle.siblingsHex.length !== MERKLE_DEPTH ||
+    merkle.pathIndices.length !== MERKLE_DEPTH
+  ) {
     throw new Error(`Expected a depth ${MERKLE_DEPTH} Merkle path`);
   }
   const siblings = merkle.siblingsHex.map((s, i) => hex(s, `sibling ${i}`));
@@ -132,35 +177,45 @@ export async function validatePassportV3(raw: unknown): Promise<PassportV3> {
     if (b !== 0 && b !== 1) throw new Error("Invalid path bit");
     return b as 0 | 1;
   });
-  const owner = (env.owner ?? {}) as { address?: unknown; bindingHex?: unknown };
+  const owner = (env.owner && typeof env.owner === "object" && !Array.isArray(env.owner) ? env.owner : {}) as {
+    address?: unknown;
+    bindingHex?: unknown;
+  };
   const ownerHex = hex(owner.bindingHex ?? "0".repeat(64), "owner binding");
   const ownerAddress = typeof owner.address === "string" && /^[GC][A-Z2-7]{55}$/.test(owner.address) ? owner.address : null;
   if (BigInt("0x" + ownerHex) !== UNBOUND_OWNER && !ownerAddress) throw new Error("A bound passport must name its owner");
   const saltHex = hex(env.saltHex, "salt");
   const rootHex = hex(env.rootHex, "root");
+  const issuerAddress = typeof env.issuerAddress === "string" && /^[GC][A-Z2-7]{55}$/.test(env.issuerAddress)
+    ? env.issuerAddress
+    : "";
+  const rootVersion = typeof env.rootVersion === "number" && Number.isInteger(env.rootVersion) && env.rootVersion >= 0
+    ? env.rootVersion
+    : 0;
+  const leafIndex = typeof env.leafIndex === "number" && Number.isInteger(env.leafIndex) && env.leafIndex >= 0
+    ? env.leafIndex
+    : 0;
+  const issuedAt = typeof env.issuedAt === "string" ? env.issuedAt.slice(0, 64) : "";
+  const note = typeof env.note === "string" ? env.note.slice(0, 512) : "";
 
   const commitment = await computeSecretCommitment(BigInt("0x" + secret));
-  const p: PassportV3 = {
-    schema: "zekcap.local-credential.v1",
-    sensitiveWarning: "DO NOT UPLOAD OR COMMIT THIS FILE. Contains borrower subject_secret.",
-    subjectSecretHex: secret,
-    envelope: {
-      ...(env as unknown as PassportV3["envelope"]),
-      schemaVersion: "3",
-      owner: { address: ownerAddress, bindingHex: ownerHex },
-      attributes,
-      merkle: { siblingsHex: siblings, pathIndices: path },
-      saltHex,
-      rootHex,
-      secretCommitmentHex: hex32FromScalar(commitment),
-    },
-  };
-  let node = await computeLeafV3({
-    ...attributesV3(p),
+  const leafScalar = await computeLeafV3({
+    income: BigInt(attributes.income),
+    monthlyDebt: BigInt(attributes.monthlyDebt),
+    liquidAssets: BigInt(attributes.liquidAssets),
+    totalAssets: BigInt(attributes.totalAssets),
+    liabilities: BigInt(attributes.liabilities),
+    allowance: BigInt(attributes.allowance),
+    relationshipStartEpoch: BigInt(attributes.relationshipStartEpoch),
+    issuanceEpoch: BigInt(attributes.issuanceEpoch),
+    expiryEpoch: BigInt(attributes.expiryEpoch),
+    riskFlags: BigInt(attributes.riskFlags),
     secretCommitment: commitment,
     salt: BigInt("0x" + saltHex),
     owner: BigInt("0x" + ownerHex),
   });
+  const leafHex = hex32FromScalar(leafScalar);
+  let node = leafScalar;
   for (let i = 0; i < MERKLE_DEPTH; i++) {
     const s = BigInt("0x" + siblings[i]);
     node = path[i] === 0 ? await computeMerkleNode(node, s) : await computeMerkleNode(s, node);
@@ -168,6 +223,29 @@ export async function validatePassportV3(raw: unknown): Promise<PassportV3> {
   if (hex32FromScalar(node) !== rootHex) {
     throw new Error("The secret, attributes and Merkle path do not hash to the passport root. The file is damaged or edited.");
   }
+  const p: PassportV3 = {
+    schema: "zekcap.local-credential.v1",
+    sensitiveWarning: "DO NOT UPLOAD OR COMMIT THIS FILE. Contains borrower subject_secret.",
+    subjectSecretHex: secret,
+    envelope: {
+      schema: "zekcap.credential-envelope.v1",
+      schemaVersion: "3",
+      subjectRef: env.subjectRef.trim(),
+      issuerAddress,
+      rootVersion,
+      rootHex,
+      merkleDepth: MERKLE_DEPTH,
+      leafIndex,
+      secretCommitmentHex: hex32FromScalar(commitment),
+      saltHex,
+      owner: { address: ownerAddress, bindingHex: ownerHex },
+      attributes,
+      merkle: { siblingsHex: siblings, pathIndices: path },
+      leafHex,
+      issuedAt,
+      note,
+    },
+  };
   return p;
 }
 

@@ -224,7 +224,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect a wallet on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -283,7 +283,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect a wallet on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -345,7 +345,7 @@ export default function SecurityLabPage() {
       const tx = await clients.zkVerifier.verify({ proof, pub_signals: pubSignals });
 
       if (onChain) {
-        if (!wallet) throw new Error("Connect Varial on Testnet to submit on-chain.");
+        if (!wallet) throw new Error("Connect a wallet on Testnet to submit on-chain.");
         const sent = await tx.signAndSend({ force: true });
         const ok = sent.result.unwrap();
         const stats = extractSimStats(sent);
@@ -778,8 +778,11 @@ export default function SecurityLabPage() {
         <Card span={4} title="Audit status">
           <Mark kind="cover" />
           <Notice tone="warning">
-            ZekCap has not undergone an independent audit. Simulation rows are RPC simulations, on-chain rows are submitted transactions.
+            Internal V3 hardening (H00-H12, W1-W4; 121 Rust and 191 Vitest checks passing) has completed on Testnet, though ZekCap has not undergone an independent third-party audit. Simulation rows are RPC simulations; on-chain rows are submitted transactions.
           </Notice>
+          <a className="v13-link" href="/protocol#verification" style={{ marginTop: 10 }}>
+            Inspect protocol verification matrix
+          </a>
         </Card>
 
         {allChecks.map(({ group, check }, i) => {
@@ -810,7 +813,7 @@ export default function SecurityLabPage() {
         <article className="z-card c4 z-probe">
           <h3>Inspect the actual evidence</h3>
           <p>Review contract tests and threat models in the source repository.</p>
-          <a className="v13-link" href="https://github.com/integral-830/ZekCap" target="_blank" rel="noopener noreferrer">
+          <a className="v13-link" href="https://github.com/Zerovant-Labs/ZekCap" target="_blank" rel="noopener noreferrer">
             Open repository <Icon name="external" />
           </a>
         </article>

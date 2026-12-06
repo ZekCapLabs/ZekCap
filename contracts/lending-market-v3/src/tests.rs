@@ -481,3 +481,41 @@ fn late_repayment_before_sale_closes_late() {
     assert_eq!(f.tok(&f.xlm).balance(&f.borrower), 200_000 * U);
     let _ = (&f.eurc, &f.eurc_m);
 }
+
+#[test]
+fn h01_real_groth16_proof_rejects_different_borrower_even_if_linked() {
+    let f = setup();
+    let stranger = Address::generate(&f.env);
+    StellarAssetClient::new(&f.env, &f.xlm).mint(&stranger, &(100_000 * U));
+    // Even if stranger is linked to f.borrower, signals_a binds borrower_binding = f.borrower.
+    f.ctl.link_wallet(&f.borrower, &stranger);
+    assert_eq!(
+        f.usdc_m.try_borrow(
+            &stranger,
+            &request_a(),
+            &proof_a(&f.env),
+            &signals_a(&f.env)
+        ),
+        Err(Ok(V3Error::InvalidProof))
+    );
+}
+
+#[test]
+fn h11_persistent_loan_and_borrower_index_ttls_extend_properly() {
+    use soroban_sdk::testutils::{
+        storage::{Instance as _, Persistent as _},
+        Ledger,
+    };
+    let f = setup();
+    let a = f.borrow_a();
+    f.env.ledger().set_sequence_number(2_550_000);
+    f.usdc_m.extend_loan_ttl(&a.id);
+    f.usdc_m.extend_borrower_ttl(&f.borrower);
+
+    f.env.as_contract(&f.usdc_m.address, || {
+        let store = f.env.storage().persistent();
+        assert!(store.get_ttl(&Key::Loan(a.id)) >= PERSISTENT_EXTEND_TO);
+        assert!(store.get_ttl(&Key::BorrowerLoans(f.borrower.clone())) >= PERSISTENT_EXTEND_TO);
+        assert!(f.env.storage().instance().get_ttl() >= INSTANCE_EXTEND_TO);
+    });
+}

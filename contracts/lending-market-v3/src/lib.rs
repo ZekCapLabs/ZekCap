@@ -149,6 +149,26 @@ fn config(env: &Env) -> Result<MarketConfig, V3Error> {
         .ok_or(V3Error::NotInitialized)
 }
 
+fn is_discoverable_obligation(env: &Env, loan_id: u64) -> bool {
+    let Some(existing) = env
+        .storage()
+        .persistent()
+        .get::<_, LoanV3>(&Key::Loan(loan_id))
+    else {
+        return false;
+    };
+    if matches!(existing.state, LoanState::Active | LoanState::Liquidating) {
+        return true;
+    }
+    existing.shortfall > 0
+        && env
+            .storage()
+            .persistent()
+            .get::<_, RecoveryClaim>(&Key::Recovery(loan_id))
+            .map(|rec| rec.owed > 0)
+            .unwrap_or(false)
+}
+
 fn load(env: &Env, id: u64) -> Result<LoanV3, V3Error> {
     let k = Key::Loan(id);
     let l: LoanV3 = env
@@ -325,6 +345,7 @@ impl LendingMarketV3 {
     pub fn set_paused(env: Env, paused: bool) -> Result<(), V3Error> {
         config(&env)?.admin.require_auth();
         env.storage().instance().set(&Key::Paused, &paused);
+        bump(&env);
         Ok(())
     }
 
@@ -423,9 +444,15 @@ impl LendingMarketV3 {
             .get(&bk)
             .unwrap_or(Vec::new(&env));
         if ids.len() >= MAX_LOANS_PER_BORROWER {
-            ids.pop_front();
+            // Only trim settled obligations that carry no open recovery claim.
+            let evict_idx = (0..ids.len())
+                .find(|&i| !is_discoverable_obligation(&env, ids.get(i).unwrap()))
+                .ok_or(V3Error::TooManyLoans)?;
+            ids.remove(evict_idx);
         }
-        ids.push_back(id);
+        if !ids.contains(id) {
+            ids.push_back(id);
+        }
         env.storage().persistent().set(&bk, &ids);
         env.storage()
             .persistent()
@@ -501,6 +528,7 @@ impl LendingMarketV3 {
         l.locked_xlm = l.locked_xlm.checked_add(amount).ok_or(V3Error::Overflow)?;
         save(&env, &l);
         set_locked_total(&env, locked_total(&env) + amount);
+        bump(&env);
         env.events().publish_event(&CollateralAdded {
             loan_id,
             amount,
@@ -548,6 +576,7 @@ impl LendingMarketV3 {
             &loan_id,
             &true,
         );
+        bump(&env);
         env.events().publish_event(&LiquidationStarted {
             loan_id,
             trigger,
@@ -579,6 +608,7 @@ impl LendingMarketV3 {
             &loan_id,
             &false,
         );
+        bump(&env);
         env.events().publish_event(&LiquidationCancelled {
             loan_id,
             health_bps: h.health_bps,
@@ -669,6 +699,7 @@ impl LendingMarketV3 {
         }
         set_locked_total(&env, locked_total(&env) - xlm);
         xlm_out(&env, &c, &buyer, xlm);
+        bump(&env);
         env.events().publish_event(&LoanSoldV3 {
             buyer,
             loan_id,
@@ -715,6 +746,7 @@ impl LendingMarketV3 {
         env.storage()
             .persistent()
             .extend_ttl(&k, TTL_THRESHOLD, PERSISTENT_EXTEND_TO);
+        bump(&env);
         env.events().publish_event(&RecoveryPaid {
             loan_id,
             amount,
@@ -764,6 +796,26 @@ impl LendingMarketV3 {
     }
 
     pub fn extend_ttl(env: Env) {
+        bump(&env);
+    }
+
+    pub fn extend_loan_ttl(env: Env, loan_id: u64) {
+        let store = env.storage().persistent();
+        for k in [Key::Loan(loan_id), Key::Recovery(loan_id)] {
+            if store.has(&k) {
+                store.extend_ttl(&k, TTL_THRESHOLD, PERSISTENT_EXTEND_TO);
+            }
+        }
+        bump(&env);
+    }
+
+    pub fn extend_borrower_ttl(env: Env, borrower: Address) {
+        let bk = Key::BorrowerLoans(borrower);
+        if env.storage().persistent().has(&bk) {
+            env.storage()
+                .persistent()
+                .extend_ttl(&bk, TTL_THRESHOLD, PERSISTENT_EXTEND_TO);
+        }
         bump(&env);
     }
 }

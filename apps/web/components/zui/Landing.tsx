@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAppContext } from "@/components/WalletContext";
 import { getAppHref, isAppOnlyPath } from "@/lib/site";
@@ -9,6 +10,7 @@ import { LANDING_HTML } from "./landing-html";
 import { installLandingMotion } from "./landing-motion";
 import { useVaultStates, utilizationPct, type VaultRow } from "./data";
 import { SiteFooter, SiteHeader } from "./SiteChrome";
+import { StellarParticles } from "./StellarParticles";
 import { ICONS } from "./art";
 import { scrollToY } from "../motion/SmoothScroll";
 
@@ -75,6 +77,7 @@ export function Landing() {
   const rootRef = useRef<HTMLDivElement>(null);
   const marketRef = useRef(0);
   const jumpRef = useRef<((i: number) => void) | null>(null);
+  const [stellarHost, setStellarHost] = useState<HTMLElement | null>(null);
 
   const syncMkxLive = useCallback((root: HTMLElement, idx: number, rows: VaultRow[]) => {
     const mkx = root.querySelector<HTMLElement>(".mkx");
@@ -103,6 +106,7 @@ export function Landing() {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    setStellarHost(root.querySelector<HTMLElement>("[data-stellar-stage]"));
 
     const updateMarket = () => {
       const show = root.querySelector(".market-showcase");
@@ -303,6 +307,7 @@ export function Landing() {
     root.addEventListener("pointerup", onUp);
     root.addEventListener("pointermove", onMove);
     return () => {
+      setStellarHost(null);
       motion();
       if (frame) cancelAnimationFrame(frame);
       root.removeEventListener("click", onClick);
@@ -317,6 +322,7 @@ export function Landing() {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    setStellarHost(root.querySelector<HTMLElement>("[data-stellar-stage]"));
     vaults.forEach((v) => {
       const el = root.querySelector<HTMLElement>(`[data-live-liq="${v.asset.symbol}"]`);
       if (!el) return;
@@ -332,6 +338,7 @@ export function Landing() {
         <SiteHeader />
         <div ref={rootRef} className="z-landing-root">
           <div dangerouslySetInnerHTML={html.current} />
+          {stellarHost && createPortal(<StellarParticles />, stellarHost)}
           <SiteFooter />
         </div>
       </div>

@@ -17,10 +17,11 @@ import {
 import { formatBps, formatDurationDays, formatZusd, parseZusdInput, shortenHash } from "@/lib/amounts";
 import { quoteDepositMinShares, quoteWithdrawMinAmount } from "@/lib/funnel";
 import { formatProtocolError } from "@/lib/errors";
+import { safeDecodeParam } from "@/lib/site";
 
 export default function MarketDetailPage() {
   const params = useParams<{ id: string }>();
-  const rawId = decodeURIComponent(params.id || "A");
+  const rawId = safeDecodeParam(params.id, "A") || "A";
   const { appMode, manifest, wallet, connectWallet, refreshWalletState } = useAppContext();
   const isProd = appMode === "production";
 

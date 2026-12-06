@@ -213,4 +213,14 @@ describe("CreditAuthorizationV3", () => {
     expect(await witnessOk({ ...w, principal: "0" })).toBe(false);
     expect(await witnessOk({ ...w, income: (1n << 64n).toString() })).toBe(false);
   }, 120_000);
+
+  it("H03 matrix check: max_loan_usd is bound into policy_hash on-chain only (circuit does not bound request_usd <= max_loan_usd)", async () => {
+    const smallCapTerms = { ...TIERS[0].terms, maxLoanUsd: 500n * USD };
+    const w = await buildCreditAuthV3Witness(
+      params(base, { requestUsd: 1_500n * USD, terms: smallCapTerms })
+    );
+    // Witness satisfies the circuit because CreditAuthorizationV3 hashes max_loan_usd into policy_hash
+    // and relies on CreditControllerV3 on-chain principal_usd_ceil <= t.max_loan_usd at fresh oracle price.
+    expect(await witnessOk(w)).toBe(true);
+  }, 120_000);
 });

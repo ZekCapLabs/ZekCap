@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "contractId": "CDAMS67C6OMDG6LEZ6TEUHBSQL52TOF4S4JCBA6SKKB2R4MBEAEJAV5T",
-  "wasmHash": "a6771fb382be9909f62e14a3b6c59a91788eeef0f14ab0eb22028e4b8cc96a4e",
+  "contractId": "CBEVYHCZYDZRYL7FLJ6M7WLEMDBEIVRCYPP36ENL6P4PKRBEKRNTQIQC",
+  "wasmHash": "e21c36d6bcd40c0ce2ab6ddfd8be2d221477c5fea1cabbad1b7affc03f43d896",
   "network": "testnet",
-  "generatedAt": "2026-12-03T12:49:12.226Z"
+  "generatedAt": "2026-12-06T09:07:15.000Z"
 }

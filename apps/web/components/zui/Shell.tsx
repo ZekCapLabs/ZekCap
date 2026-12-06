@@ -171,7 +171,7 @@ function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 function WalletDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { wallet, zusdBalance, refreshWalletState, disconnectWallet, manifest } = useAppContext();
+  const { wallet, zusdBalance, refreshWalletState, disconnectWallet, connectWallet } = useAppContext();
   if (!wallet) return null;
   return (
     <ZDialog open={open} title="Wallet" onClose={onClose}>
@@ -181,15 +181,25 @@ function WalletDialog({ open, onClose }: { open: boolean; onClose: () => void })
             <Icon name="wallet" />
           </span>
           <span>
-            <strong>Varial · Stellar Testnet</strong>
+            <strong>{wallet.walletName} · Stellar Testnet</strong>
             <small style={{ wordBreak: "break-all" }}>{wallet.address}</small>
           </span>
           <Icon name="check" />
         </button>
         {zusdBalance !== null && <Notice>Legacy V1 zUSD balance: {formatZusd(zusdBalance)}</Notice>}
-        <small>Network: {manifest?.networkPassphrase ?? "Stellar Testnet"}. ZekCap never asks for a seed phrase.</small>
+        <small>Network: {wallet.networkPassphrase}. ZekCap never asks for a seed phrase.</small>
         <button type="button" className="block" onClick={() => void refreshWalletState()}>
           <Icon name="refresh" /> Refresh balance and ledger clock
+        </button>
+        <button
+          type="button"
+          className="block"
+          onClick={() => {
+            onClose();
+            void connectWallet();
+          }}
+        >
+          <Icon name="wallet" /> Switch wallet
         </button>
         <button
           type="button"
@@ -201,6 +211,7 @@ function WalletDialog({ open, onClose }: { open: boolean; onClose: () => void })
         >
           <Icon name="logout" /> Disconnect wallet
         </button>
+        <small>Disconnecting also clears the passport from this browser session.</small>
       </div>
     </ZDialog>
   );
@@ -405,7 +416,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </main>
           <footer className="appfooter row between wrap">
             <span>Stellar Testnet · Project-issued test assets · Not audited · Not affiliated with the Stellar Development Foundation</span>
-            <a href="https://github.com/integral-830/ZekCap" target="_blank" rel="noopener noreferrer">
+            <a href="https://github.com/Zerovant-Labs/ZekCap" target="_blank" rel="noopener noreferrer">
               Source code <Icon name="external" />
             </a>
           </footer>

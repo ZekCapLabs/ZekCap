@@ -3,6 +3,12 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./apps/web/*"],
+      "next": ["./apps/web/node_modules/next"],
+      "next/*": ["./apps/web/node_modules/next/*"]
+    },
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,

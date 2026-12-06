@@ -1,24 +1,24 @@
 {
   "xlmMarketQ": {
-    "contractId": "CBUOA5ABXHDTWGGZPR5EH5DVZI5WDHVEOIJHIJAYZ77RRHP3FKOSXPV7",
+    "contractId": "CAPG7ZCAHORTTJVM7NE6IH7LN3GH2KM7HGOAWJGRH5DB7WJOKJ5D34PZ",
     "tier": "Quartz (150%)",
     "policyVersion": 1,
     "quote500": {
-      "collateralXlm": "63797083602",
+      "collateralXlm": "66357757358",
       "interest": "32876713",
-      "xlmPrice": "11771376255742",
-      "priceTimestamp": 1796279400
+      "xlmPrice": "11311918946438",
+      "priceTimestamp": 1796547900
     }
   },
   "xlmMarketO": {
-    "contractId": "CDVYYFEFGWT74W3F2UBDD5TZKPPSFAVQRAJFXRDGQHPDDYWTM55JAHSZ",
+    "contractId": "CBM7ZBYBCROGRS37475BOJVMY3H3NDAJ2TJULODG34WEN62I4JGDL27M",
     "tier": "Onyx (130%)",
     "policyVersion": 1,
     "quote500": {
-      "collateralXlm": "55290805789",
+      "collateralXlm": "57510056377",
       "interest": "36986302",
-      "xlmPrice": "11771376255742",
-      "priceTimestamp": 1796279400
+      "xlmPrice": "11311918946438",
+      "priceTimestamp": 1796547900
     }
   }
 }

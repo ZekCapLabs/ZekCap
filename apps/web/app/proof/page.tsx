@@ -117,6 +117,10 @@ export default function ProofWorkbenchPage() {
             reject(new Error(e.data.error));
           }
         };
+        worker.onerror = (e) => {
+          worker.terminate();
+          reject(new Error(e.message || "The proof worker crashed."));
+        };
         worker.postMessage({ requestId: reqId, witnessInput });
       });
       setOutput(res);
